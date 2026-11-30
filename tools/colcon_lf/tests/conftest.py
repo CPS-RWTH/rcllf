@@ -129,6 +129,7 @@ _PER_TEST_FILES = frozenset({
     "test_nav2_wrapper_topic_clang.py",
     "test_publish_bounds_clang.py",
     "test_qos_hardening_clang.py",
+    "test_tf2_stamp_ast.py",
     "test_thread_container_spawn_clang.py",
     "test_topic_argument_literal_clang.py",
     "test_unresolved_include.py",

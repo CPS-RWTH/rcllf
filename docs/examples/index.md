@@ -19,6 +19,7 @@ use the same commands.
 | [callback_group_example](callback-group-example.md) | Callback groups + MultiThreadedExecutor | 1 | `callback_group_node.launch.py` | no | yes |
 | [fusion_example](fusion-example.md) | message_filters ExactTime and ApproximateTime | 4 | `bringup.launch.py` | yes | yes |
 | [brake_fusion](brake-fusion.md) | stock vs rcllf: deterministic stopping position on a MuJoCo plant | 8 | `t2_separate.launch.py`, `t2_approx.launch.py` | yes | yes |
+| [fanin_order_example](../getting-started/index.md#4-two-publishers-one-subscriber) | Two publishers into one subscription: plain ROS 2 vs rcllf delivery order | 3 | `gg.launch.py` | yes | yes |
 | custom_interfaces | Message/Service/Action definitions | 0 | N/A | yes | N/A |
 | [system_bringup](system-bringup.md) | Launch orchestration | 6 (from included packages) | `system_bringup.launch.py` | no | yes |
 

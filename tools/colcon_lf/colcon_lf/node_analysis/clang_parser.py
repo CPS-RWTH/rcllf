@@ -69,6 +69,21 @@ from colcon_lf.workspace import manifest_package_name
 _parse_node_cache: dict[tuple[Path, tuple[str, ...]], NodeInfo] = {}
 
 
+def _preorder(tu: Any) -> list[Any]:
+    """Every cursor of translation unit *tu* in preorder, walked once per unit.
+
+    parse_node's passes each scanned the whole unit, about 200k cursors once the
+    ROS headers are in, so the tree walk cost more than the libclang parse.
+    The passes now share one list. It is kept on the
+    TranslationUnit object and goes away with it.
+    """
+    nodes = getattr(tu, "_rcllf_preorder", None)
+    if nodes is None:
+        nodes = list(tu.cursor.walk_preorder())
+        tu._rcllf_preorder = nodes
+    return nodes
+
+
 def clear_parse_node_cache() -> None:
     """Clear the module-level ``parse_node()`` result cache."""
     _parse_node_cache.clear()
@@ -940,7 +955,7 @@ def _param_backed_fields(
     method_kinds = (CursorKind.CXX_METHOD, CursorKind.CONSTRUCTOR, CursorKind.DESTRUCTOR,
                     CursorKind.FUNCTION_TEMPLATE, CursorKind.CONVERSION_FUNCTION)
     seen: set[tuple[str, int]] = set()
-    for method in tu_full.cursor.walk_preorder():
+    for method in _preorder(tu_full):
         if method.kind not in method_kinds or not method.is_definition():
             continue
         if method.semantic_parent != class_cursor:
@@ -2067,7 +2082,7 @@ def _scan_detected_includes(tu: Any) -> list[str]:
     found: set[str] = set()
 
     try:
-        for cursor in tu.cursor.walk_preorder():
+        for cursor in _preorder(tu):
             if cursor.kind != CursorKind.INCLUSION_DIRECTIVE:
                 continue
             spelling = (cursor.spelling or "").lower()
@@ -2183,7 +2198,7 @@ def _extract_component_class(tu: Any) -> str | None:
     except ImportError:
         return None
 
-    for cursor in tu.cursor.walk_preorder():
+    for cursor in _preorder(tu):
         if cursor.kind == CursorKind.MACRO_INSTANTIATION:
             if cursor.spelling == "RCLCPP_COMPONENTS_REGISTER_NODE":
                 tokens = _cursor_tokens(cursor)
@@ -2962,7 +2977,7 @@ def _find_node_class(tu: Any) -> Any | None:
     cache: dict[str, bool] = {}
     candidates: list[Any] = []
 
-    for cursor in tu.cursor.walk_preorder():
+    for cursor in _preorder(tu):
         if cursor.kind not in (
             CursorKind.CLASS_DECL, CursorKind.STRUCT_DECL,
             CursorKind.CLASS_TEMPLATE,
@@ -3180,7 +3195,7 @@ def _extract_method_signatures(
     cpp_resolved = cpp_path.resolve()
     own_files = _own_definition_files(cpp_resolved, class_cursor)
 
-    for cursor in tu.cursor.walk_preorder():
+    for cursor in _preorder(tu):
         if cursor.kind != CursorKind.CXX_METHOD:
             continue
         # Only methods belonging to our node class
@@ -3568,7 +3583,7 @@ def _collect_class_method_bodies(
     own_files = _own_definition_files(cpp_resolved, class_cursor)
     methods: dict[str, Any] = {}
 
-    for cursor in tu.cursor.walk_preorder():
+    for cursor in _preorder(tu):
         if cursor.kind != CursorKind.CXX_METHOD:
             continue
         if not _in_family(cursor.semantic_parent, class_cursor):
@@ -3628,7 +3643,7 @@ def _resolve_typedef_simple_type(cursor: Any, type_str: str) -> str | None:
     # Strategy 2: scan TU for TYPE_ALIAS_DECL / TYPEDEF_DECL matching simple
     try:
         tu = cursor.translation_unit
-        for desc in tu.cursor.walk_preorder():
+        for desc in _preorder(tu):
             if desc.kind not in (CursorKind.TYPE_ALIAS_DECL, CursorKind.TYPEDEF_DECL):
                 continue
             if desc.spelling != simple:
@@ -4348,7 +4363,7 @@ def _alias_declarations(tu: Any) -> dict[str, list[tuple[Any, str]]]:
     except ImportError:
         return {}
     aliases: dict[str, list[tuple[Any, str]]] = {}
-    for desc in tu.cursor.walk_preorder():
+    for desc in _preorder(tu):
         if desc.kind not in (CursorKind.TYPE_ALIAS_DECL, CursorKind.TYPEDEF_DECL):
             continue
         tokens = _cursor_tokens(desc)
@@ -4445,7 +4460,7 @@ def _find_action_clients(tu: Any, class_cursor: Any) -> list[ActionClientInfo]:
 
     clients: list[ActionClientInfo] = []
 
-    for cursor in tu.cursor.walk_preorder():
+    for cursor in _preorder(tu):
         if cursor.kind != CursorKind.CALL_EXPR:
             continue
         if cursor.spelling != "create_client":
@@ -4586,7 +4601,7 @@ def _out_of_scope_creations(
         return []
     in_scope = _setup_scope_methods(scope_roots, methods)
     found: list[tuple[Any, str]] = []
-    for method_cursor in tu.cursor.walk_preorder():
+    for method_cursor in _preorder(tu):
         if method_cursor.kind != CursorKind.CXX_METHOD:
             continue
         if not _in_family(method_cursor.semantic_parent, class_cursor):
@@ -4856,7 +4871,7 @@ def _analyze_callback_bodies(
         if cli.member_variable:
             _svc_var_to_client[cli.member_variable] = cli
 
-    for cursor in tu.cursor.walk_preorder():
+    for cursor in _preorder(tu):
         if cursor.kind != CursorKind.CXX_METHOD:
             continue
         if not _in_family(cursor.semantic_parent, class_cursor):
@@ -5850,7 +5865,7 @@ def _analyze_callers(
                 or getattr(decl, "is_deleted_method", lambda: False)()
             ):
                 complete = False
-    for method in tu.cursor.walk_preorder():
+    for method in _preorder(tu):
         if (method.kind not in own_kinds or not _in_family(method.semantic_parent, class_cursor)
                 or not method.is_definition()):
             continue
@@ -5915,7 +5930,7 @@ def _analyze_publish_bounds(
     lambda_names = {extent(c): name for name, c in lambda_bodies.items()}
 
     members = [
-        c for c in tu.cursor.walk_preorder()
+        c for c in _preorder(tu)
         if c.kind in (CursorKind.CXX_METHOD, CursorKind.CONSTRUCTOR)
         and _in_family(c.semantic_parent, class_cursor) and c.is_definition()
     ]
@@ -6167,7 +6182,7 @@ def _constructor_definition(class_cursor: Any, tu: Any) -> Any | None:
             if cursor.kind == CursorKind.CONSTRUCTOR and cursor.is_definition():
                 return cursor
         # Not a direct child (defined out of line): walk deeper
-        for cursor in tu.cursor.walk_preorder():
+        for cursor in _preorder(tu):
             if cursor.kind == CursorKind.CONSTRUCTOR:
                 if cursor.semantic_parent == class_cursor and cursor.is_definition():
                     return cursor
@@ -6389,7 +6404,7 @@ def parse_node(
     lifecycle_callbacks: list[str] = []
     try:
         from clang.cindex import CursorKind
-        for cursor in tu_full.cursor.walk_preorder():
+        for cursor in _preorder(tu_full):
             if cursor.kind != CursorKind.CXX_METHOD:
                 continue
             if cursor.semantic_parent != class_cursor:
@@ -6442,7 +6457,7 @@ def parse_node(
     if _is_lifecycle and lifecycle_callbacks:
         try:
             from clang.cindex import CursorKind
-            for cursor in tu_full.cursor.walk_preorder():
+            for cursor in _preorder(tu_full):
                 if cursor.kind != CursorKind.CXX_METHOD:
                     continue
                 if cursor.semantic_parent != class_cursor:
@@ -6512,7 +6527,7 @@ def parse_node(
     # recognized lifecycle hook — facts-only, never generated.
     setup_roots = [constructor_cursor, *(c for _b, c in base_ctors)]
     setup_roots += [
-        cur for cur in tu_full.cursor.walk_preorder()
+        cur for cur in _preorder(tu_full)
         if cur.kind == cindex.CursorKind.CXX_METHOD and cur.is_definition()
         and cur.spelling in lifecycle_callbacks
         and cur.semantic_parent == class_cursor
@@ -6576,7 +6591,7 @@ def parse_node(
     if service_clients:
         try:
             from clang.cindex import CursorKind
-            for method_cursor in tu_full.cursor.walk_preorder():
+            for method_cursor in _preorder(tu_full):
                 if method_cursor.kind != CursorKind.CXX_METHOD:
                     continue
                 if not _in_family(method_cursor.semantic_parent, class_cursor):
@@ -6912,7 +6927,7 @@ def _tus_defining_members(
             args=_load_include_flags(tu_path, workspace_root),
             options=_parse_options(cindex),
         )
-        for c in tu.cursor.walk_preorder():
+        for c in _preorder(tu):
             if c.kind not in (CursorKind.CXX_METHOD, CursorKind.CONSTRUCTOR):
                 continue
             if not c.is_definition():
@@ -6930,7 +6945,7 @@ def _tus_defining_members(
 def _has_constructor_definition(class_cursor: Any, tu: Any) -> bool:
     from clang.cindex import CursorKind
     usr = class_cursor.get_usr()
-    for c in tu.cursor.walk_preorder():
+    for c in _preorder(tu):
         if (c.kind == CursorKind.CONSTRUCTOR and c.is_definition()
                 and c.semantic_parent is not None
                 and c.semantic_parent.get_usr() == usr):
@@ -6949,7 +6964,7 @@ def _class_body_lives_elsewhere(class_cursor: Any, tu: Any, cpp_path: Path) -> b
     cpp_resolved = cpp_path.resolve()
     if loc is None or Path(loc.name).resolve() == cpp_resolved:
         return False
-    for cursor in tu.cursor.walk_preorder():
+    for cursor in _preorder(tu):
         if cursor.kind not in (CursorKind.CXX_METHOD, CursorKind.CONSTRUCTOR):
             continue
         if cursor.semantic_parent != class_cursor or not cursor.is_definition():

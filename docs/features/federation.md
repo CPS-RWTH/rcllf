@@ -386,7 +386,7 @@ subscriber federate exits with code 3:
 ```
 
 Stop a federation with SIGINT instead. Fast mode (`--fast`) is not supported for
-federations in v0.1.2.
+federations in this release.
 
 **SIGTERM** (from `timeout` or `kill`) also ends the run. The RTI guard gives the RTI
 [`RCLLF_RTI_TERM_GRACE_S`](../reference/environment-variables.md#rcllf_rti_term_grace_s)
@@ -500,7 +500,7 @@ or use `lf-pubsub-federated`, which starts its own RTI.
 
 ## Known Limitations
 
-- **Fast mode is not supported for federations in v0.1.2.** Run federations in real
+- **Fast mode is not supported for federations in this release.** Run federations in real
   time.
 - **A federation that stops at an LF timeout fails** with exit code 3. Stop it with
   SIGINT (see [Stopping a federation](#stopping-a-federation)).

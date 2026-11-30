@@ -97,7 +97,7 @@ stays your job. See
 By default a program runs in real time: the runtime waits until the physical clock reaches
 each tag. Fast mode (`--fast`, with a `--timeout`) does not wait, so a simulation or a
 regression check covers its logical time in far less wall time, with the same reactions,
-order and values. Fast mode is not supported for federations in v0.1.2. See
+order and values. Fast mode is not supported for federations in this release. See
 [Fast Mode](../features/fast-mode.md).
 
 ## Does it work across several machines?

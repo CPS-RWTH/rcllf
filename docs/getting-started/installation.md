@@ -71,7 +71,7 @@ full list of targets and services.
 ## Clone and first start
 
 ```bash
-git clone --branch v0.1.2 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.1.3 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev      # or pull and tag the image as above
@@ -85,7 +85,7 @@ The [Quickstart](index.md) continues from there with `pubsub_example`.
 
 The first `docker compose run --rm dev` builds the runtime, the learning-path examples
 (`pubsub_example`, `timer_example`, `service_example`, `lifecycle_example`,
-`fusion_example`, `brake_fusion`) and what they depend on, and the generated
+`fusion_example`, `brake_fusion`, `fanin_order_example`) and what they depend on, and the generated
 `lf_generated_*` packages a `colcon lf` left in the workspace. Later starts build again only when a
 file under `packages/src`, `packages/lf-frame` or `packages/lf-generated` changed.
 

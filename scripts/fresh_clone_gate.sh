@@ -4,7 +4,8 @@
 #
 # Fresh-clone gate. Clones the repo at one commit into an empty scratch
 # directory and proves, from that clone alone, that the minimum slice builds and
-# tests, that the getting-started tutorial runs with the documented output, and that
+# tests, that the getting-started tutorial runs with the documented output, that the
+# Quickstart's fan-in example delivers in the documented order, and that
 # the support matrix matches the feature registry and every link in it resolves.
 # It pushes, tags and releases nothing.
 #
@@ -38,7 +39,7 @@
 #
 # Steps: clone, submodules, reachable-submodules, reachable-image, colcon-build,
 # colcon-test, colcon-build-all, pytest-colcon_lf, pytest-lf_eval, tutorial-run,
-# tutorial-output, doc-links, support-matrix.
+# tutorial-output, tutorial-fanin, doc-links, support-matrix.
 set -uo pipefail
 
 REPO_URL="https://github.com/CPS-RWTH/rcllf.git"
@@ -173,8 +174,8 @@ fi
 
 # --- the steps of this tree ----------------------------------------------------
 STEPS="clone submodules reachable-submodules reachable-image colcon-build colcon-test \
-colcon-build-all pytest-colcon_lf pytest-lf_eval tutorial-run tutorial-output doc-links \
-support-matrix"
+colcon-build-all pytest-colcon_lf pytest-lf_eval tutorial-run tutorial-output tutorial-fanin \
+doc-links support-matrix"
 PYTEST_TOOLS=(colcon_lf lf_eval)
 DOC_LINK_PAGES=(docs/features/support-matrix.md)
 EXTRA_STEPS=""
@@ -273,8 +274,16 @@ fi
 for tool in "${PYTEST_TOOLS[@]}"; do
     step="pytest-$tool"
     want "$step" || continue
+    # colcon_lf runs under xdist, as in CI (scripts/ci/colcon_lf.sh), with 4 workers as
+    # on the public repository's 4-CPU runner (`-n logical` on a large host starts a
+    # libclang worker per thread). The check runs in the container: an image without
+    # pytest-xdist (0.1.2-deps and older) runs serially.
+    xdist=""
+    # shellcheck disable=SC2016  # expanded by the container's shell, not here
+    [ "$tool" = colcon_lf ] \
+        && xdist='$(python3 -c "import xdist" 2>/dev/null && echo "-n 4 --dist loadgroup")'
     if in_dev "source packages/install/setup.bash && cd tools/$tool \
-            && python3 -m pytest tests -q -p no:cacheprovider" >"$LOGS/$step.log" 2>&1; then
+            && python3 -m pytest tests -q -p no:cacheprovider $xdist" >"$LOGS/$step.log" 2>&1; then
         pass "$step" "$(why "$LOGS/$step.log" ' passed| skipped')"
     else
         fail "$step" "$(why "$LOGS/$step.log" ' failed| error|Error') (log $LOGS/$step.log)"
@@ -298,6 +307,20 @@ if want tutorial-output; then
         pass tutorial-output "$(echo "$out" | head -1)"
     else
         fail tutorial-output "$(echo "$out" | tr '\n' ' ' | cut -c1-300)"
+    fi
+fi
+
+# --- the Quickstart's fan-in step: rcllf in one process, delivery order checked --
+if want tutorial-fanin; then
+    if ! in_dev "exec 2>&1; cd packages && source install/setup.bash \
+            && colcon lf --package fanin_order_example && source install/setup.bash \
+            && { timeout --kill-after=5 6 ros2 launch lf_generated_fanin_order_example_gg lf_gg.launch.py; \
+                 rc=\$?; echo \"launch rc=\$rc\"; [ \$rc = 124 ]; }" >"$LOGS/tutorial-fanin.log" 2>&1; then
+        fail tutorial-fanin "$(why "$LOGS/tutorial-fanin.log" 'provided by "[^"]+"|not found|No such file|does not exist' 'launch rc=|Error|error|failed') (log $LOGS/tutorial-fanin.log)"
+    elif out=$(python3 "$CLONE/scripts/check_fanin_output.py" "$LOGS/tutorial-fanin.log" 2>&1); then
+        pass tutorial-fanin "$(echo "$out" | head -1) (log $LOGS/tutorial-fanin.log)"
+    else
+        fail tutorial-fanin "$(echo "$out" | tr '\n' ' ' | cut -c1-300)"
     fi
 fi
 

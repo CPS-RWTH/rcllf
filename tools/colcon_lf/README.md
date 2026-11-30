@@ -48,7 +48,7 @@ service (profile `lf`) runs it once and keeps the log in `output/`.
 When you change what the generator emits, also run the pipeline on an example and read
 its output, not only the tests: `colcon lf --package pubsub_example`, then
 `ros2 lf launch pubsub_example bringup` (expected output in the
-[Quickstart](../../docs/getting-started/index.md#what-success-looks-like)).
+[Quickstart](../../docs/getting-started/index.md#3-run-it-under-rcllf)).
 
 When you change the feature registry, regenerate the Support Matrix with
 `python3 -m colcon_lf.features.docs_table` from this directory; `--check` says whether

@@ -26,7 +26,7 @@ With Git, Docker and Docker Compose on an x86_64 Linux host
 ([Installation and Platforms](getting-started/installation.md) covers the other setups):
 
 ```bash
-git clone --branch v0.1.2 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.1.3 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev

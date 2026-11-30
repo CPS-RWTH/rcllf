@@ -64,7 +64,7 @@ export PATH="$HOME/.local/bin:$PATH"
 # the overlay is sourced with whatever succeeded.
 STAMP="$WORKSPACE/packages/install/.entrypoint-stamp"
 EXAMPLE_PACKAGES="ros2_lf_binding pubsub_example timer_example service_example"
-EXAMPLE_PACKAGES="$EXAMPLE_PACKAGES lifecycle_example fusion_example brake_fusion"
+EXAMPLE_PACKAGES="$EXAMPLE_PACKAGES lifecycle_example fusion_example brake_fusion fanin_order_example"
 build_selection="${ENTRYPOINT_PACKAGES:-examples}"
 select_args=()
 case "$build_selection" in

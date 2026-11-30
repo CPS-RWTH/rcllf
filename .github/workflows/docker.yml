@@ -61,6 +61,7 @@ jobs:
           tags: |
             type=raw,value=${{ matrix.tag_suffix }},enable=${{ !contains(github.ref_name, '-') }}
             type=semver,pattern={{version}},suffix=-${{ matrix.target }}
+          flavor: latest=false
 
       - name: Build and push Docker image
         id: build

@@ -117,6 +117,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         python3-yaml \
         python3-pytest \
         python3-pytest-cov \
+        python3-pytest-xdist \
     && rm -rf /var/lib/apt/lists/*
 
 # colcon-lf's two non-apt runtime deps, baked here so entrypoint.sh can install
@@ -130,8 +131,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 #
 # Keep these version constraints in sync with tools/colcon_lf/pyproject.toml.
 # The remaining declared deps of the tools/ packages are already
-# present: colcon-core (apt), pyyaml/matplotlib/scipy/pytest/pytest-cov (apt,
-# above), ros2cli (ROS 2 Jazzy).
+# present: colcon-core (apt), pyyaml/matplotlib/scipy/pytest/pytest-cov/pytest-xdist
+# (apt, above; colcon_lf's test extra wants pytest-xdist>=3.0, the apt package is 3.4),
+# ros2cli (ROS 2 Jazzy).
 RUN pip install --break-system-packages --no-cache-dir \
         "libclang>=16.0" \
         "graphviz>=0.20"

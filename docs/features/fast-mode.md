@@ -85,7 +85,7 @@ To stop using fast mode for good, run `colcon lf` again without `--fast`.
 
 ## Limits
 
-- **Federations are not supported in fast mode in v0.1.2.** Generate and run a
+- **Federations are not supported in fast mode in this release.** Generate and run a
   [federation](federation.md) in real time.
 - **A federation that stops at a logical timeout currently fails.** This holds in real
   time too. See [Stopping a federation](federation.md#stopping-a-federation).

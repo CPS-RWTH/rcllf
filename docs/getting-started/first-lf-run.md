@@ -291,6 +291,12 @@ normal:
 
 The "future event" is the next timer firing, which the stop made unnecessary.
 
+To check a saved log of this run, run `python3 scripts/check_tutorial_output.py <log>`
+from the checkout. It checks that each publication is heard once, with the same values,
+in order, and prints one summary line such as
+`published 39 (k=0..38), heard 39, values 20+k/40+k/1013+k, alternating`. It exits 0
+when the log passes; otherwise it prints a `mismatch:` line and exits 1.
+
 Read the two `Bound` lines closely. `Bound timer RID 0` says that
 `PublisherNode::timer_callback` now runs from the LF timer of step 3, not from the
 ROS 2 executor. Its callback is unchanged, but the LF runtime decides when it runs.

@@ -5,6 +5,30 @@ This file lists what each rcllf release contains. The format follows
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor release may change the
 command line, the generated code and the configuration files.
 
+## [0.1.3] - 2026-11-30
+
+Quickstart and example release. The Quickstart is rewritten and gains a second example,
+in which plain ROS 2 and rcllf deliver messages in a different order. The generated code,
+the runtime and the command line are unchanged.
+
+### Added
+
+- `fanin_order_example`: two publishers, each in its own process, write one topic that one
+  subscriber reads. Under plain ROS 2 the subscriber gets the messages in arrival order,
+  which changes from run to run; under rcllf, in one process or in one process per node,
+  the order is the same in every run. The first container start builds it.
+- The fresh-clone gate (`scripts/fresh_clone_gate.sh`) runs that example under rcllf and
+  checks the delivery order (step `tutorial-fanin`, `scripts/check_fanin_output.py`).
+
+### Changed
+
+- Quickstart: a requirements table, the plain ROS 2 run before the rcllf run, and a new
+  step with two publishers and one subscriber. How to check a saved log of the first run
+  moved to Your First LF Run.
+- `colcon lf-analyze` reads each C++ translation unit in one pass; the analysis is the
+  same and takes less time.
+- The image's `dev` target includes `pytest-xdist`.
+
 ## [0.1.2] - 2026-11-27
 
 Documentation release. Five reviewers read every page of the 0.1.1 user documentation

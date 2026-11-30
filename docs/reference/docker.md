@@ -132,7 +132,7 @@ so entrypoint edits take effect without rebuilding the image.
    left by the previous successful build. Which packages: `ENTRYPOINT_PACKAGES` unset or
    `examples` builds the runtime (`ros2_lf_binding`), the learning-path examples
    (`pubsub_example`, `timer_example`, `service_example`, `lifecycle_example`,
-   `fusion_example`, `brake_fusion`) and their dependencies, plus any generated
+   `fusion_example`, `brake_fusion`, `fanin_order_example`) and their dependencies, plus any generated
    `lf_generated_*` package; `all` builds every package; a list such as
    `ENTRYPOINT_PACKAGES="pubsub_example my_robot"` builds those and their dependencies.
    `ENTRYPOINT_FORCE_BUILD=1` always builds.
@@ -189,11 +189,11 @@ docker build -f docker/Dockerfile --target tracing -t rcllf:tracing .
 Each release tag publishes one image per target, tagged `<version>-<target>`:
 
 ```bash
-docker pull ghcr.io/cps-rwth/rcllf:0.1.2-deps      # what the Compose services run
-docker pull ghcr.io/cps-rwth/rcllf:0.1.2-dev       # dev target, without the rosdep layer
-docker pull ghcr.io/cps-rwth/rcllf:0.1.2-tracing   # tracing target
-docker pull ghcr.io/cps-rwth/rcllf:0.1.2-base      # base target
-docker pull ghcr.io/cps-rwth/rcllf:0.1.2-lf-rti    # standalone RTI (the rti service)
+docker pull ghcr.io/cps-rwth/rcllf:0.1.3-deps      # what the Compose services run
+docker pull ghcr.io/cps-rwth/rcllf:0.1.3-dev       # dev target, without the rosdep layer
+docker pull ghcr.io/cps-rwth/rcllf:0.1.3-tracing   # tracing target
+docker pull ghcr.io/cps-rwth/rcllf:0.1.3-base      # base target
+docker pull ghcr.io/cps-rwth/rcllf:0.1.3-lf-rti    # standalone RTI (the rti service)
 ```
 
 The Compose services expect the **deps** target under the local name
@@ -201,7 +201,7 @@ The Compose services expect the **deps** target under the local name
 it instead of building:
 
 ```bash
-docker tag ghcr.io/cps-rwth/rcllf:0.1.2-deps ghcr.io/cps-rwth/rcllf:dev
+docker tag ghcr.io/cps-rwth/rcllf:0.1.3-deps ghcr.io/cps-rwth/rcllf:dev
 ```
 
 Do not `docker compose pull dev`: the registry's `:dev` tag is the dev target, which
