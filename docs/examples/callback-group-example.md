@@ -1,15 +1,15 @@
 # callback_group_example
 
-ROS 2 callback groups (MutuallyExclusive and Reentrant) and how rcllf maps them to
-LF reactors: callbacks that must not overlap share one reactor, the others get
-reactors of their own that may run in parallel.
+ROS 2 callback groups (MutuallyExclusive and Reentrant) mapped to LF reactors:
+callbacks that must not overlap share one reactor, the others get reactors of their
+own that may run in parallel.
 
 ## What it shows
 
-Seven callbacks in one MutuallyExclusive group, two Reentrant groups, and the node's
-default group. All six timers have a 500 ms period and a CPU-busy body, and every
-callback prints `[name] tick N start` and `[name] tick N end` around the busy work, so
-the log shows which callbacks overlap.
+One node with seven callbacks in one MutuallyExclusive group, two Reentrant groups
+and the node's default group. All six timers have a 500 ms period and a CPU-busy body.
+Every callback prints `[name] tick N start` and `[name] tick N end` around the busy
+work, so the log shows which callbacks overlap.
 
 | Group | Type | Callbacks |
 |-------|------|-----------|
@@ -18,8 +18,8 @@ the log shows which callbacks overlap.
 | `reentrant_group_1_` | Reentrant | `timer_reentrant1a_callback`, `timer_reentrant1b_callback` |
 | `reentrant_group_2_` | Reentrant | `timer_reentrant2_callback` |
 
-Under stock ROS 2 the node runs in a `MultiThreadedExecutor`, so the groups matter.
-From `src/callback_group_node.cpp`:
+Under stock ROS 2 the node runs in a `MultiThreadedExecutor`. From
+`src/callback_group_node.cpp`:
 
 ```cpp
 exclusive_group_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
@@ -54,10 +54,6 @@ docker compose run --rm -e ENTRYPOINT_PACKAGES="callback_group_example" dev \
   ros2 launch callback_group_example callback_group_node.launch.py
 ```
 
-Every 500 ms the callbacks start together; only `exclusive_1` waits until
-`exclusive_2`, from its own group, has ended (trimmed; your timestamps and order
-differ):
-
 ```text
 [callback_group_node-1] [INFO] [...] [callback_group_node]: [reentrant_1b] tick 0 start
 [callback_group_node-1] [INFO] [...] [callback_group_node]: [exclusive_2] tick 0 start
@@ -72,6 +68,10 @@ differ):
 [callback_group_node-1] [INFO] [...] [callback_group_node]: [reentrant_1b] tick 0 end
 [callback_group_node-1] [INFO] [...] [callback_group_node]: [exclusive_1] tick 0 end
 ```
+
+Every 500 ms the callbacks start together. Only `exclusive_1` waits until
+`exclusive_2`, from its own group, has ended. The order of the other lines differs
+from run to run.
 
 ## Run under rcllf
 
@@ -91,8 +91,7 @@ for example:
 UserWarning: Node 'CallbackGroupNode': reentrant callback 'timer_reentrant1a_callback' cannot be invoked concurrently with itself under LF (reactor instances are singletons). If parallel self-invocation is required, declare a reactor bank in your .lf source. [...]
 ```
 
-The program then binds the seven callbacks and runs them at each 500 ms tag. Again
-the two `exclusive` callbacks never overlap, the others run in parallel (trimmed):
+The program then binds the seven callbacks and runs them at each 500 ms tag:
 
 ```text
 [CallbackGroupNodeSystem-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 0 (CallbackGroupNode::timer_exclusive1_callback, period 500000000 ns)
@@ -112,6 +111,7 @@ the two `exclusive` callbacks never overlap, the others run in parallel (trimmed
 [CallbackGroupNodeSystem-1] [INFO] [...] [callback_group_node]: [exclusive_2] tick 0 end
 ```
 
+Again the two `exclusive` callbacks never overlap, and the others run in parallel.
 Nothing in the program publishes on `chatter`, so the subscription is bound as an
 external topic: its callback runs when a message arrives from outside the program.
 
@@ -144,8 +144,8 @@ external topic: its callback runs when a message arrives from outside the progra
     worker threads at the same tag, which gives the Reentrant parallelism.
 - **Reentrant does not mean self-concurrent.** LF never runs one reaction twice at
   once, so a Reentrant group with a single callback (`reentrant_group_2_`) gains
-  nothing over a MutuallyExclusive group. That is what the `UserWarning` says. If you
-  need several parallel copies of one callback, see
+  nothing over a MutuallyExclusive group. The `UserWarning` says so. For several
+  parallel copies of one callback, see
   [Callback Groups: Reactor Bank Escape Hatch](../design/callback-groups.md#reactor-bank-escape-hatch).
 - **What the analyzer read.** In
   `lf-analysis/callback_group_example/callback_group_node/system.json` the node's

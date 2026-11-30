@@ -1,9 +1,9 @@
 # Callback Groups
 
 ROS 2 callback groups tell the executor which callbacks may run in parallel.
-rcllf has no executor: LF runs every callback as a reaction. This page explains
-how the generator maps each group type to reactors, and which ROS 2 behavior
-LF cannot reproduce.
+rcllf has no executor: LF runs every callback as a reaction. This page gives
+the mapping from each group type to reactors and the ROS 2 behavior LF cannot
+reproduce.
 
 ## Mapping table
 
@@ -31,7 +31,7 @@ things hold:
 - no connection orders the two reactions at that tag. A reaction that depends
   on another one's output always runs after it.
 
-So two sub-reactors behave like two groups under a `MultiThreadedExecutor`, but
+Two sub-reactors behave like two groups under a `MultiThreadedExecutor`, but
 what each callback observes stays fixed by the program, not by thread timing.
 
 ## The callback group example
@@ -53,9 +53,9 @@ colcon lf-analyze --package callback_group_example
 colcon lf-generate --package callback_group_example
 ```
 
-The generated shell (`CallbackGroupNodeSystem.lf`, trimmed) has one
-sub-reactor for the MutuallyExclusive group, one per Reentrant timer, and the
-default group:
+The generated shell in `CallbackGroupNodeSystem.lf` has one sub-reactor for the
+MutuallyExclusive group, one per Reentrant timer, and the default group (`...`
+marks omitted lines):
 
 ```lf
 reactor CallbackGroupNode {
@@ -110,14 +110,14 @@ example the same subscription callback on two threads with two messages.
 reactor never runs two of its reactions at once. Two parallel runs of one
 callback would need two reactor instances.
 
-The generator accepts the restriction and prints a `UserWarning` for every
-reentrant callback. From the generate step above:
+The generator prints a `UserWarning` for every reentrant callback. From the
+generate step above:
 
 ```text
 UserWarning: Node 'CallbackGroupNode': reentrant callback 'timer_reentrant1a_callback' cannot be invoked concurrently with itself under LF (reactor instances are singletons). If parallel self-invocation is required, declare a reactor bank in your .lf source. See docs/callback-groups.md#reactor-bank-escape-hatch.
 ```
 
-The section the warning means is the next one on this page.
+The warning refers to the next section.
 
 ## Reactor bank escape hatch {#reactor-bank-escape-hatch}
 
@@ -126,7 +126,7 @@ pool of workers that each serve one queue, LF offers a **reactor bank**: a
 declaration such as `workers = new[4] Worker()` creates four instances of one
 reactor, and different instances can run at the same tag in parallel.
 
-rcllf does not generate banks. Keep these limits in mind:
+rcllf does not generate banks:
 
 - The generator never infers a bank from a ROS 2 callback group.
 - A bank means editing the generated `.lf` file by hand, and every

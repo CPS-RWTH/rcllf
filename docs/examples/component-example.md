@@ -22,9 +22,6 @@ docker compose run --rm -e ENTRYPOINT_PACKAGES="component_example" dev \
   ros2 launch component_example component_node.launch.py
 ```
 
-The container loads the component, which publishes a tick every second (trimmed; your
-timestamps differ):
-
 ```text
 [component_container-1] [INFO] [...] [component_container]: Load Library: /workspace/packages/install/component_example/lib/libcomponent_node.so
 [component_container-1] [INFO] [...] [component_node]: ComponentNode has been started
@@ -32,6 +29,8 @@ timestamps differ):
 [component_container-1] [INFO] [...] [component_node]: Publishing: 'Component tick: 0'
 [component_container-1] [INFO] [...] [component_node]: Publishing: 'Component tick: 1'
 ```
+
+The container loads the component, which publishes a tick every second.
 
 ## Run under rcllf
 
@@ -43,8 +42,6 @@ cd packages
 colcon lf --package component_example && source install/setup.bash
 ros2 lf launch component_example component_node
 ```
-
-The generated program loads the same component and binds its timer (trimmed):
 
 ```text
 Launching LF-controlled system: component_example/component_node
@@ -59,6 +56,8 @@ Launching LF-controlled system: component_example/component_node
 [ComponentNodeSystem-1] [INFO] [...] [component_node]: Publishing: 'Component tick: 0'
 [ComponentNodeSystem-1] [INFO] [...] [component_node]: Publishing: 'Component tick: 1'
 ```
+
+The generated program loads the same component and binds its timer.
 
 ## What to look at
 

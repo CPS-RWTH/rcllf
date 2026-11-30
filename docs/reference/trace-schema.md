@@ -7,7 +7,7 @@ dispatch. The source of truth is
 `tools/lf_eval/lf_eval/semantic/schema.py` mirrors it, and
 `tools/lf_eval/tests/semantic/test_schema_parity.py` fails when the two drift.
 
-## Produce one
+## Read the events of a run { #produce-one }
 
 Trace a generated LF program (see [Tracing](../features/tracing.md#recording-a-trace)),
 then dump the `rcllf` events of the run with `babeltrace2`:
@@ -16,7 +16,7 @@ then dump the `rcllf` events of the run with `babeltrace2`:
 babeltrace2 output/experiments/trace_<timestamp>/ust | grep rcllf:dispatch_end
 ```
 
-One line looks like this (a run of the generated `pubsub_example` program):
+One line of a run of the generated `pubsub_example` program:
 
 ```text
 [10:40:44.418221772] (+0.000004220) enzo rcllf:dispatch_end: { cpu_id = 21 }, { vpid = 2030779, vtid = 2030813, procname = "Bringup" }, { epoch = 15818350373098743036, cat = 4, seq = 2, dispatch_id = 1, outcome = 255, retained_id = 0, join_wait_ns = 0, callback_ran = 1, cutoff = -1, missing_hook = 0 }
@@ -24,25 +24,23 @@ One line looks like this (a run of the generated `pubsub_example` program):
 
 The first brace holds the CPU, the second the contexts `docker/trace.sh` adds. The
 third holds the event fields: the three common fields (`epoch`, `cat`, `seq`) and the
-fields of `dispatch_end` from the table below. A stock ROS 2 run records no `rcllf`
-events. The provider also has two more groups, `rcllf_stop` and `rcllf_dds`. They are
-not recorded by `docker/trace.sh`.
+fields of `dispatch_end` from the [event table](#events). A stock ROS 2 run records no
+`rcllf` events. The provider has two more groups, `rcllf_stop` and `rcllf_dds`, which
+`docker/trace.sh` does not record.
 
 ## Changes by version
 
 | Schema | Adds |
 |---|---|
 | 1.0 | the lifecycle, publication, delivery, sample, dispatch and cleanup events |
-| 1.1 | `lf_start`, external arrivals |
-| 1.2 | `cutoff` and `missing_hook` on `dispatch_end`, `ingress_callback_start` |
-| 1.3 | process ancestry |
-| 1.4 | run token |
-| 1.5 | stamp-anchored arrivals |
-| 1.6 | `actuation_late` |
-| 1.7 | `tf2_request`, `tf2_outcome` |
-| 1.8 | tf2 adapter and available interval fields |
-
-The sections after the event table explain the fields each version added.
+| 1.1 | `lf_start`, [external arrivals](#fields-added-in-11-external-arrivals) |
+| 1.2 | [`cutoff` and `missing_hook`](#fields-added-in-12-cutoff-and-missing-hook) on `dispatch_end`, [`ingress_callback_start`](#fields-added-in-12-ingress-callback-starts) |
+| 1.3 | [process ancestry](#fields-added-in-13-process-ancestry) |
+| 1.4 | [run token](#fields-added-in-14-run-token) |
+| 1.5 | [stamp-anchored arrivals](#fields-added-in-15-stamp-anchored-arrivals) |
+| 1.6 | [`actuation_late`](#fields-added-in-16-actuation-lateness) |
+| 1.7 | [`tf2_request`, `tf2_outcome`](#fields-added-in-17-tf2-acquisition-lookups) |
+| 1.8 | [tf2 adapter and available interval fields](#fields-added-in-18-tf2-adapter-and-available-interval) |
 
 ## Common fields
 
@@ -149,6 +147,17 @@ no deadline or message lost handler, `SHUTDOWN` when shutdown had begun, and
 otherwise the first handler that ran, `DEADLINE` before `MESSAGE_LOST`. A schema
 1.1 trace has neither field, so a reader treats them as absent.
 
+## Fields added in 1.2: Ingress callback starts
+
+Schema 1.2 also adds the event `ingress_callback_start`. The ingress
+drain emits it each time it hands an infrastructure service request, such as
+`get_parameters` or `change_state`, to its rclcpp service. Its fields are those
+of the `callback_start` JSON line that `RCLLF_TRACE_CALLBACKS=1` prints for the
+same call, but the event needs no environment variable. `node` is the ingress key,
+`callback` the service suffix and `ingress_record_id` the ingress record of the
+request, the `record` of the `ingress` JSON lines. `rid` is -1 because the drain
+is not a reaction of the user node.
+
 ## Fields added in 1.3: Process ancestry
 
 Schema 1.3 adds the field `ancestry` to `run_begin`: the process's
@@ -186,17 +195,6 @@ one already queued gets a second `external_arrival` with `COLLISION` at the time
 its event is removed, with its own `arrival_physical_ns` and `stamp_ns`. A
 schema 1.1 to 1.4 trace has none of these fields; a reader treats every arrival
 as `ARRIVAL`.
-
-## Fields added in 1.2: Ingress callback starts
-
-Schema 1.2 also adds the event `ingress_callback_start`. The ingress
-drain emits it each time it hands an infrastructure service request, such as
-`get_parameters` or `change_state`, to its rclcpp service. Its fields are those
-of the `callback_start` JSON line that `RCLLF_TRACE_CALLBACKS=1` prints for the
-same call, but the event needs no environment variable. `node` is the ingress key,
-`callback` the service suffix and `ingress_record_id` the ingress record of the
-request, the `record` of the `ingress` JSON lines. `rid` is -1 because the drain
-is not a reaction of the user node.
 
 ## Fields added in 1.6: Actuation lateness
 
@@ -334,10 +332,13 @@ event on the `RCLLF_TRACE_CALLBACKS` channel, each with `"event":"corr"` and a
 
 ## Test hooks
 
-`RCLLF_TEST_TRACE_DROP_SEQ=<category>:<n>` takes seq `n` without emitting it,
-`RCLLF_TEST_TRACE_SKIP_RUN_END=1` suppresses `run_end`, `RCLLF_TEST_TRACE_BURST=<n>`
-emits `n` extra `provider` events after `run_begin` to overflow a small buffer.
-They exist for the output checks only.
+Three variables exist for the output checks:
+
+| Variable | Effect |
+|---|---|
+| `RCLLF_TEST_TRACE_DROP_SEQ=<category>:<n>` | takes seq `n` without emitting it |
+| `RCLLF_TEST_TRACE_SKIP_RUN_END=1` | suppresses `run_end` |
+| `RCLLF_TEST_TRACE_BURST=<n>` | emits `n` extra `provider` events after `run_begin` to overflow a small buffer |
 
 The traced output checks (`tools/colcon_lf/tests/runtime/test_runtime_semantic_trace.py`)
 run only with `RCLLF_RUN_SEMANTIC_TRACE=1`, since they start their own `lttng-sessiond`.

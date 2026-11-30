@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Common errors, known limitations, and workarounds for rcllf.
+Error messages and known limitations, by symptom.
 
 ## Find your symptom
 
@@ -8,10 +8,10 @@ Common errors, known limitations, and workarounds for rcllf.
 |---|---|
 | Container stops at start, `reactor-c is empty` | [First run](#third_partyreactor-c-is-empty-the-container-stops-at-start) |
 | `unprocessed future events` at Ctrl-C, or `stderr output` after a build | [First run](#first-run) |
-| `colcon lf-analyze` fails: unresolved include, or `Error: node '...'` | [lfc Path](#colcon-lf-analyze-fails-with-unresolved-include-or-a-libclang-error) |
-| `colcon lf-generate` or the build refuses: `lfc runtime`, `lfc failed`, `undefined reference` | [lfc Path](#lfc-path) |
-| Process exits at start: `SYSTEM_JSON not set`, `Refusing to start` | [lfc Path](#system_json-not-set-process-exits-immediately) |
-| `Node::now()` shows wall time; a callback sees stale or no data | [lfc Path](#timer-fires-but-nodenow-returns-wall-time) |
+| `colcon lf-analyze` fails: unresolved include, or `Error: node '...'` | [Pipeline and runtime](#colcon-lf-analyze-fails-with-unresolved-include-or-a-libclang-error) |
+| `colcon lf-generate` or the build refuses: `lfc runtime`, `lfc failed`, `undefined reference` | [Pipeline and runtime](#lfc-path) |
+| Process exits at start: `SYSTEM_JSON not set`, `Refusing to start` | [Pipeline and runtime](#system_json-not-set-process-exits-immediately) |
+| `Node::now()` shows wall time; a callback sees stale or no data | [Pipeline and runtime](#timer-fires-but-nodenow-returns-wall-time) |
 | `RCLLF-H0nn` or `RCLLF-R00n` in any message | [Hazard codes](#hazard-codes) and [Diagnostic Codes](diagnostic-codes.md) |
 | A trace with only a few events, or `colcon test` finds 0 tests | [Tracing](#tracing) |
 | A timer made late, `steady_clock::now()`, DDS deadline QoS | [Known Limitations](#known-limitations) |
@@ -40,20 +40,19 @@ WARNING: ---- Cleared 1 unprocessed events from the event queue.
 ---- Elapsed physical time (in nsec): 5,192,066,107
 ```
 
-Normal. The Lingua Franca runtime reports at shutdown what was still scheduled, usually the
-next timer firing, and how much logical and physical time passed. Nothing is wrong.
+Not an error. At shutdown the Lingua Franca runtime reports what was still scheduled,
+usually the next timer firing, and how much logical and physical time passed.
 
 ### `1 package had stderr output: lf_generated_...` after `colcon lf-build`
 
-Normal. The Lingua Franca compiler (`lfc`) prints its progress (`Generating code for ...`,
-`Code generation finished.`) on stderr, and colcon reports any stderr output. The build
-succeeded if colcon says `Finished <<<` for the package.
+Not an error. The Lingua Franca compiler (`lfc`) prints its progress
+(`Generating code for ...`, `Code generation finished.`) on stderr, and colcon reports
+any stderr output. The build succeeded if colcon says `Finished <<<` for the package.
 
-The first container start can report packages with stderr output too, for example
-`1 package had stderr output: ros2_lf_binding`: those are compiler warnings
-(`-Wunused-but-set-variable`, `-Wmissing-field-initializers`). Which packages warn
-depends on the compiler run; the build succeeded if the summary says
-`packages finished` and no package `failed`.
+The first container start can report `1 package had stderr output: ros2_lf_binding` in
+the same way. Those are compiler warnings (`-Wunused-but-set-variable`,
+`-Wmissing-field-initializers`), and which packages warn depends on the compiler run.
+The build succeeded if the summary says `packages finished` and no package `failed`.
 
 ### Node class does not accept NodeOptions
 
@@ -83,62 +82,64 @@ systems on the same network and domain see your topics. Pick a domain of your ow
 ROS_DOMAIN_ID=37 docker compose run --rm dev
 ```
 
-## lfc Path
+## Pipeline and runtime { #lfc-path }
 
 ### `colcon lf-analyze` fails with `Unresolved include` or a libclang error
 
-```
+```text
   Unresolved include: node 'aeb_sim' (source .../src/aeb_mujoco_sim_node.cpp): 'mujoco/mujoco.h' not found, included from .../aeb_mujoco_sim_node.hpp:18
   Error: node 'aeb_sim' (source .../src/aeb_mujoco_sim_node.cpp) has unresolved include(s) 'mujoco/mujoco.h', so timers, publishers or subscriptions can be missing from the analysis. Make the headers reachable (build the package with -DCMAKE_EXPORT_COMPILE_COMMANDS=ON, or install them under install/<pkg>/include) and re-run colcon lf-analyze.
 ```
 
 **Cause:** The analyzer parses each node with libclang. When a header the node
-includes cannot be found, clang stops instantiating templates, so
+includes cannot be found, clang stops instantiating templates, and
 `create_publisher`, `create_subscription` and `create_wall_timer` calls drop out
-of the parse. Which ones survive depends on where the include sits, and what is
-left cannot tell what is missing. So any unresolved include in a node source
-fails the analysis, even when some timers or endpoints are still visible.
-When the missing header holds the node class itself (often the node's own
-header), the error reads `no ROS2 node class found, because of unresolved
-include(s)` and names the header.
+of the parse. Which ones survive depends on where the include sits, so any
+unresolved include in a node source fails the analysis, even when some timers or
+endpoints are still visible. When the missing header holds the node class itself
+(often the node's own header), the error reads `no ROS2 node class found, because of
+unresolved include(s)` and names the header.
 
 Any other error-level libclang diagnostic fails the same way, for example an
 unknown type from a missing `-D` flag:
 
-```
+```text
   Error: node 'my_node' (source .../src/my_node.cpp): libclang reported error(s) 'unknown type name 'vendor_t'', so timers, publishers or subscriptions can be missing from the analysis. ...
 ```
 
 **Fix:** Build the package with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` (or set it
 in its `CMakeLists.txt`) so the analyzer uses the real compiler flags. Without
-`compile_commands.json` the analyzer searches, in order, the package's own
-`include/`, every `install/*/include`, `/opt/ros/<distro>/include`, and last
-`build/<pkg>/include` and `build/<pkg>/*/include` (a vendored SDK unpacked by the
-build). A header outside all of these needs the compile commands or an
+`compile_commands.json` the analyzer searches, in order:
+
+1. the package's own `include/`,
+2. every `install/*/include`,
+3. `/opt/ros/<distro>/include`,
+4. `build/<pkg>/include` and `build/<pkg>/*/include` (a vendored SDK unpacked by the
+   build).
+
+A header outside all of these needs the compile commands or an
 `install(DIRECTORY ...)` into the package's include directory. For a libclang
 error, fix the source or the flags it is compiled with. The compile commands
 carry the package's `-D` definitions, the fallback does not.
 
----
-
 ### `colcon lf-analyze` fails with `Error: node '...'` for a launched node
 
-```
+```text
   Error: node 'ghost' (package 'my_pkg', executable 'not_a_target'): the executable does not resolve to a source file in the package's CMakeLists.txt
 ```
 
 **Cause:** Every node a launch file starts from a C++ package under `src/` must
-become a node in `system.json`. The analyzer stops when it cannot get there: the
-executable is not an `add_executable` target in the package's `CMakeLists.txt`,
-the target is created inside a CMake function or macro of the package (the
-analyzer reads `add_executable`, `add_library` and
-`rclcpp_components_register_node(s)` calls written in `CMakeLists.txt` and does not
-expand functions or macros), the source file is missing, the source holds no ROS 2
-node class, or the
-package declares an `ament_cmake` or `cmake` build type in its `package.xml` but
-has no `CMakeLists.txt`. Earlier
-versions skipped such a node with a log line colcon never printed, so it was
-missing from the generated system without notice.
+become a node in `system.json`. The analyzer stops when it cannot get there:
+
+- the executable is not an `add_executable` target in the package's `CMakeLists.txt`;
+- the target is created inside a CMake function or macro of the package (the
+  analyzer reads `add_executable`, `add_library` and
+  `rclcpp_components_register_node(s)` calls written in `CMakeLists.txt` and does not
+  expand functions or macros);
+- the source file is missing;
+- the source holds no ROS 2 node class;
+- the package declares an `ament_cmake` or `cmake` build type in its `package.xml` but
+  has no `CMakeLists.txt`.
 
 **Fix:** Correct the executable name in the launch file or the target in
 `CMakeLists.txt`. For a target built by a CMake function, write the
@@ -147,7 +148,7 @@ missing from the generated system without notice.
 
 A node the analyzer cannot analyze by design is reported, not failed:
 
-```
+```text
   Warning: node 'rviz2' (package 'rviz2', executable 'rviz2') not analyzed: package 'rviz2' is not under .../src
   Warning: node 'py_node' (package 'py_pkg', executable 'py_node') not analyzed: package 'py_pkg' has build type 'ament_python', so it is not a C++ package
 ```
@@ -155,8 +156,6 @@ A node the analyzer cannot analyze by design is reported, not failed:
 Such a node (a binary package from `/opt/ros`, or a package without CMakeLists.txt
 whose `package.xml` declares a build type other than `ament_cmake` or `cmake`) is
 not in `system.json`. If it should be, add the package source to `src/`.
-
----
 
 ### `colcon lf-generate` fails with `the lfc runtime cannot apply these arguments= entries`
 
@@ -179,29 +178,32 @@ into `name=` / `namespace=` or an untargeted `-r` rule.
 lfc compiles every generated program against the reactor-c copy inside its
 `lib/core-<version>.jar`, not against `third_party/reactor-c`. The image build
 applies `third_party/patches/reactor-c/` to that jar, and each fix patch puts a
-marker string into the compiled program; the run gate (a read-back of the markers)
-marks a run INVALID when a marker is missing. An image built before a patch
-existed produces programs whose every run ends
-`read-back invalid: reactor_c_patches: runtime built without the configured
-patches (missing rcllf-reactor-c-patch:...)` although the outputs are right
-(for example a local `:dev` tag built before a patch landed).
-`colcon lf-generate` therefore checks the lfc install (`$LFC`, else
-`/opt/lfc/bin/lfc`) with `patch_lfc_runtime.py --check` and refuses to
-generate from an unpatched runtime. The generated package's `CMakeLists.txt`
-runs the same check before it invokes lfc, so rebuilding an already generated
-package in a stale image (`colcon build`, `colcon lf-build`) fails the same way
-instead of producing a program whose runs are all INVALID. `colcon lf-build`
-runs the check itself as well. A package generated before this check existed
-carries no CMake check: regenerate it (`colcon lf-generate`) or build it with
-`colcon lf-build`, not plain `colcon build`. `$LFC` is an absolute path or a
-bare program name found through a non-empty `PATH` whose entries are all
-absolute; a relative path with a directory part (`LFC=./bin/lfc`), or a bare
-name with an empty `PATH` or a relative `PATH` entry, is refused by both
-checks, because the check and the lfc invocation run from different
-directories and could resolve it to two different executables. Any other
-value is a program name, `OFF` included. The generated `CMakeLists.txt`
-invokes the executable the check resolved. Without an lfc executable at that
-location nothing is checked (the check says so, with or without a patch
+marker string into the compiled program. The run gate reads the markers back and
+marks a run INVALID when one is missing. An image built before a patch existed (for
+example a local `:dev` tag built before a patch landed) produces programs whose every
+run ends `read-back invalid: reactor_c_patches: runtime built without the configured
+patches (missing rcllf-reactor-c-patch:...)` although the outputs are right.
+
+Three places check the lfc install with `patch_lfc_runtime.py --check` and refuse an
+unpatched runtime:
+
+- `colcon lf-generate`, before it generates.
+- The generated package's `CMakeLists.txt`, before it invokes lfc. Rebuilding an
+  already generated package in a stale image (`colcon build`, `colcon lf-build`)
+  therefore fails the same way.
+- `colcon lf-build` itself.
+
+A package generated before this check existed carries no CMake check: regenerate it
+(`colcon lf-generate`) or build it with `colcon lf-build`, not plain `colcon build`.
+
+The lfc install is `$LFC`, else `/opt/lfc/bin/lfc`. `$LFC` is an absolute path or a
+bare program name found through a non-empty `PATH` whose entries are all absolute.
+Both checks refuse a relative path with a directory part (`LFC=./bin/lfc`), and a bare
+name with an empty `PATH` or a relative `PATH` entry, because the check and the lfc
+invocation run from different directories and could resolve it to two different
+executables. Any other value is a program name, `OFF` included. The generated
+`CMakeLists.txt` invokes the executable the check resolved. Without an lfc executable
+at that location nothing is checked (the check says so, with or without a patch
 catalog) and the lfc invocation itself reports the missing program.
 
 **Fix:** rebuild or refresh the image: `docker compose build dev`, or pull the
@@ -211,13 +213,13 @@ local tag as it is and never rebuilds it when `third_party/patches` changes.
 
 ### `SYSTEM_JSON not set` (process exits immediately)
 
-```
+```text
 [FATAL] [lf_component_manager]: SYSTEM_JSON not set and --system-json not provided. The lfc runtime cannot load any components without a system.json path. Pass it via the SYSTEM_JSON env var or --system-json <path>.
 ```
 
-**Cause:** The lfc-path binary requires a `system.json` to know which component
-nodes to load. Without it, no nodes are constructed, no callbacks run, and any
-LTTng trace will contain essentially zero `callback_start` events.
+**Cause:** The lfc-path binary needs a `system.json` to know which component
+nodes to load. Without it no nodes are constructed, no callbacks run, and an
+LTTng trace holds almost no `callback_start` events.
 
 **Fix:** Pass the path via the environment variable or command-line argument:
 
@@ -229,32 +231,29 @@ SYSTEM_JSON=/workspace/path/to/system.json ./<binary>
 ./<binary> --system-json /workspace/path/to/system.json
 ```
 
-A generated launch file sets `SYSTEM_JSON` for you, so this error shows up when you run the
-binary by hand, or start it from your own launch file. No Compose service sets it. For a
+A generated launch file sets `SYSTEM_JSON`, so this error shows up when you run the
+binary by hand or start it from your own launch file. No Compose service sets it. For a
 manual run, pass it with `-e`:
 
 ```bash
 docker compose run --rm -e SYSTEM_JSON=/workspace/packages/lf-analysis/<package>/<system>/system.json dev ./<binary>
 ```
 
----
-
 ### `lfc failed with exit code No such file or directory`
 
-```
+```text
 CMake Error at CMakeLists.txt:<line> (message):
   lfc failed with exit code No such file or directory
 ```
 
 The message comes from the `CMakeLists.txt` of the generated package, which runs `lfc` with
-`execute_process` and prints its result. The line number varies. The text `No such file or
+`execute_process` and prints its result. The line number varies. `No such file or
 directory` is what CMake reports when it cannot run the `lfc` file at all.
 
 **Cause:** `lfc` is not on `PATH`. The `dev` Docker image ships `lfc`
-at `/opt/lfc/bin/lfc`. If you're running outside Docker make sure that
-path is on `PATH`.
+at `/opt/lfc/bin/lfc`. Outside Docker, put that path on `PATH`.
 
-**Fix:** Use the correct Docker service:
+**Fix:** Build with the Docker service:
 
 ```bash
 docker compose --profile lf run --rm lf-build             # pubsub_example (the default)
@@ -268,14 +267,11 @@ docker compose run --rm dev
 lfc --version
 ```
 
----
-
 ### `undefined reference to _lf_get_environments`
 
-**Cause:** You are trying to build `ros2_lf_binding` or a test binary without
-providing a definition of `_lf_get_environments`. This symbol is generated by
-`lfc` into the final application binary. It is intentionally absent from the
-shared library.
+**Cause:** `ros2_lf_binding` or a test binary is built without a definition of
+`_lf_get_environments`. `lfc` generates this symbol into the final application
+binary. The shared library does not contain it.
 
 **For the library itself:** the `CMakeLists.txt` already adds
 `-Wl,--allow-shlib-undefined`. If you see this error building the library,
@@ -293,11 +289,9 @@ int _lf_get_environments(environment_t ** envs) { *envs = &g_stub_env; return 1;
 **For the application binary:** this means the generated `ros2_lf_reaction_ids_init.cpp`
 was not compiled into the target. Check the generated `CMakeLists.txt`.
 
----
-
 ### `ros2_lf_bind_node: ... Refusing to start.`
 
-```
+```text
 [FATAL] [ros2_lf_binding]: ros2_lf_bind_node: <reason>. Refusing to start.
 ```
 
@@ -316,8 +310,6 @@ does not fit. The `<reason>` names the handle and the node. The common ones:
   thread (such as `tf2_ros::TransformListener` with its own executor) owns the
   handle. Acknowledge RCLLF-R002 in `execution.yaml` to run it as unsupported, or
   create it without its own executor.
-
----
 
 ### Timer fires but `Node::now()` returns wall time
 
@@ -339,13 +331,10 @@ Two related messages from `ros2_lf_binding`:
 separately constructed `rclcpp::Clock`. Do not override `use_sim_time` on
 nodes that run under LF.
 
----
-
 ### A subscriber callback sees stale data, or none
 
 **Symptom:** A subscriber callback runs with data older than what the upstream
-publisher just produced, or does not run on a tick where the publisher clearly
-published.
+publisher just produced, or does not run on a tick where the publisher published.
 
 **Applies to** topic edges that are not admitted for
 [publication correspondence](../features/correspondence.md#when-it-applies). On an
@@ -427,8 +416,8 @@ is counted as `unsettled=` in the `ros2_lf_take_stats` line.
     ```
 
     `sub_skipped` counts takes that found nothing, `sub_waited` takes that waited and
-    got the sample. One skip at startup is normal (the first tick can precede
-    discovery); a skip rate that tracks your publish rate is the real symptom.
+    got the sample. One skip at startup can happen, because the first tick can precede
+    discovery. A skip rate that tracks your publish rate is the symptom.
     `late_dropped`, `untagged` and `reader_lost` are printed only when non-zero.
     `reader_lost` counts samples a KeepLast reader replaced before a take or a
     best-effort reader lost on the wire: raise the reader's depth to the burst size.
@@ -438,10 +427,8 @@ is counted as `unsettled=` in the `ros2_lf_take_stats` line.
    below the connection's after-delay. `take_mode: block` extends the wait to takes
    whose write count is unknown. Both delay the skip decision; neither invents or
    re-delivers data. Read the
-   [block-timing footgun](../features/execution-config.md#the-block-timing-footgun)
+   [`block` and physical timing](../features/execution-config.md#the-block-timing-footgun)
    first.
-
----
 
 ### Action server aborts on Ctrl-C with `goal that does not exist`
 
@@ -461,75 +448,54 @@ Related messages from the same cause are
 `Failed to publish feedback: feedback publisher is invalid` and
 `context cannot be slept with because it's invalid`.
 
----
-
 ## Hazard codes
 
-A code that starts with `RCLLF-` is a hazard diagnostic. The [Diagnostic Codes](diagnostic-codes.md) page lists every code with its meaning, fix and whether it can be acknowledged. The common refusals, in short:
+A code that starts with `RCLLF-` is a hazard diagnostic. [Diagnostic Codes](diagnostic-codes.md) lists every code with its meaning, its fix and whether it can be acknowledged. The common refusals:
 
 ### Generation refused with RCLLF-H009 (blocking service client)
 
 A service client waits for its response inside the callback. Use `async_send_request` with a response callback. Details: [RCLLF-H009](diagnostic-codes.md#rcllf-h009).
 
----
-
 ### Generation refused with RCLLF-H011 (action server sending from its own thread)
 
 An action server sends feedback or a result from a thread it starts. Queue the goal in `handle_accepted` and advance it from a timer callback, as [action_example](../examples/action-example.md) does. Details: [RCLLF-H011](diagnostic-codes.md#rcllf-h011).
-
----
 
 ### Generation refused with RCLLF-H012 (request from a service handler or response callback)
 
 A service handler or response callback sends a request or action goal. Send it from a timer or subscription callback. Details: [RCLLF-H012](diagnostic-codes.md#rcllf-h012).
 
----
-
 ### Run refused with RCLLF-R004 (second server of an in-system service)
 
 Another server outside the system serves a service an in-system server also serves. Stop the other server or rename the service. Details: [RCLLF-R004](diagnostic-codes.md#rcllf-r004).
-
----
 
 ### Generation refused with RCLLF-H017 (intra-process communication)
 
 A node turns on `use_intra_process_comms`. Remove the option or set it to `False`. Details: [RCLLF-H017](diagnostic-codes.md#rcllf-h017).
 
----
-
 ### Generation refused with RCLLF-H013 (endpoint created outside the constructor)
 
 A subscription, service, client or publisher is created outside the constructor. Create it in the constructor. Details: [RCLLF-H013](diagnostic-codes.md#rcllf-h013).
-
----
 
 ### Generation refused with RCLLF-H014 (work in main() outside callbacks)
 
 `main()` runs node work, which rcllf never runs. Move the work into a timer callback. Details: [RCLLF-H014](diagnostic-codes.md#rcllf-h014).
 
----
-
 ### Generation refused with RCLLF-H015 (endpoints in a template base class)
 
 The node's base class is a template that creates endpoints. Use a non-template base or create the endpoints in the derived class. Details: [RCLLF-H015](diagnostic-codes.md#rcllf-h015).
 
----
-
 ### Generation refused with RCLLF-H016 (ambiguous compile variant)
 
 One source is built into several executables with different `#ifdef` definitions. Declare the selecting definition with `target_compile_definitions(<exe> PRIVATE NAME)`. Details: [RCLLF-H016](diagnostic-codes.md#rcllf-h016).
-
----
 
 ## Tracing
 
 ### Trace has only ~8 events (callback_start count)
 
 A trace with almost no `callback_start` events usually comes from a run that loaded no
-components, for example the `SYSTEM_JSON not set` failure described above. Check the
-container logs for startup errors before assuming the trace itself is broken.
-
----
+components, for example after
+[`SYSTEM_JSON not set`](#system_json-not-set-process-exits-immediately). Check the
+container logs for startup errors first.
 
 ### `colcon test` reports 0 tests
 
@@ -540,9 +506,7 @@ The main `colcon build` does not enable `BUILD_TESTING`. To run the
 docker compose --profile lf run --rm test-binding
 ```
 
----
-
-## Known Limitations
+## Known limitations
 
 ### All timers must be created at node construction time
 
@@ -553,15 +517,11 @@ A timer created after that point, for example in a timer callback or from a serv
 response, is not bound and never fires. The analyzer reports it as
 [RCLLF-H006](diagnostic-codes.md#rcllf-h006). Create every timer in the constructor.
 
----
-
 ### `steady_clock::now()` returns wall time
 
 `RCL_STEADY_TIME` and `std::chrono::steady_clock` are not intercepted. Callbacks
 may use them for diagnostics (latency measurement, logging), but must not use
 them to drive scheduling decisions (see [ADR 0001](../design/adr/0001-lf-owns-time.md)).
-
----
 
 ### DDS deadline events never fire
 
@@ -571,32 +531,24 @@ callbacks. rcllf reports a missed deadline itself, at a logical tag: a
 producer that falls silent. See [Missing Messages](../features/missing-messages.md).
 Do not rely on the DDS-side deadline for anything else on a topic in the LF graph.
 
----
-
 ### `rclcpp_executor_get_next_ready` events in lfc traces
 
-These events appear in lfc traces because `LFComponentManager` (itself a node)
-is added to a `SingleThreadedExecutor`. The executor does minimal work (node
-registration only) but still emits executor tracepoints. They do not affect
-correctness. The analyzer correctly attributes callbacks to their nodes via the
-`rclcpp_callback_register` events.
-
----
+`LFComponentManager` is itself a node and is added to a `SingleThreadedExecutor`. The
+executor only registers nodes, but it still emits executor tracepoints. The analyzer
+attributes callbacks to their nodes via the `rclcpp_callback_register` events.
 
 ### Launch parser: "launch configuration does not exist" warnings
 
-Some launch files are building blocks meant to be included by a parent launch
-file, which supplies required arguments via `launch_arguments=`. Analyzing such
-a file standalone fails with:
+Some launch files are building blocks that a parent launch file includes and supplies
+with arguments via `launch_arguments=`. Analyzing such a file on its own prints:
 
-```
+```text
 OpaqueFunction skipped: launch configuration 'sensor_model' does not exist
 ```
 
-This is expected for vehicle/sensor-specific configs and undeclared arguments
-that only exist once a parent launch file sets them. It is not a parser bug.
+The configuration exists only once a parent launch file sets it. This covers
+vehicle- or sensor-specific configs and undeclared arguments.
 
-**Fix:** Analyze the top-level launch file instead (the one that includes the
-building-block file with its arguments). If you must analyze the building-block
-file directly, expect this warning. The produced `launch_graph.json` is still
-valid, just missing the parent-supplied context.
+**Fix:** Analyze the top-level launch file, the one that includes the building-block
+file with its arguments. When the building-block file is analyzed directly, the
+produced `launch_graph.json` is still valid but lacks the parent-supplied context.

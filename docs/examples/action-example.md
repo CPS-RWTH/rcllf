@@ -43,9 +43,6 @@ docker compose run --rm -e ENTRYPOINT_PACKAGES="action_example" dev \
   ros2 launch action_example bringup.launch.py
 ```
 
-Two seconds after start the client sends a goal, the server reports ten steps 100 ms
-apart, and the client prints the result (trimmed; your timestamps differ):
-
 ```text
 [action_server_node-1] [INFO] [...] [action_example.action_server]: Action server ready on 'analyze'
 [action_client_node-2] [INFO] [...] [action_example.action_client]: Sending goal: num_samples=10, analysis_type='statistical'
@@ -59,8 +56,10 @@ apart, and the client prints the result (trimmed; your timestamps differ):
 [INFO] [action_client_node-2]: process has finished cleanly [pid ...]
 ```
 
-The goal finishes after 1 s, before the 3 s cancel timer would fire. The client process
-exits; the server keeps running until Ctrl+C.
+Two seconds after start the client sends a goal, the server reports ten steps 100 ms
+apart, and the client prints the result. The goal finishes after 1 s, before the 3 s
+cancel timer would fire. The client process exits; the server keeps running until
+Ctrl+C.
 
 ## Run under rcllf
 
@@ -73,9 +72,9 @@ colcon lf --package action_example && source install/setup.bash
 ros2 lf launch action_example bringup
 ```
 
-The selection matters: `bringup.launch.py` includes the package's other launch files,
-so the analyzer needs `action_example` installed. The analysis prints `2 nodes` for
-`bringup.launch.py` and this warning:
+`bringup.launch.py` includes the package's other launch files, so the analyzer needs
+`action_example` installed. The analysis prints `2 nodes` for `bringup.launch.py` and
+this warning:
 
 ```text
     ! [WARNING] RCLLF-H006 (1 occurrence)
@@ -88,7 +87,7 @@ LF program; `lfc` is the Lingua Franca compiler). Here that is the client's 3 s 
 timer, which also does not fire in the stock run, because the goal finishes first.
 
 The program binds both nodes' callbacks as LF reactions, then gives the same feedback
-and result as the stock run (trimmed):
+and result as the stock run:
 
 ```text
 Launching LF-controlled system: action_example/bringup
@@ -112,7 +111,7 @@ Both nodes share one process here, so the client's `rclcpp::shutdown()` after th
 result ends the whole program, and `ros2 lf launch` returns on its own.
 
 The `lf-build` Compose service runs the same steps (analyze, generate, build, then a
-30 s smoke run) in one command. Give it the same selection:
+30 s smoke run) in one command, with the same selection:
 
 ```bash
 docker compose --profile lf run --rm -e ENTRYPOINT_PACKAGES="action_example" \

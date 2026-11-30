@@ -1,13 +1,11 @@
 # Bring Your Own ROS 2 Code
 
-This guide takes a ROS 2 package of your own through the rcllf pipeline
-(**analyze → configure → generate → build → run**). It starts by creating a small
-package from scratch, so you can see every step on code you wrote, and then explains
-each stage with a pointer to its reference page.
+This page takes a ROS 2 package of your own through the rcllf pipeline (analyze,
+configure, generate, build, run): first a small package written from scratch, then a
+workspace that already exists, then each stage on its own.
 
-If you have not run a bundled example yet, do
-[Your First LF Run](../getting-started/first-lf-run.md) first. If your packages already
-live in a workspace of their own, go to
+[Your First LF Run](../getting-started/first-lf-run.md) does the same on a bundled
+example. If your packages already live in a workspace of their own, go to
 [Use an existing workspace](#use-an-existing-workspace).
 
 ## What rcllf needs from your package
@@ -36,14 +34,13 @@ live in a workspace of their own, go to
 
 ## Create your own package
 
-Everything below runs inside the dev container (`docker compose run --rm dev`). The
-output shown is from a real run; your timestamps and paths will differ.
+Run the commands in the dev container (`docker compose run --rm dev`).
 
 ### 1. Create the package in `packages/src`
 
 `packages/` is the colcon workspace and `packages/src/` holds its packages. A package
-created there is visible to `colcon build` and to every `colcon lf` command, and it
-lives in your checkout (the container mounts it), so it survives the container.
+created there is visible to `colcon build` and to every `colcon lf` command. The
+container mounts your checkout, so the package stays when the container exits.
 
 ```bash
 cd /workspace/packages/src
@@ -62,9 +59,6 @@ creating ./my_robot/package.xml
 ...
 creating ./my_robot/CMakeLists.txt
 ```
-
-`ros2 pkg create` also warns that the license is `TODO`; set it in `package.xml` when
-you like, rcllf does not care.
 
 ### 2. Write two nodes
 
@@ -148,7 +142,7 @@ int main(int argc, char ** argv)
 }
 ```
 
-These are ordinary ROS 2 nodes. Nothing in them refers to rcllf or Lingua Franca.
+Neither file refers to rcllf or Lingua Franca.
 
 ### 3. Add a launch file
 
@@ -172,7 +166,7 @@ def generate_launch_description():
     ])
 ```
 
-The launch file is what rcllf turns into one program: each `Node(...)` becomes one node
+rcllf turns one launch file into one program. Each `Node(...)` becomes one node
 instance in the generated system, and the file name (`bringup`) becomes the name you
 launch it by.
 
@@ -189,7 +183,7 @@ install(TARGETS talker listener DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 ```
 
-Then build it with compile commands exported:
+Build it with compile commands exported:
 
 ```bash
 cd /workspace/packages
@@ -204,11 +198,11 @@ Finished <<< my_robot [6.55s]
 Summary: 1 package finished [6.65s]
 ```
 
-At this point `ros2 launch my_robot bringup.launch.py` runs it as plain ROS 2.
+`ros2 launch my_robot bringup.launch.py` now runs the package as plain ROS 2.
 
 ### 5. Run the rcllf pipeline
 
-`colcon lf` runs analyze, configure, generate and build in one go:
+`colcon lf` runs analyze, configure, generate and build:
 
 ```bash
 colcon lf --package my_robot
@@ -253,10 +247,10 @@ LF pipeline complete. Use 'ros2 lf list' to see available systems, 'ros2 lf laun
 ============================================================
 ```
 
-The build step prints the Lingua Franca compiler's progress on stderr and colcon reports
-"1 package had stderr output"; that is normal. The table at the end has one row per system:
-whether it generated, whether its generated package built, and why not. `colcon lf` exits
-non-zero when a row failed.
+The table at the end has one row per system: whether it generated, whether its generated
+package built, and why not. `colcon lf` exits non-zero when a row failed. colcon
+reports `1 package had stderr output` because the Lingua Franca compiler prints its
+progress on stderr.
 
 ### 6. List and launch
 
@@ -299,23 +293,24 @@ Launching LF-controlled system: my_robot/bringup
 [Bringup-1] [INFO] [1794837978.350148147] [listener]: got 2
 ```
 
-Both nodes now run in one process. The talker's timer became a Lingua Franca timer
-(`Bound timer RID 0`, period 250 ms), and every `send N` is followed by its `got N`
-before the next timer firing: the listener's callback is ordered after the publish by
-the logical clock, not by when DDS delivers the message. The `admitted edge` line says
-the `/counter` connection delivers each publish as its own sample
-([publication correspondence](../design/time-and-coordination.md#publication-correspondence-topic-edges)). Stop it with Ctrl-C; the
-`WARNING: ---- There are 1 unprocessed future events` lines at shutdown are normal (the
-pending event is the next timer firing).
+Both nodes run in one process, `Bringup-1`. `Bound timer RID 0` is the talker's timer,
+now a Lingua Franca timer with a period of 250 ms. Every `send N` is followed by its
+`got N` before the next timer firing: the logical clock orders the listener's callback
+after the publish, not the time at which DDS delivers the message. The `admitted edge`
+line says that the `/counter` connection delivers each publish as its own sample
+([publication correspondence](../design/time-and-coordination.md#publication-correspondence-topic-edges)).
+
+Stop the run with Ctrl-C. The program then prints
+`WARNING: ---- There are 1 unprocessed future events`; the pending event is the next
+timer firing.
 
 ## Use an existing workspace
 
-Your packages do not have to move into the rcllf checkout. Mount your colcon workspace
-into the dev container and run the pipeline there. rcllf writes its output into your
-workspace and leaves the checkout unchanged.
+Mount your colcon workspace into the dev container and run the pipeline there. rcllf
+writes its output into your workspace and leaves its own checkout unchanged.
 
-The commands and output below are from a run on a workspace `~/my_ws` with three
-source trees under `src/`, none of them part of rcllf:
+The workspace in this section is `~/my_ws`, with three source trees under `src/` that
+are not part of rcllf:
 
 | Directory | What | Revision |
 |---|---|---|
@@ -370,13 +365,14 @@ colcon build --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON --packages-up-to my
 source install/setup.bash
 ```
 
-The dev image ships without apt package lists and without a rosdep cache, so run both
-updates first. Without `rosdep update`, `rosdep install` asks for it. Without
-`apt-get update`, a system dependency fails with `Unable to locate package` (ros2/demos'
-`image_tools` needs OpenCV, for one). `--packages-up-to my_bringup` builds the bringup
-package and the packages it depends on. The analyzer reads
-`build/<package>/compile_commands.json`, so build every package whose nodes your launch
-file starts with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`.
+The dev image has no apt package lists and no rosdep cache, so both updates come
+first. Without `rosdep update`, `rosdep install` asks for it. Without `apt-get update`,
+a system dependency fails with `Unable to locate package` (ros2/demos' `image_tools`
+needs OpenCV, for one).
+
+`--packages-up-to my_bringup` builds the bringup package and the packages it depends
+on. The analyzer reads `build/<package>/compile_commands.json`, so build every package
+whose nodes your launch file starts with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`.
 
 ### 3. Run the pipeline
 
@@ -442,13 +438,14 @@ ros2 lf launch my_bringup minimal_pubsub
 [MinimalPubsub-1] [INFO] [ros2_lf_binding.corr]: rcllf corr: {"event":"reconcile", ... "outcomes":{"MATCHED":23}, ... "missing_total":0, ... "reconciled":true ...}
 ```
 
-(Timestamps removed.) Both nodes run in one process. The publisher's 500 ms wall timer
-became a Lingua Franca timer, and in this 12 second run each of the 23 `Publishing`
-lines (0 to 22) was followed by the `I heard` line with the same value.
+Both nodes run in one process, and the publisher's 500 ms wall timer is a Lingua
+Franca timer. In this 12 second run each of the 23 `Publishing` lines (0 to 22) was
+followed by the `I heard` line with the same value. The two `WARN` lines are explained
+[below](#three-outcomes-and-what-to-do-next).
 
 ### Where the output goes
 
-Everything is written into the mounted workspace:
+All output is written into the mounted workspace:
 
 | Path under `/my_ws` | What |
 |---|---|
@@ -463,8 +460,8 @@ Everything is written into the mounted workspace:
 
 ### Which nodes and connections rcllf found
 
-Before you build anything, `ros2 lf scan` says whether each launch file converts and
-what it found:
+`ros2 lf scan` says whether each launch file converts and what it found, before you
+build anything:
 
 ```bash
 ros2 lf scan --workspace /my_ws --package my_bringup
@@ -493,25 +490,28 @@ matched and missing samples. A connection without an `admitted edge` line takes
 whatever sample is in the DDS reader when the callback fires. The criteria are in
 [Publication correspondence](../design/time-and-coordination.md#publication-correspondence-topic-edges).
 
-### Three outcomes and what to do next
+### Converts, warns or is refused { #three-outcomes-and-what-to-do-next }
 
-**Converts.** The run above: `convertible=yes`, the program builds and runs. Nothing to
-do.
+A launch file ends in one of three ways.
 
-**Converts with a warning.** The two `does not accept NodeOptions` lines above. The
-ros2/examples node classes have a constructor without `rclcpp::NodeOptions`, so the
-launch file's `name=` and remappings cannot reach them. This run is unaffected because
-the launch names equal the constructor names and nothing is remapped. The warning
-appears only at run time, not in `lf-analyze` or `ros2 lf scan`. Next step: give the
-class a constructor that takes `NodeOptions`, as
+**It converts.** `ros2 lf scan` prints `convertible=yes`, and the program builds and
+runs, as in the run above.
+
+**It converts with a warning.** The two `does not accept NodeOptions` lines above are
+one. The ros2/examples node classes have a constructor without `rclcpp::NodeOptions`,
+so the launch file's `name=` and remappings cannot reach them. In this run the launch
+names equal the constructor names and nothing is remapped, so the result is the same.
+The warning appears only at run time, not in `lf-analyze` or `ros2 lf scan`. To remove
+it, give the class a constructor that takes `NodeOptions`, as
 [Troubleshooting](../reference/troubleshooting.md#node-class-does-not-accept-nodeoptions)
-shows. A node whose package source is not under `src/` (a binary package from
-`/opt/ros`) is also a warning, `not analyzed: package ... is not under /my_ws/src`, and
-that node is left out of the program. Next step: add its source to `src/` if it should
-be in.
+shows.
 
-**Refused.** The talker and listener of an unmodified ros2/demos `demo_nodes_cpp`, started
-from a launch file the same way:
+A node whose package source is not under `src/` (a binary package from `/opt/ros`)
+also gives a warning, `not analyzed: package ... is not under /my_ws/src`, and the
+node is left out of the program. Add its source to `src/` if it should be in.
+
+**It is refused.** The talker and listener of an unmodified ros2/demos
+`demo_nodes_cpp`, started from a launch file the same way:
 
 ```
   Error: node 'talker' (package 'demo_nodes_cpp', executable 'talker'): the executable does not resolve to a source file in the package's CMakeLists.txt
@@ -519,9 +519,9 @@ from a launch file the same way:
 
 `ros2 lf scan` reports `convertible=no` with the same reason. `demo_nodes_cpp` creates
 its targets inside its own CMake function, `create_demo_library()`, and the analyzer
-does not expand CMake functions. Next step: write the `add_library` and
+does not expand CMake functions. Write the `add_library` and
 `rclcpp_components_register_node` calls for these nodes directly in `CMakeLists.txt`.
-With that done, analysis passes and generation stops at the next problem:
+Analysis then passes and generation stops at the next problem:
 
 ```
   Error: generation refused — error-severity hazard diagnostics present:
@@ -529,8 +529,8 @@ With that done, analysis passes and generation stops at the next problem:
       node 'talker' creates timer 'timer_' (period 1000 ms) with callback argument `publish_message`, which is neither form the analyzer can model. ...
 ```
 
-The demo stores each callback in a local variable before passing it. Next step: pass
-the callback as an inline lambda or `std::bind(&Class::method, this)`. The message also
+The demo stores each callback in a local variable before passing it. Pass the
+callback as an inline lambda or as `std::bind(&Class::method, this)`. The message also
 offers to list `RCLLF-H007` under `acknowledged_hazards:` in `execution.yaml`. That
 only skips the check: a timer or subscription the analyzer cannot read gets no reaction,
 so it never fires under rcllf.
@@ -546,7 +546,7 @@ so it never fires under rcllf.
 
 ## The stages one by one
 
-`colcon lf` is a shortcut. Each stage also runs on its own, which helps when one fails.
+`colcon lf` runs four commands in a row. Each one also runs on its own.
 
 ### Analyze
 
@@ -557,9 +557,8 @@ colcon lf-analyze --package my_robot
 This writes `lf-analysis/my_robot/bringup/system.json`, the model of your system:
 every node, its timers, publishers, subscriptions, services and actions, the topic
 connections between nodes, and the launch-file hierarchy. It also records the QoS
-hazard checks used in the next stages.
-
-Go deeper: [CLI Reference](../reference/cli.md) (options, output tree).
+hazard checks used in the next stages. The [CLI Reference](../reference/cli.md) lists
+the options and the output tree.
 
 ### Configure
 
@@ -569,23 +568,24 @@ colcon lf-configure --package my_robot --show   # print the resolved policy, wri
 ```
 
 `colcon lf-configure` creates two files next to `system.json`: a generated
-`execution.reference.yaml` that documents every valid key, and a sparse, user-owned
-`execution.yaml` (a key that is present is set; a missing key is inherited). You edit
-the second one, for example to set how the boundary between ROS and Lingua Franca takes
-messages (`skip` or `block`) per node or per subscription.
+`execution.reference.yaml` that documents every valid key, and a sparse
+`execution.yaml` that is yours (a key that is present is set, a missing key is
+inherited). You edit the second one, for example to set how the boundary between ROS
+and Lingua Franca takes messages (`skip` or `block`) per node or per subscription.
 
-If the analysis found a QoS hazard (an unreliable input, a shallow queue, a topic name
-computed at run time, or a `message_filters` form other than the two-input ExactTime or
-ApproximateTime synchronizer), generation enforces it: warnings print and generation goes
-on. An error-level hazard (for example [RCLLF-H003](../reference/diagnostic-codes.md#rcllf-h003) or
-[H007](../reference/diagnostic-codes.md#rcllf-h007)) refuses generation. Some of them can be
-acknowledged by adding the code to `acknowledged_hazards` in `execution.yaml`, which skips the
-check and leaves the problem in the program.
+Generation enforces the QoS hazards the analysis found: an unreliable input, a shallow
+queue, a topic name computed at run time, or a `message_filters` form other than the
+two-input ExactTime or ApproximateTime synchronizer. A warning prints and generation
+goes on. An error-level hazard (for example
+[RCLLF-H003](../reference/diagnostic-codes.md#rcllf-h003) or
+[H007](../reference/diagnostic-codes.md#rcllf-h007)) refuses generation. Some of them
+can be acknowledged by adding the code to `acknowledged_hazards` in `execution.yaml`,
+which skips the check and leaves the problem in the program.
 [Diagnostic Codes](../reference/diagnostic-codes.md) lists every code with its severity, and
 [Troubleshooting](../reference/troubleshooting.md) says what to do about each message.
 
-Go deeper: [Execution Configuration](../features/execution-config.md) (the two-file
-model, precedence, `acknowledged_hazards`).
+[Execution Configuration](../features/execution-config.md) covers the two files, the
+precedence and `acknowledged_hazards`.
 
 ### Generate
 
@@ -631,23 +631,22 @@ Tracing and evaluation are experimental in this release.
 
 ## Examples to compare against
 
-The bundled examples under `packages/src/` show known-good results for each stage:
+The examples under `packages/src/` pass every stage:
 
 - **`pubsub_example`**: a two-node publisher and subscriber, the same shape as
-  `my_robot` above. Walked step by step in
-  [Your First LF Run](../getting-started/first-lf-run.md).
+  `my_robot` above. [Your First LF Run](../getting-started/first-lf-run.md) goes
+  through it step by step.
 - **`timer_example`** and **`service_example`**: timers and request/response pairs.
 - **`fusion_example`**: two sensors feeding an ExactTime and an ApproximateTime
   `message_filters` synchronizer, unmodified.
 
 ## When something does not convert
 
-Not every ROS 2 pattern has an automatic conversion, and not every value can be read
-from source (a timer period computed from a parameter, for instance, is recorded as
-unknown). If your package hits a wall:
+Some ROS 2 patterns have no automatic conversion, and some values cannot be read from
+source (a timer period computed from a parameter is recorded as unknown).
 
-- [Porting Your ROS 2 System](porting-guide.md) walks timers, subscriptions,
-  components and launch files with a before and after, and the hazards each can trigger.
+- [Porting Your ROS 2 System](porting-guide.md) shows timers, subscriptions,
+  components and launch files before and after, and the hazards each can trigger.
 - [Support Matrix](../features/support-matrix.md) lists what is supported, what warns
   and what is refused.
 - [Diagnostic Codes](../reference/diagnostic-codes.md) explains every `RCLLF-H` code.

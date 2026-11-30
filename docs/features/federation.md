@@ -1,8 +1,8 @@
 # Federation
 
 Federation splits one generated system across several processes, the federates,
-which can run on several hosts. This page shows how to generate and run a federation,
-how to stop it, and what it can and cannot do.
+which can run on several hosts. This page generates and runs a federation, stops it,
+and lists what federation supports.
 
 ## Overview
 
@@ -16,7 +16,7 @@ when each federate may advance its [tag](../design/glossary.md#tag).
 - The default is
   [centralized coordination](../design/time-and-coordination.md#regime-2-federated-centralized):
   the RTI grants every tag advance, and messages are never tardy.
-- Decentralized coordination is exposed and experimental. See
+- Decentralized coordination is experimental. See
   [Coordination mode](#coordination-mode).
 
 **Federation is all-or-nothing.** A federation is one logical program that runs in
@@ -39,8 +39,7 @@ docker compose --profile federation run --rm lf-pubsub-federated    # RTI and bo
 
 `lf-build-federated` builds `pubsub_example` as two federates. `lf-pubsub-federated`
 starts the orchestrator launch file `lf_bringup_federated.launch.py`, which starts the
-RTI and then both federates in one container, for 30 s. A working run prints
-(trimmed):
+RTI and then both federates in one container, for 30 s:
 
 ```text
 [RTI-1] RTI: Number of federates: 2
@@ -58,8 +57,8 @@ RTI and then both federates in one container, for 30 s. A working run prints
 
 Each federate is its own process. The `/sensor_data` edge is admitted on both sides,
 and every `Publishing` line is followed by an `I heard` line with the same values. The
-RTI's `Failed to accept the socket` warning is harmless (see
-[Troubleshooting](#troubleshooting)).
+RTI prints the `Failed to accept the socket` warning once per 10 s in which no federate
+connects (see [Troubleshooting](#troubleshooting)).
 
 ### One service per federate
 
@@ -73,10 +72,11 @@ docker compose --profile federation down rti                     # when done
 Each `lf-fed-*` service starts one federate against the running RTI, so each terminal
 shows one federate's log. Start the second federate within 5 seconds of the first:
 before it connects to the RTI, each federate waits that long for its peer's topics and
-otherwise exits with code 3 (see [Endpoint match warm-up](#endpoint-match-warm-up)). A federate service runs for `FED_TIMEOUT` seconds (default
-60) and then gets SIGINT, which stops the whole federation (see
-[Stopping a federation](#stopping-a-federation)). The end of a working run (trimmed,
-`FED_TIMEOUT=20` for the publisher and `30` for the subscriber):
+otherwise exits with code 3 (see [Endpoint match warm-up](#endpoint-match-warm-up)).
+
+A federate service runs for `FED_TIMEOUT` seconds (default 60) and then gets SIGINT,
+which stops the whole federation (see [Stopping a federation](#stopping-a-federation)).
+The end of a run with `FED_TIMEOUT=20` for the publisher and `30` for the subscriber:
 
 ```text
 publisher:   [federate__publisher_node-1] [INFO] [...] [publisher_node]: Publishing: temp=51.0, humidity=71.0, pressure=1044.0
@@ -94,7 +94,8 @@ print the same `Elapsed logical time`. For a longer run, raise the timeout:
 
 ### Your own package
 
-The pipeline takes the same flags. In the dev container, in `/workspace/packages`:
+`colcon lf` takes `--federate` for any package. In the dev container, in
+`/workspace/packages`:
 
 ```bash
 colcon lf --package my_robot --federate per-node
@@ -128,7 +129,7 @@ back.
 | Per process | `--federate per-process` | One federate per launch process: a component container, or one standalone node. Falls back to per node without launch information. Experimental. |
 | Custom | `--federate path/to/federation.yaml` | Your own grouping. Experimental. |
 
-Per node under centralized coordination is supported; per process, a custom YAML,
+Per node under centralized coordination is supported. Per process, a custom YAML,
 several hosts and decentralized coordination are experimental (see the
 [Support Matrix](support-matrix.md)).
 
@@ -192,7 +193,7 @@ selects the LF coordination mode. `centralized` is the default. A custom
 `federation.yaml` may set `coordination:` itself, and the flag wins when both are
 given.
 
-`decentralized` is exposed and experimental. It emits LF's
+`decentralized` is experimental. It emits LF's
 `coordination: decentralized` target property
 ([regime 3](../design/time-and-coordination.md#regime-3-federated-decentralized)):
 federates advance without asking the RTI, each input waits a safe-to-process (STP)
@@ -385,8 +386,7 @@ subscriber federate exits with code 3:
 [ERROR] [launch]: Caught exception in launch (see debug for traceback): rcllf: federate subscriber_node exited 3, the run failed
 ```
 
-Stop a federation with SIGINT instead. Fast mode (`--fast`) is not supported for
-federations in this release.
+Stop a federation with SIGINT instead.
 
 **SIGTERM** (from `timeout` or `kill`) also ends the run. The RTI guard gives the RTI
 [`RCLLF_RTI_TERM_GRACE_S`](../reference/environment-variables.md#rcllf_rti_term_grace_s)
@@ -468,9 +468,9 @@ Its connection to the RTI broke, usually because the RTI exited. Restart the RTI
 before the next run.
 
 **The RTI logs `WARNING: Failed to accept the socket. Resource temporarily unavailable. Trying again.`**
-Harmless. The RTI's listening socket has a 10 s receive timeout, so the warning
-appears once per 10 s in which no federate connects, also while the federation runs.
-The RTI keeps waiting for a federate that starts late.
+The RTI's listening socket has a 10 s receive timeout, so the warning appears once per
+10 s in which no federate connects, also while the federation runs. The RTI keeps
+waiting for a federate that starts late. No action is needed.
 
 **A federate exits 3 with `startup refused ... check peer_check ... after 5000 ms`.**
 A cross-federate edge did not see its peer federate within
@@ -500,8 +500,8 @@ or use `lf-pubsub-federated`, which starts its own RTI.
 
 ## Known Limitations
 
-- **Fast mode is not supported for federations in this release.** Run federations in real
-  time.
+- **Fast mode (`--fast`) is not supported for federations in this release.** Run
+  federations in real time.
 - **A federation that stops at an LF timeout fails** with exit code 3. Stop it with
   SIGINT (see [Stopping a federation](#stopping-a-federation)).
 - **No recovery from a failed federate.** When one federate stalls or dies, the

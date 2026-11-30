@@ -32,8 +32,7 @@ docker compose run --rm -e ENTRYPOINT_PACKAGES="system_bringup parameter_example
 ```
 
 With `system_bringup` alone the launch stops with
-`package 'parameter_example' not found`. With both, six processes start and log
-(trimmed; your timestamps and order differ):
+`package 'parameter_example' not found`. With both, six processes start:
 
 ```text
 [timer_node-3] [INFO] [...] [robot_1.timer_node]: Timer node started.
@@ -77,8 +76,7 @@ ros2 lf launch system_bringup system_bringup
 ```
 
 The analysis prints `6 nodes, 1 topics, 1 services, 0 actions`. All six nodes run in
-one generated program; seven callbacks are bound as LF reactions, and the nodes
-log the same lines as in the stock run (trimmed):
+one generated program:
 
 ```text
 Launching LF-controlled system: system_bringup/system_bringup
@@ -101,9 +99,10 @@ Launching LF-controlled system: system_bringup/system_bringup
 [SystemBringup-1] [INFO] [...] [service_example.service_client]: Result: 6.00, success=true, message='Computed sum'
 ```
 
-The `Bound` lines appear in any order; the RIDs, not the order, identify the
-reactions. All timers fire at once at the start tag, because an LF timer starts at
-offset 0 (see [timer_example](timer-example.md)).
+Seven callbacks are bound as LF reactions, and the nodes log the same lines as in the
+stock run. The `Bound` lines appear in any order; the RIDs identify the reactions.
+All timers fire at once at the start tag, because an LF timer starts at offset 0 (see
+[timer_example](timer-example.md)).
 
 ## What to look at
 

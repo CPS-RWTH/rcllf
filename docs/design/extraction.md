@@ -3,12 +3,12 @@
 `colcon lf-analyze` reads a ROS 2 package without running it: its launch
 files, the C++ source of its nodes and its CMake files. From these it builds
 `system.json`, the model of nodes, callbacks and connections that
-[LF code generation](lf-generation.md) consumes. This page explains what the
-analyzer extracts from each layer, and what it cannot see. The options are in
-the [CLI reference](../reference/cli.md#colcon-lf-analyze), and the place of
-this step in the pipeline is on [Architecture](architecture.md).
+[LF code generation](lf-generation.md) consumes. This page lists what the
+analyzer extracts from each layer and what it cannot see. The
+[CLI reference](../reference/cli.md#colcon-lf-analyze) has the options, and
+[Architecture](architecture.md) shows where the step sits in the pipeline.
 
-## A first look
+## Run the analyzer { #a-first-look }
 
 Inside the dev container (see
 [First LF Run](../getting-started/first-lf-run.md)), `colcon lf` runs the
@@ -80,9 +80,9 @@ registration and `rosidl_generate_interfaces` definitions.
 
 ## What the analyzer cannot see
 
-Static analysis sees only what the source states. Some patterns are invisible
-to it, and each one has a diagnostic code. A warning is printed at analyze
-time; an error stops generation unless it is acknowledged.
+Static analysis sees only what the source states. Each pattern it cannot see
+has a diagnostic code. A warning is printed at analyze time; an error stops
+generation unless it is acknowledged.
 
 | Pattern | Code |
 |---------|------|
@@ -94,8 +94,8 @@ time; an error stops generation unless it is acknowledged.
 | Endpoints created in the constructor of a template base class | [RCLLF-H015](../reference/diagnostic-codes.md#rcllf-h015) (error) |
 | One source file built into several executables with different compile definitions | [RCLLF-H016](../reference/diagnostic-codes.md#rcllf-h016) (error) |
 
-The full list, with what to do about each code, is on
-[Diagnostic Codes](../reference/diagnostic-codes.md). The
+[Diagnostic Codes](../reference/diagnostic-codes.md) has the full list and what
+to do about each code. The
 [Support Matrix](../features/support-matrix.md) lists which ROS 2 features
 convert.
 

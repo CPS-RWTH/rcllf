@@ -1,9 +1,8 @@
 # Environment Variables
 
-This page lists every environment variable that the rcllf runtime, the `colcon lf`
-tools, the generated launch files and the Docker Compose services read. Each row says
-who reads it, its default, what it changes, and which page explains it. Link to a row
-with its name in lower case, for example `environment-variables.md#ros2_lf_take_mode`.
+Every environment variable that the rcllf runtime, the `colcon lf` tools, the generated
+launch files and the Docker Compose services read. Each row has an anchor, its name in
+lower case, for example `environment-variables.md#ros2_lf_take_mode`.
 
 ## Runtime
 
@@ -35,7 +34,7 @@ shell that runs `ros2 lf launch` or `ros2 launch`.
 
 ### Rejected at startup
 
-A program with an admitted edge refuses to start when one of these is set, because it
+A program with an admitted edge refuses to start when one of these is set, because each
 changes how Fast DDS delivers a sample:
 
 | Name | Refused when |
@@ -59,8 +58,8 @@ directory is refused the same way. The refusal names the variable or the file.
 
 ## Generation time
 
-`colcon lf-generate` and `colcon lf-analyze` read these. Changing one needs a
-regeneration.
+`colcon lf-generate` and `colcon lf-analyze` read these. A change takes effect at the
+next generation.
 
 | Name | Read by | Default | Effect | Explained in |
 |---|---|---|---|---|
@@ -93,10 +92,9 @@ The Compose services pass `ROS2_LF_TAKE_MODE`, `ROS2_LF_MAXWAIT_MS` and
 
 ## Test and CI only
 
-The test suites and the benchmark tools read further variables: every `RCLLF_TEST_*`,
+Not for applications. The test suites and the benchmark tools read every `RCLLF_TEST_*`,
 `ROS2_LF_TEST_START_DELAY`, `ROS2_LF_TEST_RESIGN_DELAY`, `TAKE_FUZZ_LOG`,
-`TAKE_TAG_FUZZ_LOG` and `RCLLF_MATCH_PROBE_EVENTS`. They are not for applications, and
-some of them make a run log warnings or behave on purpose like a faulty one. The
-generator also reads `RCLLF_XFED_FLUSH`, `RCLLF_XFED_SPLIT_DRAIN`,
-`RCLLF_LOCAL_SPLIT_DRAIN` and `RCLLF_CLANG_FULL_PARSE`, which select older code paths
-for comparison runs.
+`TAKE_TAG_FUZZ_LOG` and `RCLLF_MATCH_PROBE_EVENTS`. Some of them make a run log warnings
+or behave on purpose like a faulty one. The generator also reads `RCLLF_XFED_FLUSH`,
+`RCLLF_XFED_SPLIT_DRAIN`, `RCLLF_LOCAL_SPLIT_DRAIN` and `RCLLF_CLANG_FULL_PARSE`, which
+select older code paths for comparison runs.

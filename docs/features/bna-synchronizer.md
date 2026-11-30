@@ -1,11 +1,11 @@
 # BNA Synchronizer
 
 `BoundedNearestToAnchor` (BNA) is a `message_filters` policy shipped by
-`rcllf_message_filters`. It pairs each sample of an anchor input with
-the candidate sample whose header stamp is nearest, within a hard window. Every
-decision and every sample outcome is traced, so a run can be checked against an
-independent oracle. BNA is an rcllf refinement. It is not `ApproximateTime` and does
-not try to reproduce what `ApproximateTime` would pick.
+`rcllf_message_filters`. It pairs each sample of an anchor input with the candidate
+sample whose header stamp is nearest, within a hard window. Every decision and every
+sample outcome is traced, so a run can be checked against an independent oracle. BNA
+is an rcllf policy of its own and does not reproduce what `ApproximateTime` would pick
+(see [Differences from ApproximateTime](#differences-from-approximatetime)).
 
 !!! note "Status: experimental"
     BNA is generated and smoke-tested but has no evaluation behind it (see the
@@ -14,9 +14,12 @@ not try to reproduce what `ApproximateTime` would pick.
 
 ## Try it
 
-`bna_example` has an anchor sensor, a candidate sensor and a BNA fusion node. It is not
-in the first-start build, so name it in `ENTRYPOINT_PACKAGES` (see the
-[Docker reference](../reference/docker.md)). The program runs until you stop it:
+`packages/src/bna_example` has an anchor sensor, a candidate sensor and a BNA fusion
+node. It drives every outcome from a fixed candidate table, and its README derives the
+expected outcome stream by hand, for one process and for federation per node.
+
+The package is not in the first-start build, so name it in `ENTRYPOINT_PACKAGES` (see
+the [Docker reference](../reference/docker.md)). The program runs until you stop it:
 
 ```bash
 docker compose run --rm -e ENTRYPOINT_PACKAGES=bna_example dev bash -c \
@@ -24,10 +27,11 @@ docker compose run --rm -e ENTRYPOINT_PACKAGES=bna_example dev bash -c \
 ```
 
 Without the selection, `colcon lf` stops with `'rcllf_message_filters/bna_policy.hpp'
-file not found` and `Analysis failed`. The `apt-get install` hint printed below that
-does not help: the header is part of this workspace and the selection builds it.
+file not found` and `Analysis failed`. The header is part of this workspace and the
+selection builds it, so the `apt-get install` hint printed under the error does not
+apply.
 
-The `RCLLF_BNA` lines of the [trace](#trace) appear on the terminal, the first ones
+The terminal shows the `RCLLF_BNA` lines of the [trace](#trace). The first lines look
 like this:
 
 ```text
@@ -64,10 +68,10 @@ subscriptions:
 ```
 
 `lf_clock` means the publisher stamps with `now()`, which under rcllf is the logical
-tag of the reaction. You must declare it: rcllf does not detect the stamp source from
-the code. Generation reports `RCLLF-H010` (info) for
-every admitted BNA synchronizer, as a reminder that the outcomes follow the rules
-below and not `ApproximateTime`. Any other `message_filters` form stays under
+tag of the reaction. The declaration is required: rcllf does not detect the stamp
+source from the code. Generation reports `RCLLF-H010` (info) for every admitted BNA
+synchronizer, because its outcomes follow the rules below and not `ApproximateTime`.
+Any other `message_filters` form stays under
 [RCLLF-H003](../reference/diagnostic-codes.md#rcllf-h003).
 
 ### Lost messages and `max_stamp_lag`
@@ -131,12 +135,12 @@ drain's logical tag and correspondence key. A generated wake reaction applies th
 deadlines at their own tags, including those no input carries, such as the timeout
 of the last anchor. A missing sample on an input still fires the subscription's
 registered `deadline` and `message_lost` handlers, each exactly once, and the
-policy records a `missing` trace line for it. It does not move the watermark of that
-input, so the waiting anchor is decided by the next sample or by its timeout.
+policy records a `missing` trace line for it. Without
+[`max_stamp_lag`](#lost-messages-and-max_stamp_lag) it does not move the watermark of
+that input.
 
-So the bound that rcllf states is a bound in logical time. Each anchor is decided by
-its logical deadline tag. How long that takes in wall-clock time is not bounded by
-this feature.
+The bound is in logical time: each anchor is decided by its logical deadline tag. The
+wall-clock time that takes is not bounded.
 
 Under stock ROS the same source runs with the steady clock as the tag and one timer
 thread for the deadlines. All engine calls, timer included, run under one mutex.
@@ -147,9 +151,9 @@ run is not reproducible.
 
 Each record is one JSON line on stderr, prefixed `RCLLF_BNA`. The kinds are
 `params`, `admit`, `missing`, `wake`, `decision`, `sample` and `close`. A sample key is
-`<run epoch>:<writer>:<ordinal>`, the ordinal counting per writer. `lf_eval.bna` holds the standalone
-oracle and the comparator, and `bna_replay` (in `rcllf_message_filters`) replays the
-input records of a trace through the C++ engine.
+`<run epoch>:<writer>:<ordinal>`, the ordinal counting per writer. `lf_eval.bna` holds
+the standalone oracle and the comparator, and `bna_replay` (in `rcllf_message_filters`)
+replays the input records of a trace through the C++ engine.
 
 ## Federation
 
@@ -175,9 +179,3 @@ tag is reported lost, and samples sent in one burst share a microstep. The
 6. Evicting a sample for capacity rejects the anchors that could have used it.
 7. Every input sample has one traced outcome.
 8. Two inputs only.
-
-## Example
-
-`packages/src/bna_example` drives every outcome from a fixed candidate table, and
-its README derives the expected outcome stream by hand, for one process and for
-federation per node.

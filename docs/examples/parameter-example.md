@@ -21,9 +21,6 @@ docker compose run --rm -e ENTRYPOINT_PACKAGES="parameter_example" dev \
   ros2 launch parameter_example parameter_node.launch.py
 ```
 
-The node prints the values it loaded from `params.yaml`, then one line per second
-(trimmed; your timestamps differ):
-
 ```text
 [parameter_node-1] [INFO] [...] [parameter_node]: robot_name: ros2_lf_robot
 [parameter_node-1] [INFO] [...] [parameter_node]: max_speed: 2.500000
@@ -33,6 +30,8 @@ The node prints the values it loaded from `params.yaml`, then one line per secon
 [parameter_node-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
 [parameter_node-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
 ```
+
+The node prints the values it loaded from `params.yaml`, then one line per second.
 
 ## Run under rcllf
 
@@ -45,9 +44,8 @@ colcon lf --package parameter_example && source install/setup.bash
 ros2 lf launch parameter_example parameter_node
 ```
 
-The package has five launch files, so `colcon lf` generates five programs;
-`ros2 lf launch` starts the one for `parameter_node.launch.py`. It loads the same
-values and binds the timer (trimmed):
+The package has five launch files, so `colcon lf` generates five programs.
+`ros2 lf launch` starts the one for `parameter_node.launch.py`:
 
 ```text
 Launching LF-controlled system: parameter_example/parameter_node
@@ -63,6 +61,8 @@ Launching LF-controlled system: parameter_example/parameter_node
 [ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
 [ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
 ```
+
+The program loads the same values and binds the timer.
 
 ## What to look at
 

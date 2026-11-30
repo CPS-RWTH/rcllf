@@ -1,15 +1,12 @@
 # Fast Mode
 
-Fast mode runs a generated program faster than physical time. This page shows how to
-turn it on and off and what changes in a fast run.
-
-## What it does
+Fast mode runs a generated program faster than physical time, for a simulation or a
+regression check that should not wait for the clock.
 
 The reactor-c runtime normally waits until the physical clock reaches a tag before it
 runs the reactions of that tag. In fast mode it does not wait: logical time moves on as
 soon as the reactions of the current tag are done. The reactions, their order and the
-values they see stay the same as in a real-time run. Use it for a simulation or a
-regression check that should not wait for the clock.
+values they see stay the same as in a real-time run.
 
 ## Turn it on
 
@@ -24,9 +21,10 @@ ros2 lf launch pubsub_example bringup
 ```
 
 The program covers 2 s of logical time in under 4 ms of wall time, and the subscriber
-hears all five messages the publisher sends in those 2 s. Always give a timeout with
-`--fast`. Without one the program runs until it is stopped, and in fast mode that
-means as fast as the host allows.
+hears all five messages the publisher sends in those 2 s.
+
+Always give a timeout with `--fast`. Without one the program runs until it is stopped,
+as fast as the host allows.
 
 `--fast` adds the reactor-c option `-f true` to the generated launch file.
 `--timeout` writes the LF `timeout` target property into the generated `.lf`
@@ -60,7 +58,7 @@ RCLLF_LF_ARGS="-f true -o 1 sec" ros2 lf launch pubsub_example bringup
 [Bringup-1] ---- Elapsed physical time (in nsec): 3,266,462
 ```
 
-To stop using fast mode for good, run `colcon lf` again without `--fast`.
+To turn fast mode off in the build, run `colcon lf` again without `--fast`.
 
 ## What changes in a fast run
 

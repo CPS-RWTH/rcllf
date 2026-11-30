@@ -1,10 +1,8 @@
 # Soundness Checker
 
-The soundness checker tests whether the model `colcon lf-analyze` extracted from your
-sources matches what the system really does. It runs your launch file under an
-[LTTng](tracing.md) trace and compares the publishers and subscriptions that appeared
-at run time with the ones in the extracted model. Use it before you trust a
-conversion, or when you suspect the extractor missed a connection.
+The soundness checker runs your launch file under an [LTTng](tracing.md) trace and
+compares the publishers and subscriptions that appear at run time with the ones in the
+model `colcon lf-analyze` extracted from your sources.
 
 ## Run it
 
@@ -12,8 +10,8 @@ conversion, or when you suspect the extractor missed a connection.
 docker compose --profile lf run --rm soundness-check
 ```
 
-This checks `pubsub_example` with its `bringup` launch file for 20 seconds. The
-terminal shows four steps and ends with a verdict:
+This checks `pubsub_example` with its `bringup` launch file for 20 seconds. A run with
+`-e SOUNDNESS_DURATION=10` prints, without the launch log:
 
 ```text
 ==> [1/4] colcon lf-analyze --package pubsub_example
@@ -38,9 +36,8 @@ PASS: pubsub_example/bringup ... no runtime edges missing from the static model
 ===================================================================
 ```
 
-Those lines come from a run with `-e SOUNDNESS_DURATION=10`; the full output also
-contains the launch log. `PASS` means that every publisher and subscription seen at
-run time is in the model. The container exits with 0.
+`PASS` means that every publisher and subscription seen at run time is in the model.
+The container exits with 0.
 
 Run the check on the **stock launch** of your package, as the script does, and not on
 the generated LF program. The generated program runs as one process named after the
@@ -58,7 +55,7 @@ Compose reads these environment variables (set them with `-e NAME=value`):
 | `SOUNDNESS_DURATION` | `20` | seconds the launch runs |
 | `SOUNDNESS_STRICT` | `0` | `1` makes a `missing_from_model` finding fail the run |
 
-To check another package that is not in the first-start build, name it in
+To check a package that is not in the first-start build, name it in
 `ENTRYPOINT_PACKAGES` too (see the [Docker reference](../reference/docker.md)):
 
 ```bash
@@ -66,21 +63,27 @@ docker compose --profile lf run --rm -e ENTRYPOINT_PACKAGES="dynamic_topic_examp
   -e SOUNDNESS_PACKAGE=dynamic_topic_example soundness-check
 ```
 
-Inside the dev container you can call the script directly:
+### The script
+
+Inside the dev container, call the script directly:
 
 ```bash
 scripts/soundness_check.sh <package> [launch-stem] [--strict] [--duration N]
 ```
 
-It does four things. It writes `system.json` with `colcon lf-analyze --package <pkg>
---format json`, opens an LTTng session, runs `timeout --foreground <duration> ros2
-launch <pkg> <launch>.launch.py`, and analyzes the trace with `lf-eval analyze
---metrics topology` (adding `--fail-on-missing-edge` under `--strict`). The trace
-lands in `output/experiments/soundness/<pkg>-<launch>/<run-id>/tracing/`.
+It works in four steps:
+
+1. It writes `system.json` with `colcon lf-analyze --package <pkg> --format json`.
+2. It opens an LTTng session.
+3. It runs `timeout --foreground <duration> ros2 launch <pkg> <launch>.launch.py`.
+4. It analyzes the trace with `lf-eval analyze --metrics topology`, adding
+   `--fail-on-missing-edge` under `--strict`.
+
+The trace lands in `output/experiments/soundness/<pkg>-<launch>/<run-id>/tracing/`.
 
 ### Checking a trace you already have
 
-If you already have a traced run directory and a `system.json`, skip the script:
+With a traced run directory and a `system.json`, run the analysis alone:
 
 ```bash
 lf-eval analyze output/experiments/<run-dir> \
@@ -88,18 +91,18 @@ lf-eval analyze output/experiments/<run-dir> \
   --metrics topology
 ```
 
-Add `--fail-on-missing-edge` to exit non-zero when a `missing_from_model` finding is
-present. Every other `lf-eval` metric is advisory and never changes the exit code.
-`<run-dir>` may be a directory made by `docker/trace.sh` (it holds `ust/`) or by the
-script above (it holds `tracing/`); see [Tracing](tracing.md#where-the-trace-lands).
+`--fail-on-missing-edge` exits non-zero when a `missing_from_model` finding is
+present. Without it, or without `--strict` on the script, `topology` never changes the
+exit code. Every other `lf-eval` metric is advisory too. `<run-dir>` may be a
+directory made by `docker/trace.sh` (it holds `ust/`) or by the script above (it holds
+`tracing/`); see [Tracing](tracing.md#where-the-trace-lands).
 
 ## What it checks
 
 The extractor resolves publisher and subscriber connections from a C++ syntax-tree
-walk plus launch-file remapping. That can silently miss a real connection: a topic
-name built by string concatenation, a helper method the analyzer does not follow, or
-a macro-wrapped call. A runtime edge with no match in the model is the dangerous
-case, a connection the analyzer never told you about.
+walk plus launch-file remapping. It can miss a real connection without reporting it:
+a topic name built by string concatenation, a helper method the analyzer does not
+follow, or a macro-wrapped call. The checker compares two sides:
 
 | Side | Source | Taken from |
 |---|---|---|
@@ -115,27 +118,26 @@ create are understood (see [Derived infrastructure edges](#derived-infrastructur
 
 | Finding | Meaning | Severity |
 |---|---|---|
-| `missing_from_model` | A runtime publisher or subscription with no match in the model. The dangerous class: a real connection the analyzer never extracted. | `--strict` and `--fail-on-missing-edge` fail on this. |
+| `missing_from_model` | A runtime publisher or subscription with no match in the model: a real connection the analyzer never extracted. | `--strict` and `--fail-on-missing-edge` fail on this. |
 | `unobserved_in_runtime` | A modeled edge that never appeared at run time. | Informational. The launch may not have exercised that code path. |
 | `unmatched_nodes` | A runtime node name that could not be matched to the model. | Informational. Usually a naming or remapping mismatch. |
 
 Infrastructure topics (`/parameter_events`, `/rosout`, `/tf`, `/tf_static`) are left
-out of `missing_from_model` by default, because every node touches some of them and
-they would drown the real findings. Pass `--include-infra-topics` to `lf-eval
-analyze` to report them anyway.
+out of `missing_from_model` by default, because every node touches some of them. Pass
+`--include-infra-topics` to `lf-eval analyze` to report them.
 
 ## Derived infrastructure edges
 
 ROS creates some topics that no `create_publisher` call in your source mentions, but
-`system.json` already implies them. The checker derives them and compares them like
-declared edges:
+`system.json` implies them. The checker derives them and compares them like declared
+edges:
 
 | Class | Derived from | Edges |
 |---|---|---|
 | Action | `communication.actions[*]` (`action`, `server`, `clients`) | the server publishes, and each client subscribes to, `<action>/_action/status` and `<action>/_action/feedback` |
 | Lifecycle | a node whose `base_class` is a lifecycle base | the node publishes `/<node>/transition_event` |
 
-Because they are derived per node and not excluded globally, a `transition_event`
+The edges are derived per node and not excluded globally. A `transition_event`
 published by a node that is not a lifecycle node, or an `_action/status` edge on a node
 that is not that action's server or client, still shows up as `missing_from_model`.
 
@@ -146,12 +148,12 @@ that is not that action's server or client, still shows up as `missing_from_mode
 - `ros2 launch` starts its own lifecycle-manager node (`launch_ros_<pid>`). It is not in
   `system.json`, so the checker ignores it by name.
 
-!!! note "A refused `message_filters` form stays a finding on purpose"
+!!! note "A refused `message_filters` form is reported"
     The analyzer records the two inputs of an admitted two-input ExactTime or
     ApproximateTime synchronizer as ordinary subscriptions. A form that
     [RCLLF-H003](../reference/diagnostic-codes.md#rcllf-h003) refuses, for example a
     `Cache` fed by a `Subscriber`, is not extracted. A `missing_from_model` finding for
-    its topic is a true positive, because that edge really is absent from the model.
+    its topic is a true positive, because that edge is absent from the model.
 
 ## Caveats
 
@@ -159,32 +161,28 @@ that is not that action's server or client, still shows up as `missing_from_mode
     The init events fire once, when a node is constructed. A trace that starts after
     the node is already running shows that node's edges as `unmatched_nodes` or not
     at all, which is not a real finding. The script opens the session before it
-    launches the node for this reason. If you assemble your own run, keep that order.
+    launches the node. If you assemble your own run, keep that order.
 
 !!! warning "Namespaced systems"
     For systems that use namespaces, the static side can name ports by two different
     spellings of a topic, so a `missing_from_model` or `unobserved_in_runtime` finding
-    can be an extraction artifact and not a real discovery. Treat such findings with
-    skepticism. The examples this checker is exercised on are not namespaced.
-
-!!! note "Advisory by default"
-    `topology` never fails a run on its own. Only `--fail-on-missing-edge` or
-    `--strict` makes a finding change the exit code.
+    can be an extraction artifact and not a real discovery. The examples this checker
+    is exercised on are not namespaced.
 
 ## Dynamic topic names (RCLLF-H004)
 
-The static side is only as good as the extractor's topic-name resolution.
 [RCLLF-H004](../reference/diagnostic-codes.md#rcllf-h004) warns about a publisher or
 subscription whose topic is not one plain string literal, for example
 `"prefix_" + std::to_string(id)`. `dynamic_topic_example` (under
 `packages/src/fixtures`) has such a publisher, and the checker reports one
-`missing_from_model` finding for it (the verdict line reads `FINDINGS: dynamic_topic_example/bringup ... topology mismatch detected`). See the [Support Matrix](support-matrix.md) for
-every registered feature.
+`missing_from_model` finding for it. The verdict line reads
+`FINDINGS: dynamic_topic_example/bringup ... topology mismatch detected`.
 
 ## See also
 
-- [Support Matrix](support-matrix.md): the diagnostic codes, the static half of the
-  soundness story.
-- [Tracing](tracing.md): the `lf-eval` pipeline that the `topology` metric belongs to.
-- [QoS hazards](../reference/diagnostic-codes.md#rcllf-h001): checked statically and again at
-  startup. This checker compares topology, not QoS.
+- [Support Matrix](support-matrix.md) lists every registered feature and the
+  diagnostic codes, which are checked statically.
+- [Tracing](tracing.md) describes the `lf-eval` pipeline that the `topology` metric
+  belongs to.
+- [QoS hazards](../reference/diagnostic-codes.md#rcllf-h001) are checked statically and
+  again at startup. This checker compares topology, not QoS.

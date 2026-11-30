@@ -7,15 +7,15 @@ ROS 2 Jazzy image as on x86_64: CPU only, no CUDA, no L4T base image.
 
 ## Build the image on the board
 
-Build on the board itself; no emulation and no registry are needed. On an Orin
-NX the `deps` target took about 6 minutes.
+Build on the board itself, without emulation or a registry:
 
 ```bash
 docker buildx build --builder default --load --target deps \
   -t rcllf-arm64:deps -f docker/Dockerfile .
 ```
 
-What differs from x86_64, all chosen from the build machine's architecture:
+On an Orin NX the `deps` target took about 6 minutes. The build picks these pieces
+from the build machine's architecture:
 
 | Piece | arm64 choice |
 |---|---|
@@ -35,8 +35,8 @@ docker exec rcllf-bf bash -c 'source /opt/ros/jazzy/setup.bash && cd packages &&
   colcon build --parallel-workers 2 --cmake-args -DCMAKE_BUILD_TYPE=Release'
 ```
 
-On the Orin NX the full workspace (45 packages) built in about
-15 minutes. Then run the pipeline in the same container, as on x86_64:
+On the Orin NX the full workspace (45 packages) built in about 15 minutes. Run the
+pipeline in the same container, as on x86_64:
 
 ```bash
 docker exec -it rcllf-bf bash -l
@@ -47,8 +47,11 @@ colcon lf --package brake_fusion && source install/setup.bash
 ```
 
 To use the Compose commands of the [Quickstart](index.md) instead, give the image the
-name Compose uses, `docker tag rcllf-arm64:deps ghcr.io/cps-rwth/rcllf:dev`, and follow
-the Quickstart from `docker compose run --rm dev` on.
+name Compose uses and follow the Quickstart from `docker compose run --rm dev` on:
+
+```bash
+docker tag rcllf-arm64:deps ghcr.io/cps-rwth/rcllf:dev
+```
 
 ## Floating point
 

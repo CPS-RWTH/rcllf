@@ -1,14 +1,12 @@
 # Code Structure
 
-This page maps the repository's directories to the concepts they implement.
-Use it to find your way around the source before you extend a pipeline stage.
+Where each part of rcllf lives in the repository.
 
 ## Runtime packages (`packages/`)
 
-`packages/` is the colcon workspace root. `packages/src/` holds user
-application packages (`pubsub_example`, `component_example`, `system_bringup`,
-and similar), ordinary ROS 2 packages that the extraction tool reads and the
-generator targets.
+`packages/` is the colcon workspace root. `packages/src/` holds the application
+packages (`pubsub_example`, `component_example`, `system_bringup` and similar):
+ordinary ROS 2 packages that the extraction tool reads and the generator targets.
 
 `packages/lf-frame/ros2_lf_binding/` is the LF runtime binding, the C++ layer
 that lets a Lingua Franca federate host ROS 2 node code. Key files:
@@ -21,18 +19,22 @@ that lets a Lingua Franca federate host ROS 2 node code. Key files:
 | `src/node_binding.cpp` | Node-to-reactor binding |
 | `src/reaction_dispatch.cpp` | Reaction dispatch into ROS 2 callbacks |
 
-Read [Architecture](../design/architecture.md) for how the binding fits the
-pipeline, and [Binding Internals](ros2-lf-binding.md) for the API itself.
-`packages/lf-frame/ros2_lf_msgs/` carries the small set of interfaces the
-binding uses internally. `rcllf_plant` holds the simulation plants
-([Plants](../features/plants.md)), among them the MuJoCo vehicle that `brake_fusion`
-drives. `rcllf_message_filters` ([BNA synchronizer](../features/bna-synchronizer.md))
-and `rcllf_tf2` ([tf2](../features/tf2.md)) are experimental.
+[Architecture](../design/architecture.md) shows how the binding fits the
+pipeline, and [Binding Internals](ros2-lf-binding.md) describes the API.
 
-`packages/lf-analysis/` and `packages/lf-generated/` are gitignored outputs of
-`colcon lf-analyze` and `colcon lf-generate`, extracted `system.json` graphs
-and emitted `.lf`/launch files. They do not ship in the repo. Running the
-pipeline recreates them.
+The other packages next to the binding:
+
+| Package | Contents |
+|---|---|
+| `packages/lf-frame/ros2_lf_msgs/` | The interfaces the binding uses internally |
+| `rcllf_plant` | The simulation plants ([Plants](../features/plants.md)), among them the MuJoCo vehicle that `brake_fusion` drives |
+| `rcllf_message_filters` | The [BNA synchronizer](../features/bna-synchronizer.md), experimental |
+| `rcllf_tf2` | [tf2](../features/tf2.md), experimental |
+
+`packages/lf-analysis/` and `packages/lf-generated/` hold the output of
+`colcon lf-analyze` and `colcon lf-generate`: the extracted `system.json` graphs
+and the emitted `.lf` and launch files. Both are gitignored, and the pipeline
+recreates them.
 
 ## Tooling (`tools/`)
 
@@ -47,17 +49,16 @@ The benchmark orchestrator is not part of this repository. The method and the re
 
 ## Runtime dependency
 
-`third_party/reactor-c` is a git submodule, the Lingua Franca C runtime that
-generated code links against, pinned to one commit. The image build applies the
-patches in `third_party/patches/` to it; the submodule itself stays unmodified.
+`third_party/reactor-c` is a git submodule pinned to one commit: the Lingua
+Franca C runtime that generated code links against. The image build applies the
+patches in `third_party/patches/` to it. The submodule itself stays unmodified.
 
 ## Infrastructure
 
-`docker/` holds the layered Dockerfile (`base` / `tracing` / `dev` / `deps` /
-`lf-rti` targets), the container entrypoint, and `trace.sh` for LTTng session
-setup.
-`scripts/` holds the lint, format and visualization helpers, the documentation
-checks, and the fresh-clone gate (`fresh_clone_gate.sh`); `scripts/ci/` holds the steps
-the CI jobs run. `.github/workflows/` defines the CI, docs, and Docker-image jobs
-described in `CONTRIBUTING.md`.
+| Directory | Contents |
+|---|---|
+| `docker/` | The layered Dockerfile (`base` / `tracing` / `dev` / `deps` / `lf-rti` targets), the container entrypoint, and `trace.sh` for LTTng session setup |
+| `scripts/` | The lint, format and visualization helpers, the documentation checks, and the fresh-clone gate (`fresh_clone_gate.sh`) |
+| `scripts/ci/` | The steps the CI jobs run |
+| `.github/workflows/` | The CI, docs and Docker-image jobs described in `CONTRIBUTING.md` |
 

@@ -7,22 +7,21 @@ reaction, and the policy and your callback run inside it. rcllf does not reimple
 the policy. It makes the order in which the policy sees its inputs a logical order, so
 a converted run gives the same tuples every time.
 
-This page shows how to try it, what is claimed (the supported domain, named `mf-sync/1` for its version), what
-generation refuses and why, and how the claim is checked against an oracle (a plain
-run of the real library, used as the expected answer). The rcllf-specific
-`BoundedNearestToAnchor` policy has its own page, [BNA Synchronizer](bna-synchronizer.md).
+The supported domain is named `mf-sync/1`, after its version. The claim is checked
+against an oracle: a plain run of the real library, used as the expected answer. The
+rcllf-specific `BoundedNearestToAnchor` policy has its own page,
+[BNA Synchronizer](bna-synchronizer.md).
 
 ## Try it
 
 `fusion_example` has an `ExactTime` and an `ApproximateTime` node over the same two
-sensor topics. It is part of the first-start build, so this works in a plain
-container:
+sensor topics. It is part of the first-start build:
 
 ```bash
 docker compose run --rm dev colcon lf --package fusion_example
 ```
 
-A node like `ExactFusionNode` needs no change for the conversion:
+The synchronizer in `ExactFusionNode` is the stock form:
 
 ```cpp
 sub_a_.subscribe(this, "fusion/a");
@@ -34,8 +33,8 @@ sync_->registerCallback(
     std::placeholders::_1, std::placeholders::_2));
 ```
 
-The exact generated package names are the directories under `packages/lf-generated/`;
-see [Generated package names](../reference/cli.md#generated-package-names).
+The generated packages are the directories under `packages/lf-generated/` (see
+[Generated package names](../reference/cli.md#generated-package-names)).
 
 ## What is claimed
 
@@ -43,9 +42,9 @@ On the domain below, the converted synchronizer emits the same signal and drop
 stream as `message_filters` 4.11.17 fed with the same samples in the **LF arrival
 order**: by tick (the tag a sample lands at), then input 0 before input 1, then
 publish order. Generation declares input 0's drain before input 1's whatever order
-the node creates its subscriptions in. A stock ROS 2 run delivers in wall-clock order, which depends on
-executor scheduling and branch work. The claim is therefore "matches message_filters
-4.11.17 for the LF arrival order", never "equivalent to a stock ROS run".
+the node creates its subscriptions in. A stock ROS 2 run delivers in wall-clock order,
+which depends on executor scheduling and branch work. The claim is "matches
+message_filters 4.11.17 for the LF arrival order", not "equivalent to a stock ROS run".
 
 | Domain `mf-sync/1` | Requirement |
 |---|---|
@@ -108,8 +107,8 @@ lists every corpus and the rule each one separates.
 | `tuple_mismatch at seq <k>` | the k-th signal or drop differs |
 | `classification_mismatch ...` | a sample ended in another class than under O1 |
 
-Three checks make the comparison able to fail. Because O1 and the converted run
-execute the same library code, these checks carry the claim:
+O1 and the converted run execute the same library code, so three checks show that the
+comparison can fail:
 
 - single-flag mutants of a reference ExactTime policy (first stamp wins, evict the
   oldest arrival, keep old entries, queue + 1) each differ from O1 on corpus F1 at the
@@ -128,9 +127,11 @@ converted. Under stock ROS 2 the join's stream changes with the assignment.
 `sync_oracle_showcase` is not in the first-start build, so name it in
 `ENTRYPOINT_PACKAGES` (see the [Docker reference](../reference/docker.md)). Without the
 selection `colcon lf` stops with `'sync_oracle_showcase/versions.hpp' file not found`
-and `Analysis failed`; the `apt-get install` hint under it does not help, because the
-header is part of this workspace. Build, capture a converted run of corpus B8, run
-the oracle on the same corpus and compare. In a shell in the workspace
+and `Analysis failed`. The header is part of this workspace, so the `apt-get install`
+hint printed under the error does not apply.
+
+The commands below build the package, capture a converted run of corpus B8, run the
+oracle on the same corpus and compare. Run them in a shell in the workspace
 (`docker compose run --rm -e ENTRYPOINT_PACKAGES=sync_oracle_showcase dev bash`, then
 `cd /workspace/packages`):
 
@@ -145,9 +146,8 @@ $O1 --corpus $C --policy exact --queue 1 > o1_exact_q1.jsonl
 python3 -m lf_eval.sync_oracle --corpus $C --log run.log --o1 exact_q1=o1_exact_q1.jsonl
 ```
 
-The capture stops after 12 seconds (`timeout` exits 124, which is expected). The
-comparator prints one line per instance and exits 0 when all are compatible. This
-run printed:
+`timeout` stops the capture after 12 seconds and exits 124. The comparator prints one
+line per instance and exits 0 when all are compatible:
 
 ```text
 exact_q1: compatible

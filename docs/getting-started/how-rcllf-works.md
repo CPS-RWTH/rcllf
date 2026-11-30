@@ -1,9 +1,9 @@
 # How rcllf Works
 
-rcllf takes an existing ROS 2 package and runs it under a Lingua Franca (LF)
-scheduler instead of a ROS 2 executor. Your node code stays as it is. What
-changes is who decides when each callback runs. This page walks through the
-pipeline once, with `pubsub_example`, and says what changes at run time.
+rcllf runs an existing ROS 2 package under a Lingua Franca (LF) scheduler instead of a
+ROS 2 executor. Your node code stays as it is; the LF runtime decides when each
+callback runs. This page goes through the pipeline once, with `pubsub_example`, and
+lists what changes at run time.
 
 ## The pipeline
 
@@ -14,12 +14,14 @@ One command runs the whole pipeline inside the dev container (see
 colcon lf --package pubsub_example
 ```
 
-It runs four steps. Each step can also be run on its own; the options are in
-the [CLI reference](../reference/cli.md).
+It runs four steps. Each step can also be run on its own; the
+[CLI reference](../reference/cli.md) lists the options.
 
-**1. Analyze** (`colcon lf-analyze`). Reads the launch files and the C++
-source without running anything, and writes a model of the nodes, callbacks
-and connections for each launch file:
+### 1. Analyze
+
+`colcon lf-analyze` reads the launch files and the C++ source without running
+anything, and writes a model of the nodes, callbacks and connections for each launch
+file:
 
 ```text
 --- pubsub_example/bringup.launch.py ---
@@ -30,37 +32,43 @@ and connections for each launch file:
 That folder holds `system.json` and a drawing of the launch graph. See
 [Extraction](../design/extraction.md).
 
-**2. Configure** (`colcon lf-configure`). Creates `config/execution.yaml`
-next to the model, the file you edit, and writes
-`config/execution.reference.yaml` beside it: every setting you could put into
-`execution.yaml`, with its default. See
+### 2. Configure
+
+`colcon lf-configure` creates `config/execution.yaml` next to the model, the file you
+edit. Beside it, it writes `config/execution.reference.yaml`: every setting you could
+put into `execution.yaml`, with its default. See
 [Execution Configuration](../features/execution-config.md).
 
-**3. Generate** (`colcon lf-generate`). Turns the model into an LF program and
-a colcon package that builds it:
+### 3. Generate
+
+`colcon lf-generate` turns the model into an LF program and a colcon package that
+builds it:
 
 ```text
   -> /workspace/packages/lf-analysis/pubsub_example/bringup/lf/Bringup.lf
   -> /workspace/packages/lf-generated/lf_generated_pubsub_example_bringup/ (lfc package)
 ```
 
-Each node becomes a reactor, each callback a reaction, and each topic a
-connection between reactors. The package name comes from the package and the
-launch file: `bringup.launch.py` gives `lf_generated_pubsub_example_bringup`
-(the full rule is under
-[Generated package names](../reference/cli.md#generated-package-names)). See
-[LF Code Generation](../design/lf-generation.md).
+Each node becomes a reactor, each callback a reaction, and each topic a connection
+between reactors. The package name comes from the package and the launch file:
+`bringup.launch.py` gives `lf_generated_pubsub_example_bringup`
+([Generated package names](../reference/cli.md#generated-package-names) has the full
+rule). See [LF Code Generation](../design/lf-generation.md).
 
-**4. Build** (`colcon lf-build`). Builds the generated package with colcon.
-The LF compiler `lfc` turns `Bringup.lf` into C and C++ sources, which are
-compiled together with a copy of your node sources into one executable:
+### 4. Build
+
+`colcon lf-build` builds the generated package with colcon. The LF compiler `lfc`
+turns `Bringup.lf` into C and C++ sources, which are compiled together with a copy of
+your node sources into one executable:
 
 ```text
 System                          Generation  Built  Reason
 pubsub_example/bringup          generated   yes
 ```
 
-Then list and start the system:
+### Run
+
+List and start the system:
 
 ```bash
 ros2 lf list
@@ -93,11 +101,15 @@ Both nodes run in one process, `Bringup`. The launch file is the same one
   order and the same results.
 - **One publish, one callback run.** On a topic like `/sensor_data`, each
   publish runs the subscriber's callback exactly once, with exactly that
-  sample. A missing sample is reported, not silently skipped. See
+  sample. A missing sample is reported. See
   [Publication Correspondence](../features/correspondence.md).
 - **Time is logical.** `now()` on a node's ROS clock returns the current tag,
   so two callbacks at one tag see the same time. Wall-clock latency does not
   change what a callback sees.
+- **A timer fires first at the program's start.** That is one period earlier than a
+  stock ROS 2 wall timer. Set the timer's start offset to get the stock first tick;
+  see
+  [Timer start offsets](../features/execution-config.md#timer-start-offsets-and-periods).
 - **Programs can span processes.** `--federate` splits a program into several
   processes that keep one logical timeline. How time stays consistent there
   depends on the [coordination regime](../design/glossary.md#coordination-regime).
@@ -110,16 +122,12 @@ Both nodes run in one process, `Bringup`. The launch file is the same one
 - DDS still carries every message. rcllf only decides when the callback that
   takes the message runs.
 
-One difference shows in the first lines of output: a timer fires first at the
-program's start, one period earlier than a stock ROS 2 wall timer. Set its
-start offset to get the stock first tick; see
-[Timer start offsets](../features/execution-config.md#timer-start-offsets-and-periods).
+## What does not convert
 
-Not every ROS 2 pattern converts. The analyzer refuses patterns it cannot
-model with a diagnostic code; the
+The analyzer refuses a pattern it cannot model and prints a diagnostic code. The
 [Support Matrix](../features/support-matrix.md) lists what is covered.
 
-## Where to go next
+## Next steps { #where-to-go-next }
 
 - [First LF Run](first-lf-run.md): run the pipeline yourself.
 - [Architecture](../design/architecture.md): what each step writes and how the

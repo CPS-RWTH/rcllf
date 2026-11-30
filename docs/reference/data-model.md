@@ -1,11 +1,11 @@
 # Data Model Reference
 
-The extraction tool uses Python dataclasses organized into three layers: **Launch**, **Node**, and **Communication**. All models are designed for JSON serialization.
+`colcon lf-analyze` stores what it extracts in Python dataclasses in three layers:
+**Launch**, **Node** and **Communication**. [`SystemGraph`](#systemgraph) joins the layers
+and is the content of `system.json`. All classes serialize to JSON.
 
-The tables list every field of the dataclasses with the type it has in the source. The
-top-level model is [`SystemGraph`](#systemgraph), the content of `system.json`. The classes
-for message_filters and tf2 use are summarized under [Detail classes](#detail-classes)
-instead of one table each.
+The tables list every field with the type it has in the source. The classes for
+message_filters and tf2 share one table under [Detail classes](#detail-classes).
 
 Source files:
 
@@ -129,7 +129,7 @@ One input parameter of a ROS 2 callback function.
 
 ### CallbackInfo
 
-A callback function inside a ROS 2 node. Separates what the callback receives from what it does.
+A callback function of a ROS 2 node: what it receives and what it does.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -274,7 +274,7 @@ A callback function inside a ROS 2 node. Separates what the callback receives fr
 
 ### NodeInfo
 
-The top-level model for a single ROS 2 node. Assembles all extracted information.
+Everything extracted for one ROS 2 node.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -398,8 +398,8 @@ belongs to two or more nodes; then it stops and asks for a fresh `colcon lf-anal
 
 ## Detail classes
 
-`NodeInfo.message_filters` and `NodeInfo.tf2` hold these classes. They are facts for the
-generator and the hazard checks; you rarely read them.
+`NodeInfo.message_filters` and `NodeInfo.tf2` hold these classes. The generator and the
+hazard checks read them.
 
 | Class | Fields |
 |-------|--------|
@@ -418,9 +418,8 @@ generator and the hazard checks; you rarely read them.
 
 ## SystemGraph
 
-`colcon lf-analyze` writes one `SystemGraph` per launch file to `system.json`. It joins the
-three layers above and is what `colcon lf-generate` reads. Source:
-`tools/colcon_lf/colcon_lf/graph/models.py`.
+`colcon lf-analyze` writes one `SystemGraph` per launch file to `system.json`, and
+`colcon lf-generate` reads it.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -438,9 +437,7 @@ when `colcon lf-generate` reads the file. A `system.json` without a `diagnostics
 predates hazard detection, and `lf-generate` asks for a fresh `colcon lf-analyze`. An empty
 list means "analyzed, none found".
 
-For `pubsub_example` and `bringup.launch.py`, `colcon lf-analyze` writes a `system.json` whose
-top-level keys are `name`, `launch_graph`, `nodes`, `communication`, `parameter_files`,
-`schema_version` and `diagnostics`. Two excerpts from it:
+Two excerpts from the `system.json` of `pubsub_example` and `bringup.launch.py`:
 
 ```json
 "timers": [{"period_ms": 500.0, "callback": "timer_callback", "callback_group": "default_group",

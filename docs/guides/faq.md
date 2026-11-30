@@ -1,51 +1,60 @@
 # FAQ
 
-Short answers to the questions a ROS 2 user asks first. Each answer ends with the page that
-has the details.
+Short answers to the questions a ROS 2 user asks first, each with a link to the page
+that has the details.
 
 ## Do I have to change my node code?
 
 No. rcllf reads your C++ node sources and your Python launch file and generates a Lingua
-Franca program that calls your existing callbacks. A few habits make a package convert
-cleanly: set up timers, publishers and subscriptions in the constructor, write each callback
-as an inline lambda or `std::bind(&Class::method, this)`, and let the node class take
-`rclcpp::NodeOptions`. A node that does none of this may still run with a warning, or be
-refused with a message that says what to change. See
+Franca program that calls your existing callbacks. A package converts cleanly when it:
+
+- sets up timers, publishers and subscriptions in the constructor,
+- writes each callback as an inline lambda or `std::bind(&Class::method, this)`,
+- lets the node class take `rclcpp::NodeOptions`.
+
+A node that does none of this may still run with a warning, or be refused with a message
+that says what to change. See
 [What rcllf needs from your package](bring-your-own-code.md#what-rcllf-needs-from-your-package).
 
 ## Do I need to know Lingua Franca?
 
 No. The Lingua Franca compiler and the runtime are in the container, and `colcon lf` runs the
-whole pipeline. The generated program is a file you can open
-(`lf-analysis/<package>/<launch>/lf/*.lf`), and reading it helps to see what rcllf did, but you
-never write it. [Your First LF Run](../getting-started/first-lf-run.md) opens each generated
-file; the [glossary](../design/glossary.md) explains the terms.
+whole pipeline. You never write the generated program, but you can open it
+(`lf-analysis/<package>/<launch>/lf/*.lf`) to see what rcllf did.
+[Your First LF Run](../getting-started/first-lf-run.md) opens each generated file, and the
+[glossary](../design/glossary.md) explains the terms.
 
 ## What is supported, and what is not?
 
 rcllf converts ROS 2 Jazzy C++ nodes (`rclcpp`) that a Python launch file starts, on Fast DDS.
-Timers, publishers, subscriptions, services, actions, components, lifecycle nodes and
-two-input `message_filters` synchronizers are supported. Python nodes (`ament_python`) are not
-converted, and a blocking service client, an action server that sends from its own thread and
-a few other patterns are refused. The [Support Matrix](../features/support-matrix.md) lists
-every feature with its status. `ros2 lf scan` tells you per launch file whether your package
-converts, before you build anything (see the [CLI reference](../reference/cli.md)).
+
+- **Supported:** timers, publishers, subscriptions, services, actions, components,
+  lifecycle nodes and two-input `message_filters` synchronizers.
+- **Not converted:** Python nodes (`ament_python`).
+- **Refused:** a blocking service client, an action server that sends from its own thread
+  and a few other patterns.
+
+The [Support Matrix](../features/support-matrix.md) lists every feature with its status.
+`ros2 lf scan` tells you per launch file whether your package converts, before you build
+anything (see the [CLI reference](../reference/cli.md)).
 
 ## Why does the first start take minutes?
 
-The first `docker compose run --rm dev` builds the runtime and the learning-path examples. A
-package outside that set is not built: name it with
-`-e ENTRYPOINT_PACKAGES="<package>"` or the Run command fails with `Package not found`. Later
-starts build again only when sources changed. `colcon lf-analyze` can also be silent for about
-half a minute on its first run while it parses your sources, and `colcon lf-build` runs the
-Lingua Franca compiler once per generated package. See
+The first `docker compose run --rm dev` builds the runtime and the learning-path examples.
+Later starts build again only when sources changed. A package outside that set is not built:
+name it with `-e ENTRYPOINT_PACKAGES="<package>"` or the Run command fails with
+`Package '<name>' not found`.
+
+`colcon lf-analyze` can also be silent for about half a minute on its first run while it
+parses your sources, and `colcon lf-build` runs the Lingua Franca compiler once per generated
+package. See
 [What the first start builds](../getting-started/installation.md#what-the-first-start-builds).
 
 ## Can I run it without Docker?
 
-Not as a supported setup. The container holds ROS 2 Jazzy, a patched Lingua Franca runtime
-and the tools together, and rcllf is tested only in it, on x86_64 Linux. arm64 boards such
-as the Jetson Orin are experimental. See
+Not as a supported setup. rcllf is tested only in the container, on x86_64 Linux. The
+container holds ROS 2 Jazzy, a patched Lingua Franca runtime and the tools together. arm64
+boards such as the Jetson Orin are experimental. See
 [Installation and Platforms](../getting-started/installation.md) and
 [arm64 and NVIDIA Jetson](../getting-started/arm64-jetson.md).
 
@@ -60,21 +69,25 @@ stays unchanged. See [Porting Your ROS 2 System](porting-guide.md#launch-files).
 
 ## How do I see what Lingua Franca did?
 
-Read the run log: every callback that rcllf drives has a `Bound timer` or
-`Bound subscription` line, and a callback without one never fires. Each connection that gets
-exact sample matching logs an `rcllf corr: admitted edge` line. For the generated program,
-open `lf-analysis/<package>/<launch>/lf/*.lf`, and run `colcon lf-analyze` on its own to get
-the graphs. [Your First LF Run](../getting-started/first-lf-run.md) walks through all of it.
+- **The run log.** Every callback that rcllf drives has a `Bound timer` or
+  `Bound subscription` line, and a callback without one never fires. Each connection that
+  gets exact sample matching logs an `rcllf corr: admitted edge` line.
+- **The generated program.** Open `lf-analysis/<package>/<launch>/lf/*.lf`.
+- **The graphs.** Run `colcon lf-analyze` on its own.
+
+[Your First LF Run](../getting-started/first-lf-run.md) walks through all of it.
 
 ## What does `RCLLF-H007` (or another code) mean?
 
 Most warnings and refusals that `colcon lf-analyze`, `colcon lf-generate` or the runtime print
-start with `RCLLF-` and a code. A refusal without a code, such as a misspelled name in
-`execution.yaml`, names the problem in its own text. [Diagnostic Codes](../reference/diagnostic-codes.md) gives
-each code its severity, its meaning and what to do. An error stops generation. You can list
-its code under `acknowledged_hazards` in `execution.yaml` to continue, but that skips the check
-only: the problem stays in the program, and a callback the analyzer could not read still never
-fires. See [Configure Execution](configure-execution.md).
+start with `RCLLF-` and a code. [Diagnostic Codes](../reference/diagnostic-codes.md) gives
+each code its severity, its meaning and what to do. A refusal without a code, such as a
+misspelled name in `execution.yaml`, names the problem in its own text.
+
+An error stops generation. You can list its code under `acknowledged_hazards` in
+`execution.yaml` to continue, but that skips the check only: the problem stays in the
+program, and a callback the analyzer could not read still never fires. See
+[Configure Execution](configure-execution.md).
 
 ## What exactly does "deterministic" mean here?
 
@@ -87,9 +100,9 @@ ROS 2. See
 
 ## Does it make my system faster or real-time?
 
-No. rcllf makes the program's meaning independent of wall-clock accidents; it does not shorten
-latencies or make them repeatable. Choosing real-time ROS 2 techniques for the wall-clock side
-stays your job. See
+No. rcllf makes the program's meaning independent of wall-clock timing. It does not shorten
+latencies or make them repeatable. Real-time ROS 2 techniques for the wall-clock side stay
+your choice. See
 [Three kinds of determinism](../design/time-and-coordination.md#three-kinds-of-determinism).
 
 ## Real time or fast mode?
@@ -110,8 +123,12 @@ is experimental. A federation stops cleanly on Ctrl-C, but one that stops at a l
 ## My package does not convert. What now?
 
 Run `ros2 lf scan` on the workspace: it says per launch file whether it converts and why not.
-The usual causes are a node target created inside your own CMake function, a callback stored in
-a local variable (`RCLLF-H007`), and a node class without a `NodeOptions` constructor.
+The usual causes are:
+
+- a node target created inside your own CMake function,
+- a callback stored in a local variable (`RCLLF-H007`),
+- a node class without a `NodeOptions` constructor.
+
 [Troubleshooting](../reference/troubleshooting.md) has an entry for each message, and
 [Bring Your Own ROS 2 Code](bring-your-own-code.md#three-outcomes-and-what-to-do-next) shows
 the three outcomes on real packages.

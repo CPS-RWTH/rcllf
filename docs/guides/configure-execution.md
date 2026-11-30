@@ -1,9 +1,9 @@
 # Configure Execution
 
-This guide changes how one generated system runs by editing its `execution.yaml`. It
-delays a timer, fixes the worker count, makes a subscription wait for its message,
-and undoes the change again. Every key and rule is listed in the
-[execution.yaml Reference](../features/execution-config.md).
+This page changes how one generated system runs by editing its `execution.yaml`. It
+delays a timer, fixes the worker count, makes a subscription wait for its message and
+then undoes the change. The
+[execution.yaml Reference](../features/execution-config.md) lists every key and rule.
 
 Run the commands in the dev container (`docker compose run --rm dev`), in
 `/workspace/packages`. The first start builds `timer_example` and `pubsub_example`.
@@ -49,7 +49,7 @@ acknowledged_hazards: []
 
 `execution.yaml` is the file you edit. It starts empty, so every value is the built-in
 default. `execution.reference.yaml` lists every node and subscription of the system
-with its current value. It is rewritten on every run, so do not edit it.
+with its current value and is rewritten on every run.
 
 ## 2. Run it unchanged
 
@@ -121,7 +121,7 @@ Both keys act at generation, so the generated `.lf` is where to check them.
 `colcon lf-configure --show` does not list them; it shows the subscription settings and
 the two lists that step 6 uses.
 
-## 5. Run and see the effect
+## 5. Run it again
 
 ```bash
 ros2 lf launch timer_example timer_node
@@ -161,7 +161,7 @@ colcon lf-generate --package timer_example --exec-config /tmp/bad.yaml
 ```
 
 `--exec-config` reads another file in place of the `execution.yaml` next to the
-analysis, which is handy for trying a variant.
+analysis.
 
 ## 6. Make a subscription wait
 

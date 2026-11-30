@@ -1,6 +1,6 @@
 # ADR 0001, LF Is the Sole Time Authority
 
-**Date:** 2026-04-20
+**Date:** 2026-04-20  
 **Status:** Accepted
 
 ## Context
@@ -11,22 +11,22 @@ from timer periods and `after` delays, not from wall-clock polling.
 
 ROS 2 nodes call `Node::now()` internally (e.g. for message stamps) and
 occasionally in user code. By default `rclcpp::Clock(RCL_ROS_TIME)` returns
-wall time. If we leave that unchanged:
+wall time. If that stays unchanged:
 
 - `Node::now()` returns wall time while LF logical time advances
   independently.
 - Any callback that makes a scheduling decision from `now()` reintroduces
-  non-determinism LF is supposed to eliminate.
+  the non-determinism LF removes.
 - Under load, wall time and logical time diverge, and the divergence is
   application-visible.
 
 One alternative is to publish LF logical time on the `/clock` topic and set
 `use_sim_time=true` on every node so `rclcpp::Clock` subscribes to it.
-This was explicitly rejected (see Consequences below).
+This was rejected (see [Consequences](#consequences)).
 
 ## Decision
 
-**LF is the sole time authority.** Concretely:
+**LF is the sole time authority.**
 
 1. `rclcpp::Clock(RCL_ROS_TIME)` for every node in the LF-controlled process
    is rebound to return `lf_time_logical()` directly, without going through a
@@ -50,6 +50,9 @@ This was explicitly rejected (see Consequences below).
 4. No `/clock` topic is created, published, or subscribed to.
 5. All ROS 2 timers are cancelled after node construction. Timer invocation is
    solely reactor-c-driven.
+   *Amended:* the binding now leaves matched timers armed. No executor spins a bound
+   node, so invocation is still solely reactor-c-driven, and a user's `cancel()` and
+   `reset()` keep their meaning ([binding reference](../../reference/ros2-lf-binding.md)).
 6. DDS deadline QoS is wall-clock and becomes meaningless under LF. Nodes that
    rely on deadline-QoS callbacks for behaviour must be rewritten or run outside
    LF.
@@ -89,25 +92,23 @@ This was explicitly rejected (see Consequences below).
 ## Amendment 2026-04-25, Optional /clock publication for observability
 
 The original decision rejected /clock because it would split *time authority*:
-in-process consumers reading time via DDS would see stale values vs LF's
-in-memory override. That reasoning still holds for in-process consumers.
+in-process consumers reading time via DDS would see stale values compared with
+LF's in-memory override. That still holds for in-process consumers.
 
 This amendment adds *observability-only* /clock and /lf_clock publication,
-gated by `ROS2_LF_CLOCK_PUBLISH` env var (default `on_change`, also `off` and
-`every_reaction`).
-
-Crucially:
+gated by the `ROS2_LF_CLOCK_PUBLISH` environment variable (default `on_change`,
+also `off` and `every_reaction`).
 
 - In-process clock authority is unchanged. `g_lf_clock` continues to be
   driven by `rcl_set_ros_time_override` directly from `lf_time_advance_ros_clock`.
   Component nodes loaded by `LFComponentManager` do NOT subscribe to /clock.
-- /clock and /lf_clock exist purely for **external observers**: rosbag, rqt,
+- /clock and /lf_clock exist only for **external observers**: rosbag, rqt,
   plotjuggler, out-of-process diagnostic nodes.
 - The publisher is a single runtime-owned node (`"lf_clock_publisher"`) with
   one publisher for each topic. No user node or generated reactor publishes time.
 
-The split-authority risk the original ADR worried about does not arise: no
-in-process consumer is ever told to use_sim_time against /clock under LF control.
+The split-authority risk of the original decision does not arise: no in-process
+consumer is told to use_sim_time against /clock under LF control.
 
 ## Amendment 2026-10-09, How node clocks are actually bound
 
@@ -161,8 +162,8 @@ it by its own call (`g_lf_clock` and `ros2_lf_attach_node_clock()`), and
 `rcl_clock_fini()` forgets it.
 
 The gate refuses only what it can identify reliably and fails open everywhere
-else. Stopping a working program is worse than
-missing a rare mistake. Rows marked "not covered, fails open" give the reason.
+else. Stopping a working program is worse than missing a rare mistake. Rows
+marked "not covered, fails open" give the reason.
 
 | Case | Answer |
 |---|---|

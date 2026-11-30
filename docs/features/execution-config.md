@@ -1,9 +1,10 @@
 # execution.yaml Reference
 
-This page lists every key of `execution.yaml`, the file that sets how a generated
-system runs: its type, scope, default, allowed values and an example, plus the file
-locations, the precedence and the validation rules. For a walk-through that edits the
-file and shows the effect, see [Configure Execution](../guides/configure-execution.md).
+`execution.yaml` sets how a generated system runs. This page lists every key with its
+type, scope, default, allowed values and an example, and gives the file locations, the
+precedence and the validation rules.
+[Configure Execution](../guides/configure-execution.md) edits the file step by step and
+shows the effect.
 
 ## The two-file model
 
@@ -29,8 +30,8 @@ removed for you. Re-running `colcon lf-analyze` does not touch it.
 
 `colcon lf-generate` reads `execution.yaml` when it is present next to the system it
 generates. Without any file the built-in defaults apply. A malformed file (bad YAML,
-an unknown key, a wrong `schema_version`) is an error, never a silent fall back to the
-defaults.
+an unknown key, a wrong `schema_version`) is an error and stops the run. It never
+falls back to the defaults.
 
 ### Layers
 
@@ -113,8 +114,9 @@ env vars sit above all three. The `tf2:` block is explained in
 
 ## Policy keys
 
-"Generation" keys are baked into the generated program, so a change needs a
-regeneration. "Runtime" keys are written to `exec_config.json` and read at startup.
+The **Applied at** column says when a key takes effect. A *generation* key is built
+into the generated program, so a change needs a regeneration. A *runtime* key is
+written to `exec_config.json` and read at startup.
 
 | Key | Scopes | Type and values | Default | Applied at | Effect |
 |---|---|---|---|---|---|
@@ -455,10 +457,9 @@ decides what the receiving federate does:
 | `report_continue` (default) | Log and trace it, fail the reconcile at the end of the run, keep running. |
 | `stop` | The same report, then request an LF stop at once. |
 
-The default keeps running because a missing COMPLETE leaves earlier and later
-activations intact. `stop` is for a system that must not act on a partial view of its
-inputs. Two cases have no later number to expose them and still end as a
-CONTROL_FAILURE:
+A missing COMPLETE leaves earlier and later activations intact, so the default keeps
+running. `stop` is for a system that must not act on a partial view of its inputs. Two
+cases have no later number to expose them and still end as a CONTROL_FAILURE:
 
 - **A lost last record.** The end-of-run check compares the receiver's last number
   with the count the sender says landed by the stop tag.
@@ -591,8 +592,8 @@ key falls back through the scopes on its own. A key set at a scope it is not val
 
 [`ROS2_LF_TAKE_MODE`](../reference/environment-variables.md#ros2_lf_take_mode) and
 [`ROS2_LF_MAXWAIT_MS`](../reference/environment-variables.md#ros2_lf_maxwait_ms) sit
-above every scope, and each overrides only its own key, for every subscription. They
-are for a quick experiment. To target one subscription, use the file.
+above every scope, and each overrides only its own key, for every subscription. To
+target one subscription, use the file.
 
 - `ROS2_LF_TAKE_TIMEOUT_MS` is the alias of `ROS2_LF_MAXWAIT_MS`. An empty variable
   counts as unset. Both set to different values refuse the override, and the runtime
@@ -622,9 +623,6 @@ the container next to the alias's default of 100, so pass both variables there.
   `external_topics`, `connections`, `publishers`, `acknowledged_hazards`, and a node's
   `timers` and `tf2`. An empty mapping `tf2: {}` is refused. A policy key with no value
   (`maxwait_ms:` alone) is refused as a wrong type.
-- No file means the built-in defaults. A file that does not parse, or has a
-  `schema_version` the tool does not know, stops the run. A typo never resolves to
-  "as if nothing were set".
 
 ## Binding keys and `exec_config.json`
 
@@ -642,9 +640,9 @@ The suffix is the node key with leading slashes stripped, other characters than
 letters, digits and `_` replaced by `_`, and runs of `_` collapsed, so
 `/robot_1/timer_node` becomes `TimerNode__robot_1_timer_node`. When two node keys give
 the same suffix, a `_h<6 hex>` hash of the key is appended. Two `FeatureNode`
-instances therefore get two rows, one `block` and one `skip` if you like. Adding a
-second instance of a class changes that class's key and its `RID_*` macro names. Your
-`execution.yaml` is not affected, since it names nodes.
+instances therefore get two rows and can differ, for example one `block` and one
+`skip`. Adding a second instance of a class changes that class's key and its `RID_*`
+macro names. Your `execution.yaml` is not affected, since it names nodes.
 
 The resolved table is written as `exec_config.json` next to `system.json` and into the
 generated package. The startup log names the file it loaded. For `pubsub_example` with
@@ -724,18 +722,17 @@ and `acknowledged_hazards` with their layer, then any env var that is set. For
     acknowledged_hazards: []
 ```
 
-`take_timeout_ms` is the resolved name of `maxwait_ms`. `--show` lists only the
-runtime keys. Check the generation keys in the generated `.lf`.
+`--show` lists only the runtime keys, with `maxwait_ms` under its resolved name
+`take_timeout_ms`. Check the generation keys in the generated `.lf`.
 
 `--interactive` walks through `defaults:`, `nodes:` and `subscriptions:` with the
-one-line help of each key, and writes only `execution.yaml`. It is meant for a first
-setup.
+one-line help of each key, and writes only `execution.yaml`. Use it for a first setup.
 
 `colcon lf-generate --exec-config path/to/execution.yaml` reads another user file for
 this run, still over the package file. Without the flag it reads the `execution.yaml`
 next to `system.json`.
 
-## The block-timing footgun
+## `block` and physical timing { #the-block-timing-footgun }
 
 `take_mode: block` does not change [tag](../design/glossary.md#tag) semantics. It never
 makes up data, never delivers a message at another tag and adds no tardy handler. A
@@ -757,8 +754,8 @@ changes is physical timing:
     subscription with a generous timeout can stall reactions that have nothing to do
     with it.
 
-Keep `maxwait_ms` as tight as the transport needs, and treat `block` on one
-subscription as a decision about every other reaction at that tag.
+Keep `maxwait_ms` as short as the transport allows. `block` on one subscription
+affects every other reaction at that tag.
 
 ## `acknowledged_hazards`
 
@@ -798,7 +795,7 @@ The callback runs once per message, in arrival order. Every arrival is traced as
 
 The declaration is required. If a node subscribes to a topic that no node of the
 system publishes and the topic is not listed, `colcon lf-generate` refuses, because
-every message would be dropped without a word. The error prints the lines to add:
+every message would be dropped silently. The error prints the lines to add:
 
 ```text
   Error: node 'callback_group_node' (class CallbackGroupNode) subscribes to '/chatter', which no node in this system publishes. Under rcllf its callback would never be dispatched.
@@ -913,10 +910,10 @@ At run time, immediately before the real publish, the binding compares
 - At shutdown it logs one summary line per bounded reaction and topic that ran:
   `rcllf output deadline summary: RID <n> topic '<topic>' output_deadline_ns=<bound> checked=<n> late=<n> max_lateness_ns=<ns>`.
 
-This is deliberately not an LF `deadline`, whose handler runs instead of the reaction
-and would drop the message. Under `--fast` logical time runs ahead of physical time,
-so no publish is ever late. A publish from a thread the callback started has no tag
-and is not checked.
+The bound is not an LF `deadline`, whose handler runs instead of the reaction and
+would drop the message. Under `--fast` logical time runs ahead of physical time, so no
+publish is ever late. A publish from a thread the callback started has no tag and is
+not checked.
 
 ## Hazard diagnostics
 

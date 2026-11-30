@@ -1,18 +1,18 @@
 # Diagnostic Codes
 
-Each entry gives the severity, where the code is raised, what it means, what to do, and whether it can be
-listed under `acknowledged_hazards:` in `execution.yaml`.
+Every `RCLLF-` code with its severity, where it is raised, what it means, what to do, and whether it can be
+listed under `acknowledged_hazards:` in [execution.yaml](../features/execution-config.md). The support state of
+each feature is in the [support matrix](../features/support-matrix.md).
 
-- **error**: generation refuses unless the code is acknowledged. Not every error can be acknowledged (see the entry).
-- **warning**, **info**: printed, never blocking.
-- **Raised at**: *analyze* (`colcon lf-analyze`, stored in `system.json`), *generate gate* (`colcon lf-generate`
-  reads the findings and enforces severity), *start-up* or *run* (the binding, when the program runs).
-- Acknowledging an error skips the check only; the problem stays in the generated program.
-- A message line marked *real* was printed by a run of a packaged example; *template* is the message text as
-  the code builds it, with `<placeholders>`.
-
-For `acknowledged_hazards`, see [execution.yaml](../features/execution-config.md). The support state of each feature
-is in the [support matrix](../features/support-matrix.md).
+| Term | Meaning |
+|---|---|
+| **error** | Generation refuses unless the code is acknowledged. Not every error can be acknowledged (see the entry). Acknowledging skips the check only; the problem stays in the generated program |
+| **warning**, **info** | Printed, never blocking |
+| Raised at *analyze* | `colcon lf-analyze` finds it and stores it in `system.json` |
+| Raised at *generate gate* | `colcon lf-generate` reads the findings and enforces severity |
+| Raised at *start-up* or *run* | The binding, when the program runs |
+| Message (*real*) | Printed by a run of a packaged example |
+| Message (*template*) | The message text as the code builds it, with `<placeholders>` |
 
 ## RCLLF-H000 {#rcllf-h000}
 
@@ -344,7 +344,7 @@ composable node 'intra_process_publisher' sets extra_arguments use_intra_process
 
 - Severity: error
 - Raised at: generate gate
-- Can be acknowledged: No. Listing it in `acknowledged_hazards` no longer proceeds.
+- Can be acknowledged: No. Listing it in `acknowledged_hazards` does not let generation proceed.
 
 **Meaning.** The resolved configuration model has a timer whose period the analysis could not resolve. See [Resolved model](resolved-model.md).
 
@@ -400,7 +400,7 @@ Error: RCLLF-R003 resolved model stale: resolved_model.json missing at <path>; r
 - Raised at: run
 - Can be acknowledged: No (a run refusal, not a generation check).
 
-**Meaning.** Not in the feature registry; a run refusal from the binding. A server outside the system serves a service that an in-system server also serves, so it would answer in-system requests too. The binding checks when it binds the server and again at most once a second while serving. Outside clients are fine: they are served at once and counted in `external_requests` of the `ros2_lf_service_stats` line.
+**Meaning.** A server outside the system serves a service that an in-system server also serves, so it would answer in-system requests too. The binding checks when it binds the server and again at most once a second while serving. Outside clients are fine: they are served at once and counted in `external_requests` of the `ros2_lf_service_stats` line.
 
 **What to do.** Stop the other server or rename the service.
 

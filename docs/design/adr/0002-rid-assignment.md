@@ -5,17 +5,17 @@
 
 ## Context
 
-The generated program needs a shared vocabulary between two independently
-compiled artefacts:
+Two independently compiled artefacts of the generated program need a shared
+vocabulary:
 
 1. **The `.lf` source** (and the C++ it compiles into): reaction bodies call
    `ros2_lf_invoke_timer(self, RID_X)` where `RID_X` is a compile-time integer.
 2. **`ros2_lf_binding`**: at runtime, `ros2_lf_bind_node` populates
    `g_handle_table[RID_X]` with the live ROS 2 timer or subscription handle.
 
-Both artefacts must agree on which integer refers to which (node, callback) pair.
-If they disagree, for example because `system.json` was regenerated with a different
-node order, the reaction fires the wrong callback or a null handle.
+Both must agree on which integer refers to which (node, callback) pair. If they
+disagree, for example because `system.json` was regenerated with a different node
+order, the reaction fires the wrong callback or a null handle.
 
 ## Decision
 
@@ -66,7 +66,7 @@ rebuilding.
 
 ### `RID_COUNT`
 
-`RID_COUNT` is the total number of (node, callback) pairs. It is used to size
+`RID_COUNT` is the total number of (node, callback) pairs. It sizes
 `g_handle_table`:
 
 ```c
@@ -82,8 +82,8 @@ rebuilding.
 - RIDs are small integers, so `g_handle_table` is a flat vector with O(1) lookup,
   no hashing, no string comparison at reaction-dispatch time.
 - Regeneration is cheap and deterministic.
-- The macro names (`RID_<NodeClass>_<callback>`) serve as human-readable
-  documentation in generated reaction bodies.
+- The macro names (`RID_<NodeClass>_<callback>`) name the callback in generated
+  reaction bodies.
 
 **Known limitations:**
 

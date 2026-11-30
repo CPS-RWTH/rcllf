@@ -1,8 +1,8 @@
 # lifecycle_example
 
-A managed lifecycle node: it publishes only after it has been configured and
-activated. The example shows how rcllf drives the lifecycle before it hands the node's
-timer to the LF scheduler.
+A managed lifecycle node that publishes only after it has been configured and
+activated. Under rcllf the generated program drives the lifecycle before it hands the
+node's timer to the LF scheduler.
 
 ## What it shows
 
@@ -18,9 +18,6 @@ The first start of the dev container builds this package:
 docker compose run --rm dev ros2 launch lifecycle_example lifecycle_node.launch.py
 ```
 
-The launch file configures and activates the node, then a tick is published every
-second (trimmed; your timestamps differ):
-
 ```text
 [lifecycle_node-1] [INFO] [...] [lifecycle_node]: LifecycleExampleNode has been created
 [lifecycle_node-1] [INFO] [...] [lifecycle_node]: LifecycleExampleNode has been configured
@@ -28,6 +25,9 @@ second (trimmed; your timestamps differ):
 [lifecycle_node-1] [INFO] [...] [lifecycle_node]: Publishing: 'Lifecycle tick: 0'
 [lifecycle_node-1] [INFO] [...] [lifecycle_node]: Publishing: 'Lifecycle tick: 1'
 ```
+
+The launch file configures and activates the node, then a tick is published every
+second.
 
 ## Run under rcllf
 
@@ -39,9 +39,6 @@ colcon lf --package lifecycle_example && source install/setup.bash
 ros2 lf launch lifecycle_example lifecycle_node
 ```
 
-The generated program configures and activates the node before it binds the timer,
-then the ticks publish once per second (trimmed):
-
 ```text
 [LifecycleNode-1] [INFO] [...] [lifecycle_node]: LifecycleExampleNode has been configured
 [LifecycleNode-1] [INFO] [...] [lifecycle_node]: LifecycleExampleNode has been activated
@@ -50,6 +47,9 @@ then the ticks publish once per second (trimmed):
 [LifecycleNode-1] [INFO] [...] [lifecycle_node]: Publishing: 'Lifecycle tick: 0'
 [LifecycleNode-1] [INFO] [...] [lifecycle_node]: Publishing: 'Lifecycle tick: 1'
 ```
+
+The generated program configures and activates the node before it binds the timer,
+then the ticks publish once per second.
 
 ## What to look at
 

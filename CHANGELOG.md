@@ -5,6 +5,30 @@ This file lists what each rcllf release contains. The format follows
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor release may change the
 command line, the generated code and the configuration files.
 
+## [0.1.4] - 2026-12-01
+
+Documentation release. Every public page is rewritten in the style of the 0.1.3
+Quickstart: commands, recorded output and short explanations, without the defensive
+asides. The generated code, the runtime and the command line are unchanged.
+
+### Changed
+
+- Getting started, guides, examples, features, reference and design pages: shorter
+  openings, step headings, lists and tables in place of long paragraphs. Commands,
+  recorded output and page addresses are unchanged; renamed headings keep their old
+  anchors.
+
+### Fixed
+
+- Architecture page and design decision 0001: the binding leaves matched ROS 2 timers
+  armed and no executor spins them; the pages said the timers are cancelled.
+- Tracing page: `docker/trace.sh` does record `procname`, `vpid` and `vtid`.
+- tf2 page: the sampler asks two of its requests on the same 30 ms tick.
+- Your First LF Run: only the timer has a callback group; publishers have none.
+- FAQ: the error for a package the first start did not build is
+  `Package '<name>' not found`.
+- CONTRIBUTING.md linked a Quickstart section that no longer exists.
+
 ## [0.1.3] - 2026-11-30
 
 Quickstart and example release. The Quickstart is rewritten and gains a second example,

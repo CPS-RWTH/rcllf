@@ -1,10 +1,9 @@
 # pubsub_example
 
 A publisher and a subscriber on one topic, with the custom message type
-`custom_interfaces/msg/SensorData`. This is the example the
-[Quickstart](../getting-started/index.md) converts, and
-[Your First LF Run](../getting-started/first-lf-run.md) walks through its generated
-program line by line.
+`custom_interfaces/msg/SensorData`. The [Quickstart](../getting-started/index.md)
+converts this example, and [Your First LF Run](../getting-started/first-lf-run.md)
+goes through its generated program.
 
 ## What it shows
 
@@ -25,15 +24,14 @@ The first start of the dev container builds this package:
 docker compose run --rm dev ros2 launch pubsub_example bringup.launch.py
 ```
 
-Every 500 ms the publisher sends a message and the subscriber logs it (trimmed; your
-timestamps differ):
-
 ```text
 [publisher_node-1] [INFO] [...] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
 [subscriber_node-2] [INFO] [...] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
 [publisher_node-1] [INFO] [...] [publisher_node]: Publishing: temp=21.0, humidity=41.0, pressure=1014.0
 [subscriber_node-2] [INFO] [...] [subscriber_node]: I heard: temp=21.0, humidity=41.0, pressure=1014.0
 ```
+
+Every 500 ms the publisher sends a message and the subscriber logs it.
 
 ## Run under rcllf
 
@@ -48,8 +46,7 @@ ros2 lf launch pubsub_example bringup
 The package has four launch files, so the analysis prints four lines
 (`bringup.launch.py` gives `2 nodes, 1 topics, 0 services, 0 actions`) and
 `colcon lf` generates four programs. `ros2 lf launch` starts the one for
-`bringup.launch.py`: both nodes in one process, the timer and the subscription bound
-as LF reactions, then the same messages (trimmed):
+`bringup.launch.py`:
 
 ```text
 Launching LF-controlled system: pubsub_example/bringup
@@ -65,15 +62,17 @@ Launching LF-controlled system: pubsub_example/bringup
 [Bringup-1] [INFO] [...] [subscriber_node]: I heard: temp=21.0, humidity=41.0, pressure=1014.0
 ```
 
-The first message goes out at once, at the program's start tag, because an LF timer
-starts at offset 0 (see [timer_example](timer-example.md)).
+Both nodes run in one process, the timer and the subscription are bound as LF
+reactions, and the messages are the same. The first message goes out at once, at the
+program's start tag, because an LF timer starts at offset 0 (see
+[timer_example](timer-example.md)).
 
 ## What to look at
 
 - **The generated LF program.** `lf-analysis/pubsub_example/bringup/lf/Bringup.lf`
   holds one reactor per node and one connection between them,
   `publisher_node.corr_e0 -> subscriber_node.corr_e0`. The message itself still
-  travels over DDS; the connection tells the subscriber's reaction at which
+  travels over DDS. The connection tells the subscriber's reaction at which
   [tag](../design/glossary.md#tag) a message was sent, so it delivers it at that tag.
   [Your First LF Run](../getting-started/first-lf-run.md) explains each line.
 - **What the analyzer read.** In `lf-analysis/pubsub_example/bringup/system.json`

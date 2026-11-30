@@ -7,8 +7,9 @@ them, and reactions whose bodies call back into the real ROS 2 callbacks
 through `ros2_lf_invoke_*` functions. The generated code targets the LF **CCpp**
 target: the reactor-c runtime with C++ reaction bodies.
 
-This page explains the shape of the generated program. The steps around it,
-and the files each step writes, are on [Architecture](architecture.md).
+This page describes the shape of the generated program.
+[Architecture](architecture.md) covers the steps around generation and the files
+each step writes.
 
 ## Generate a program
 
@@ -19,8 +20,8 @@ Inside the dev container (see
 colcon lf --package pubsub_example
 ```
 
-`colcon lf` runs analyze, generate and build in one go. Among its output are
-the generated LF file and the generated package:
+`colcon lf` runs analyze, generate and build. Its output names the generated LF
+file and the generated package:
 
 ```text
   -> /workspace/packages/lf-analysis/pubsub_example/bringup/lf/Bringup.lf
@@ -28,14 +29,15 @@ the generated LF file and the generated package:
   -> /workspace/packages/lf-generated/lf_generated_pubsub_example_bringup/ (lfc package)
 ```
 
-The options of the generate step are in the
-[CLI reference](../reference/cli.md#colcon-lf-generate). The full layout of the
-output is under [Architecture: Output layout](architecture.md#output-layout).
+The [CLI reference](../reference/cli.md#colcon-lf-generate) lists the options of
+the generate step.
+[Architecture: Output layout](architecture.md#output-layout) shows the full layout
+of the output.
 
 ## Generated LF structure
 
-The excerpts on this page come from `Bringup.lf` of `pubsub_example`, trimmed
-where marked.
+The excerpts are from `Bringup.lf` of `pubsub_example`. `...` marks omitted
+lines.
 
 ### Node Structure
 
@@ -72,7 +74,7 @@ reactor PublisherNode_DefaultGroup {
 }
 ```
 
-What maps to what:
+The mapping:
 
 - **Timers** become LF `timer` declarations with the analyzed period and
   offset 0. `execution.yaml` can set a start offset or a period per timer, see
@@ -131,7 +133,7 @@ reactor CallbackGroupNode {
 }
 ```
 
-Why the groups map this way is on [Callback Groups](callback-groups.md).
+[Callback Groups](callback-groups.md) gives the mapping rules and the reason for each.
 
 ### Main Reactor
 
@@ -190,9 +192,9 @@ result and cancel responses, and feedback. The reaction that ran the sending
 callback adds the number of sends on each channel to that channel's port, so a
 port fires only for a real send. The receiving reaction takes exactly that many
 samples. Goal request and goal response use the link delay (`after 0` by
-default). Every other channel uses a fixed `after 1 msec`. The reactions of a
-real action are shown on the
-[action example](../examples/action-example.md#generated-lf-lfc-path) page.
+default). Every other channel uses a fixed `after 1 msec`. The
+[action example](../examples/action-example.md#generated-lf-lfc-path) page shows
+the reactions of a real action.
 
 ## Name Handling
 

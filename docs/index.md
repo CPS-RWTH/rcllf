@@ -26,7 +26,7 @@ With Git, Docker and Docker Compose on an x86_64 Linux host
 ([Installation and Platforms](getting-started/installation.md) covers the other setups):
 
 ```bash
-git clone --branch v0.1.3 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.1.4 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev
@@ -38,10 +38,10 @@ ros2 lf launch pubsub_example bringup
 ```
 
 Each `Publishing:` line is followed by an `I heard:` line with the same values.
-The [Quickstart](getting-started/index.md) shows the full expected output and what
-to do if it differs. What runs, on which setup:
-[Supported setup](getting-started/index.md#supported-setup) and the
-[Support Matrix](features/support-matrix.md).
+The [Quickstart](getting-started/index.md) shows the output next to the plain ROS 2
+run. [Requirements](getting-started/index.md#supported-setup) lists the supported
+setup, and the [Support Matrix](features/support-matrix.md) the supported ROS 2
+features.
 
 ## What becomes repeatable
 
@@ -53,8 +53,9 @@ to do if it differs. What runs, on which setup:
 
     Callbacks run in logical-time order. At one logical time, a node's callbacks
     and every callback that receives another's message run in an order the
-    generated program fixes, not thread scheduling or DDS arrival. Unconnected
-    nodes may run in parallel. In one process and under centralized federation.
+    generated program fixes. Thread scheduling and DDS arrival do not change it.
+    Unconnected nodes may run in parallel. This holds in one process and under
+    centralized federation.
 
 -   :material-email-check-outline:{ .lg .middle } **Sample selection**
 
@@ -74,15 +75,15 @@ to do if it differs. What runs, on which setup:
 
 </div>
 
-The exact guarantees and their conditions:
-[Three kinds of determinism](design/time-and-coordination.md#three-kinds-of-determinism).
+[Three kinds of determinism](design/time-and-coordination.md#three-kinds-of-determinism)
+states the guarantees and their conditions.
 
 ## Next
 
 - [How rcllf Works](getting-started/how-rcllf-works.md): what rcllf reads, what it
-  generates, and what runs where, before you look at the files.
+  generates, and what runs where.
 - [Your First LF Run](getting-started/first-lf-run.md): the same example step by step,
-  with the node source next to the LF program rcllf generated from it.
+  with the node source next to the LF program generated from it.
 - [Example Packages](examples/index.md): one small package per ROS 2 pattern, each
   run as stock ROS 2 and under rcllf.
 - [Bring Your Own Code](guides/bring-your-own-code.md): convert your own package, in

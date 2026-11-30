@@ -1,7 +1,7 @@
 # Glossary
 
-Lingua Franca (LF) and rcllf terms, explained for ROS 2 developers who have
-never used LF. Each entry links to the page where the term matters in practice.
+Lingua Franca (LF) and rcllf terms for ROS 2 developers who have not used LF.
+Each entry links to the page that uses the term.
 
 ## LF terms
 
@@ -57,8 +57,8 @@ request before its response at one logical time.
 
 A declared logical delay on a connection between two ports, for example
 `a.out -> b.in after 5 msec`. A value sent at tag T is seen downstream at
-T plus the delay, no matter how long the transport actually took. It is a
-contract, not a measurement of DDS latency. See
+T plus the delay, however long the transport took. It is a contract, not a
+measurement of DDS latency. See
 [Time & Coordination](time-and-coordination.md#why-after-delays-are-a-let-style-contract-not-a-latency-measurement)
 and [The after-delay default](../features/execution-config.md#the-after-delay-default).
 
@@ -78,7 +78,7 @@ number is the [`workers`](../features/execution-config.md#workers) setting.
 ### LET (Logical Execution Time)
 
 A timing model in which a task's inputs and outputs are fixed to logical
-points in time, however long the task actually runs. rcllf's declared delays
+points in time, however long the task runs. rcllf's declared delays
 give communication between nodes this kind of contract. See
 [What LET is](time-and-coordination.md#what-let-is).
 
@@ -89,7 +89,7 @@ three: **unfederated** (one process), **federated, centralized** (an RTI grants
 every time advance) and **federated, decentralized** (each federate decides
 locally). rcllf generates all three. Unfederated is the default, centralized
 comes from `--federate`, and decentralized is experimental. Each regime has its
-own vocabulary, so a page always says which regime it means. See
+own vocabulary. See
 [The three coordination regimes](time-and-coordination.md#the-three-coordination-regimes).
 
 ### Federate / Federation

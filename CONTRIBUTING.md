@@ -83,7 +83,7 @@ colcon lf --package pubsub_example && source install/setup.bash
 ros2 lf launch pubsub_example bringup
 ```
 
-The [Quickstart](docs/getting-started/index.md#what-success-looks-like) shows the output
+The [Quickstart](docs/getting-started/index.md#3-run-it-under-rcllf) shows the output
 to expect.
 
 ### Running on the host

@@ -19,10 +19,12 @@ docker compose run --rm -e ENTRYPOINT_PACKAGES=tf2_acq_example dev bash -c \
 ```
 
 Without the selection, `colcon lf` stops with `'rcllf_tf2/acquisition_lookup.hpp' file
-not found` and `Analysis failed`. The line below it that suggests an `apt-get install`
-does not help here: the header comes from the `rcllf_tf2` package of this workspace,
-which the selection builds. The program runs until you press Ctrl-C. These lines
-appear (one request every 30 ms, the first after the start line):
+not found` and `Analysis failed`. The header comes from the `rcllf_tf2` package of this
+workspace, which the selection builds, so the `apt-get install` hint printed under the
+error does not apply.
+
+The program runs until you press Ctrl-C. It logs a start line, then its requests from a
+30 ms timer (T2 and T5 share a tick):
 
 ```text
 [INFO] [1795774772.019844437] [acq_sampler]: ACQ_START t0=1795774772018377687
@@ -32,7 +34,7 @@ appear (one request every 30 ms, the first after the start line):
 ...
 ```
 
-The package README derives the expected outcome of every case by hand.
+[The showcase](#the-showcase) lists the cases and how they are checked.
 
 ## The supported form
 
@@ -151,10 +153,11 @@ tf_listener_example` exits 1 with:
 Error: generation refused, RCLLF-R002 tf2_direct_lookup: tf_listener tf_buffer_->lookupTransform at tf_listener_node.cpp:44 answers with what the Buffer holds at that instant (the latest transform for TimePointZero) and bypasses the bounded acquisition-time request; request the transform through rcllf_tf2::AcquisitionLookup, which answers for the stamp with a bounded wait (or list RCLLF-R002 in acknowledged_hazar...
 ```
 
-The message is cut here, and ends with the `acknowledged_hazards` option named
-above. See [RCLLF-R002](../reference/diagnostic-codes.md#rcllf-r002). A node that only broadcasts (`TransformBroadcaster`,
-`StaticTransformBroadcaster`) converts without a record of its own: its `/tf` is an
-ordinary publisher.
+The message is cut here. It ends with the `acknowledged_hazards` option named above.
+See [RCLLF-R002](../reference/diagnostic-codes.md#rcllf-r002).
+
+A node that only broadcasts (`TransformBroadcaster`, `StaticTransformBroadcaster`)
+converts without a record of its own: its `/tf` is an ordinary publisher.
 
 ## The showcase
 
@@ -238,21 +241,18 @@ Buffer. Broadcast static frames from a node of the system where that matters.
   becomes runnable again, the binding logs a `tf_ingress_reattached` record, which
   fails the showcase check.
 
-## Resolved model and trace reference
+## What the stamp scan proves { #resolved-model-and-trace-reference }
 
-The analyzer records its decisions in the resolved model under `node:<fqn>#tf2.lookup.<member>`
-(wait bound and `on_timeout`), `node:<fqn>#tf2.sample_stamp.<member>` (the stamp
-source) and `topic:/tf#provenance`. At run time each lookup is also an LTTng event of
-the `rcllf` provider, `tf2_request` and `tf2_outcome` (schema 1.7, extended in 1.8).
-The [trace schema](../reference/trace-schema.md) lists their fields.
+The stamp scan admits only stamp forms it proves from the clang AST of the node's own
+translation unit and refuses everything else:
 
-What the stamp scan proves, and what it assumes: it admits only stamp forms it proves
-from the clang AST of the node's own translation unit and refuses everything else.
-Every name is the declaration the compiler resolved, never its spelling (a local
-constant named `RCL_ROS_TIME` is not rcl's clock enumerator). A message parameter keeps
-its subscription's provenance only when the callback reads it and never writes it,
-the message it points to included. A callback method counts only when the node passes it to
-`create_subscription` as `std::bind(&Node::method, this, _1)` and never calls it itself. The scan assumes that no `const_cast` removes const
-to write a stamp, and it does not look inside called functions: a write in a callee the
-node's translation unit does not show is out of scope, like a listener hidden inside an
-opaque library.
+- Every name is the declaration the compiler resolved, never its spelling (a local
+  constant named `RCL_ROS_TIME` is not rcl's clock enumerator).
+- A message parameter keeps its subscription's provenance only when the callback reads
+  it and never writes it, the message it points to included.
+- A callback method counts only when the node passes it to `create_subscription` as
+  `std::bind(&Node::method, this, _1)` and never calls it itself.
+
+The scan assumes that no `const_cast` removes const to write a stamp. It does not look
+inside called functions: a write in a callee the node's translation unit does not show
+is out of scope, like a listener hidden inside an opaque library.

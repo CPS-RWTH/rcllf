@@ -1,16 +1,16 @@
 # Publication Correspondence
 
-In stock ROS 2 a subscription callback runs whenever a sample sits in the
-reader. How often it runs, and which sample it sees, depend on DDS timing. On a
-topic edge with publication correspondence, rcllf ties every publish to exactly
+On a topic edge with publication correspondence, rcllf ties every publish to exactly
 one callback run with exactly that sample, at a fixed
 [tag](../design/glossary.md#tag). A topic edge is one publisher node and one
-subscriber node on one topic.
+subscriber node on one topic. In stock ROS 2 a subscription callback runs whenever a
+sample sits in the reader, so how often it runs and which sample it sees depend on DDS
+timing.
 
-Edges that get this treatment are called **admitted**. All other topic edges
-are **legacy** edges: they keep the older behavior described under
-[Limits](#limits). The concept and its place in rcllf's determinism claim are on
-[Time & Coordination](../design/time-and-coordination.md#publication-correspondence-topic-edges).
+An edge with correspondence is **admitted**. Every other topic edge is a **legacy**
+edge and keeps the older behavior described under [Limits](#limits).
+[Time & Coordination](../design/time-and-coordination.md#publication-correspondence-topic-edges)
+places the concept in rcllf's determinism claim.
 
 ## What it guarantees
 
@@ -73,14 +73,14 @@ admitted edge never falls back to the legacy path.
 
 ## How you see it
 
-The example uses `pubsub_example`. Inside the dev container (see
+Build `pubsub_example` in the dev container (see
 [First LF Run](../getting-started/first-lf-run.md)):
 
 ```bash
 colcon lf --package pubsub_example
 ```
 
-The generated package holds `correspondence.json`, one entry per topic edge:
+The generated package holds `correspondence.json`, with one entry per topic edge:
 
 ```bash
 cat lf-generated/lf_generated_pubsub_example_bringup/correspondence.json
@@ -91,9 +91,8 @@ cat lf-generated/lf_generated_pubsub_example_bringup/correspondence.json
 ```
 
 In the generated LF program (`lf/Bringup.lf`) an admitted edge is a port of type
-`rcllf_corr_t`. The publishing reaction sets it only when the callback actually
-published, with the number of publishes. The connection in the main reactor
-has no `after`:
+`rcllf_corr_t`. The publishing reaction sets it only when the callback published,
+with the number of publishes. The connection in the main reactor has no `after`:
 
 ```lf
 reaction(t_timer_callback) rcllf_bound -> corr_e0 {=
@@ -119,19 +118,17 @@ ros2 lf launch pubsub_example bringup
 [ros2_lf_binding.corr]: rcllf corr: run_epoch 910612842231703590, 1 admitted edge(s), 0 legacy edge(s)
 ```
 
-Here d is the delay, T the timeout, L the worker lag bound and B the burst
-bound, all explained under
-[Correspondence bounds](execution-config.md#correspondence-bounds).
+d is the delay, T the timeout, L the worker lag bound and B the burst bound (see
+[Correspondence bounds](execution-config.md#correspondence-bounds)).
 
-When you stop the program with Ctrl+C, the reconcile summary reports each
-edge (trimmed):
+When you stop the program with Ctrl+C, the reconcile summary reports each edge:
 
 ```text
 [ros2_lf_binding.corr]: rcllf corr: {"event":"reconcile",...,"edges":[{"edge":0,"delay_ns":0,"timeout_ns":100000000,"expectations":15,"outcomes":{"MATCHED":15},...,"missing_total":0,...}],...,"missing_total":0,"reconciled":true}
 ```
 
-15 publishes, 15 matched runs, nothing missing. `"reconciled":true` means every
-expectation ended exactly once.
+The edge had 15 publishes and 15 matched runs, and nothing is missing.
+`"reconciled":true` means every expectation ended exactly once.
 
 With [`RCLLF_TRACE_CALLBACKS=1`](../reference/environment-variables.md#rcllf_trace_callbacks)
 each step is also a JSON line (`emit` from the publisher, `sample` when the
@@ -182,7 +179,7 @@ exit 1.
 
 A subscription that a lifecycle hook creates again is bound when it is created
 and must pass the startup checks again. Records still open for the old reader
-end `READER_REPLACED`. Two rules keep this unambiguous:
+end `READER_REPLACED`. Two rules apply:
 
 - The new reader is admitted only once the old one is released. The usual
   `sub_ = create_subscription(...)` in `on_configure` does this, and the new

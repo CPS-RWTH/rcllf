@@ -17,7 +17,7 @@ example in which the two runs differ.
 ## 1. Start the container
 
 ```bash
-git clone --branch v0.1.3 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.1.4 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev
@@ -41,8 +41,8 @@ The release also publishes the image. Pull the one that matches your checkout an
 the name Compose uses:
 
 ```bash
-docker pull ghcr.io/cps-rwth/rcllf:0.1.3-deps
-docker tag ghcr.io/cps-rwth/rcllf:0.1.3-deps ghcr.io/cps-rwth/rcllf:dev
+docker pull ghcr.io/cps-rwth/rcllf:0.1.4-deps
+docker tag ghcr.io/cps-rwth/rcllf:0.1.4-deps ghcr.io/cps-rwth/rcllf:dev
 ```
 
 [Installation and Platforms](installation.md#the-images) lists the images and their tags.

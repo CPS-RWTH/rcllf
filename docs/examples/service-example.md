@@ -1,8 +1,8 @@
 # service_example
 
 A ROS 2 service (request and response) between two nodes, with the
-`custom_interfaces/srv/ProcessData` service type. The example shows how a request and
-its response become LF connections, so both are ordered in logical time.
+`custom_interfaces/srv/ProcessData` service type. Under rcllf the request and its
+response are LF connections, so both are ordered in logical time.
 
 ## What it shows
 
@@ -23,9 +23,6 @@ The first start of the dev container builds this package:
 docker compose run --rm dev ros2 launch service_example bringup.launch.py
 ```
 
-One request per second, each followed by the server's log line and the client's result
-(trimmed; your timestamps differ):
-
 ```text
 [service_server_node-1] [INFO] [...] [service_example.service_server]: Service server ready on 'process_data'
 [service_client_node-2] [INFO] [...] [service_example.service_client]: Sending request: method='sum', 4 values
@@ -36,7 +33,9 @@ One request per second, each followed by the server's log line and the client's 
 [service_client_node-2] [INFO] [...] [service_example.service_client]: Result: 1.52, success=true, message='Computed average'
 ```
 
-The next results are `6.20` (sum), `1.57` (average), `6.40` (sum), and so on.
+The client sends one request per second. Each is followed by the server's log line and
+the client's result. The next results are `6.20` (sum), `1.57` (average), `6.40`
+(sum), and so on.
 
 ## Run under rcllf
 
@@ -47,9 +46,6 @@ cd packages
 colcon lf --package service_example && source install/setup.bash
 ros2 lf launch service_example bringup
 ```
-
-Both nodes run in one generated program. Three callbacks become LF reactions, then the
-same requests and results follow (trimmed):
 
 ```text
 Launching LF-controlled system: service_example/bringup
@@ -66,8 +62,10 @@ Launching LF-controlled system: service_example/bringup
 [Bringup-1] [INFO] [...] [service_example.service_client]: Sending request: method='average', 4 values
 ```
 
-The first request goes out at once, at the program's start tag, because an LF timer
-starts at offset 0 (see [timer_example](timer-example.md)).
+Both nodes run in one generated program. Three callbacks are bound as LF reactions,
+then the same requests and results follow. The first request goes out at once, at the
+program's start tag, because an LF timer starts at offset 0 (see
+[timer_example](timer-example.md)).
 
 ## What to look at
 

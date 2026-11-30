@@ -1,18 +1,20 @@
 # Missing Messages
 
-This page explains what a node sees when a message it is owed does not arrive in time,
-and the rule that decides "in time": the cutoff and its `maxwait_ms`. It is the one
-page for that rule. The keys that set it are in the
+A missing message is a sample a subscriber is owed that does not arrive in time. This
+page describes what the node, the log and the trace report for it, and defines the
+rule that decides "in time": the cutoff and its `maxwait_ms`. The keys that set the
+cutoff are in the
 [execution.yaml Reference](execution-config.md#take_mode-and-maxwait_ms).
 
 On an admitted topic edge (see
 [publication correspondence](../design/time-and-coordination.md#publication-correspondence-topic-edges)),
 every publish creates an expectation: the subscriber is dispatched with exactly that
-sample at its release tag. A sample that does not arrive in time is a missing message.
-rcllf calls the node's event callbacks for it and reports it in the log and the trace.
-That makes [the determinism claim](../design/time-and-coordination.md#the-determinism-claim)
-checkable: two runs with the same input timeline in which every message arrives within
-its timeout give identical outputs, and a run that differs carries a loss report.
+sample at its release tag. When the sample does not arrive in time, rcllf calls the
+node's event callbacks and reports the missing message in the log and the trace.
+[The determinism claim](../design/time-and-coordination.md#the-determinism-claim)
+builds on this: two runs with the same input timeline in which every message arrives
+within its timeout give identical outputs, and a run that differs carries a loss
+report.
 
 ## What the node sees
 
@@ -47,8 +49,8 @@ sub_ = create_subscription<Msg>("/topic", qos, cb, options);
   shutdown itself (for example with `rclcpp::shutdown()`), the `message_lost_callback`
   of the same message is skipped.
 
-The node needs no change. A node that already handles a missed deadline or a lost
-message in its event callbacks keeps doing so, now at a deterministic tag.
+The node code is the same as under plain ROS 2. Event callbacks that handle a missed
+deadline or a lost message now run at a deterministic tag.
 
 ## What the log says
 
@@ -74,9 +76,9 @@ At shutdown the binding logs one record per process, `rcllf corr: {...}`, with a
 | `reconciled` | The accounting balanced: every token, dispatch and record ended exactly once. The exit code and the `run_end.reconciled` trace field carry the same verdict. |
 | `missing_total` | Missing messages of all edges (`NOT_READY`, `TIMED_OUT`, `LOST`, `OVERFLOW`). |
 
-A run can be reconciled and still have missing messages. `"reconciled": true` beside
+A run can be reconciled and have missing messages. `"reconciled": true` beside
 `"missing_total": 3` means the binding knows exactly which three went missing. A tool
-that wants "no fault" checks both fields.
+that tests for "no fault" checks both fields.
 
 ## When a message is missing
 
@@ -164,7 +166,7 @@ loop.
 
 - **The rule.** A loop of zero-delay edges on which every subscription publishes onward
   into the loop at the tag it receives is a causality loop. `colcon lf-generate`
-  refuses it with an error that names the loop's links. No microstep is added for you.
+  refuses it with an error that names the loop's links. rcllf adds no microstep.
 - **The fix.** Give one link a delay d > 0 with a
   [`connections:`](execution-config.md#per-connection-after-delays) entry.
 - **What is admitted.** A loop on which one subscription only stores, or publishes only

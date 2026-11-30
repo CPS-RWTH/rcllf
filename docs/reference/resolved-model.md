@@ -1,10 +1,11 @@
 # Resolved Configuration Model
 
-`colcon lf-generate` writes `resolved_model.json` next to `system.json`, alongside
-`exec_config.json`. It is a versioned, typed, provenance-tagged snapshot of every
-temporal-contract property a generated system actually runs with (topic names, QoS,
-timer periods, parameter values and the execution-policy overrides), plus a content
-hash and a fail-closed gate for the properties that would otherwise silently default.
+`colcon lf-generate` writes `resolved_model.json` next to `system.json` and
+`exec_config.json`. The file records every temporal-contract property the generated
+system runs with: topic names, QoS, timer periods, parameter values and the
+execution-policy overrides. Each record is typed and names where its value came from.
+The file is versioned and carries a content hash, and a gate refuses generation when a
+gated property has no value.
 
 Source: `tools/colcon_lf/colcon_lf/resolved_model/` (`model.py` for the schema and
 hashing, `resolve.py` for the builder, `__main__.py` for the standalone CLI).
@@ -41,17 +42,16 @@ hashing, `resolve.py` for the builder, `__main__.py` for the standalone CLI).
 }
 ```
 
-The example is a record of `pubsub_example/bringup`, as `colcon lf-generate` writes it.
+The record shown is from `pubsub_example/bringup`.
 
-`records` is sorted by `contract_id` (`<kind>:<subject path>#<property>`, stable
-across configurations). `inputs` and `model_hash` sit outside the hash itself, so a
-comment-only edit to an input file, or a path/timestamp change, never moves it.
-Only a value, a provenance change, or an `acknowledged_hazards` change does.
+`records` is sorted by `contract_id` (`<kind>:<subject path>#<property>`), which is
+stable across configurations. `model_hash` does not cover `inputs` or itself. It changes
+when a value, a provenance or `acknowledged_hazards` changes, and stays the same after a
+comment-only edit to an input file or a path or timestamp change.
 
 ## Records
 
-A record's `contract_id` is `<kind>:<subject>#<property>`. These are the records
-`pubsub_example/bringup` gets, which cover the kinds you meet in a plain system:
+The records of `pubsub_example/bringup`, by `contract_id`:
 
 | Record | Value | Source |
 |---|---|---|
@@ -68,31 +68,31 @@ A record's `contract_id` is `<kind>:<subject>#<property>`. These are the records
 
 | Value | Meaning |
 |---|---|
-| `extracted` | Read straight from `system.json` (a literal in the C++ source, or the resolver's own re-derivation). |
+| `extracted` | Read from `system.json` (a literal in the C++ source, or the resolver's own re-derivation). |
 | `explicitly_configured` | Set by a launch parameter file, an inline `parameters=` dict, a generate-time `--params-file`, an `execution.yaml` override, or an exec-config policy key (including a registry default, see below). |
 | `unresolved` | No source supplied a value. Carries a `reason` (a hazard/refusal code) when one applies. |
 | `measured_profiled` | Reserved for a future runtime-measurement source. No resolver path produces it today, and it can never satisfy a gated record. |
 
 An exec-config subscription policy row (`sub:<fqn>/<topic>#<policy key>`) is always
-`explicitly_configured`, even when the value is a bare registry default. The evidence
-string tells the two apart: `registry-default:<key>` vs. `execution.yaml:<scope>`.
+`explicitly_configured`, also when the value is a registry default. The evidence
+string tells the two apart: `registry-default:<key>` or `execution.yaml:<scope>`.
 
 ## The fail-closed gate
 
 The gate raises [RCLLF-R001, RCLLF-R002 and RCLLF-R003](diagnostic-codes.md#rcllf-r001).
 
-Generation reads `resolved_model.json`'s records, not the persisted `system.json`
-diagnostics, because a value can become resolved *after* analysis (an
-`execution.yaml` override, or a generate-time `--params-file`).
+The gate reads the records of `resolved_model.json`, not the diagnostics stored in
+`system.json`, because an `execution.yaml` override or a generate-time `--params-file`
+can resolve a value after analysis.
 
 - **RCLLF-R001** (timer period unresolved): refuses unless a
   `nodes.<node>.timers.<timer>.period` override in `execution.yaml` supplies the value
-  (see below). Listing the code in `acknowledged_hazards` does not proceed.
-  The binding matches each timer handle by its exact period in nanoseconds, so
-  a timer without a known period could not be bound, and no placeholder period is
-  generated.
+  ([below](#the-timer-period-override)). Listing the code in `acknowledged_hazards`
+  does not lift the refusal. The binding matches each timer handle by its exact period
+  in nanoseconds, so a timer without a known period cannot be bound, and no placeholder
+  period is generated.
 - **RCLLF-R002** (a node depends on `tf2` or `take()`): refuses unless acknowledged.
-  There is no override value for this one. For tf2 the refusal carries a subcode that
+  There is no override value. For tf2 the refusal carries a subcode that
   names the conversion ([tf2 lookups](../features/tf2.md)):
   `tf2_direct_lookup` and `tf2_blocking_lookup` (use `rcllf_tf2::AcquisitionLookup`),
   `tf2_listener_unadmitted` (one `TransformListener(*buffer, this)` member) and
@@ -117,11 +117,11 @@ nodes:
 acknowledged_hazards: []       # not needed for a timer this override covers
 ```
 
-The value reaches the *generated* LF code (`generation.lf_generator.generate_lf_system`'s
-`timer_period_overrides`), not only the report. The emitted `timer` statement uses the
-real period, and the timer's record is `explicitly_configured`, not `unresolved`. No
-acknowledgement needed for that one timer. An unknown timer name is a hard, immediate
-validation error naming the node and timer and listing the node's timers.
+The override reaches the generated LF code through the `timer_period_overrides` of
+`generation.lf_generator.generate_lf_system`: the emitted `timer` statement uses the
+given period, and the timer's record is `explicitly_configured` instead of `unresolved`.
+That timer needs no acknowledgement. An unknown timer name is a validation error that
+names the node and the timer and lists the node's timers.
 
 The same entry takes a start offset, `offset: "2 msec"` (rules in
 [Execution Configuration](../features/execution-config.md#timer-start-offsets-and-periods)).
@@ -140,12 +140,13 @@ python3 -m colcon_lf.resolved_model resolve system.json \
 python3 -m colcon_lf.resolved_model check resolved_model.json [--workspace path/to/packages]
 ```
 
-`colcon lf-generate` accepts the same `--params-file` (repeatable, later files win,
-standing for `--ros-args --params-file` appended at run time) and `--exec-config` flags.
+`colcon lf-generate` accepts the same `--params-file` and `--exec-config` flags.
+`--params-file` is repeatable, later files win, and it stands for
+`--ros-args --params-file` appended at run time.
 
 ## Limitations
 
-- Parameter-derived timer resolution (e.g. `1 / rate_hz`) is not attempted. A null
+- A timer period computed from a parameter (e.g. `1 / rate_hz`) is not resolved. A null
   `period_ms` is `unresolved` unless overridden.
 - `take()` is detected, not supported: a node with an explicit `take()`,
   `take_serialized()` or `take_loaned()` call gets an unresolved
@@ -168,6 +169,6 @@ standing for `--ros-args --params-file` appended at run time) and `--exec-config
   broadcasts is supported without a record of its own. Every other use is refused with
   an RCLLF-R002 subcode: `colcon lf-generate --package tf_listener_example` refuses
   `tf_listener` with `tf2_direct_lookup`, since it calls `lookupTransform` on the Buffer.
-- Acknowledging RCLLF-R002 lets generation go on without making tf2 deterministic: the
-  refused lookup answers with whatever the Buffer holds when the reaction runs.
+- Acknowledging RCLLF-R002 lets generation continue but does not make tf2 deterministic:
+  the refused lookup answers with whatever the Buffer holds when the reaction runs.
   `message_filters` is detected and gated separately ([RCLLF-H003](diagnostic-codes.md#rcllf-h003)).
