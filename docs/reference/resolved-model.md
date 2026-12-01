@@ -169,6 +169,6 @@ python3 -m colcon_lf.resolved_model check resolved_model.json [--workspace path/
   broadcasts is supported without a record of its own. Every other use is refused with
   an RCLLF-R002 subcode: `colcon lf-generate --package tf_listener_example` refuses
   `tf_listener` with `tf2_direct_lookup`, since it calls `lookupTransform` on the Buffer.
-- Acknowledging RCLLF-R002 lets generation continue but does not make tf2 deterministic:
-  the refused lookup answers with whatever the Buffer holds when the reaction runs.
+- Acknowledging RCLLF-R002 lets generation go on without making tf2 deterministic: the
+  refused lookup answers with whatever the Buffer holds when the reaction runs.
   `message_filters` is detected and gated separately ([RCLLF-H003](diagnostic-codes.md#rcllf-h003)).
