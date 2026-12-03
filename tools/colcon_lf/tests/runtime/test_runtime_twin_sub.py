@@ -8,8 +8,9 @@ twin_subscriber has two subscriptions on /twin (``on_first`` created before
 ``on_second``) that log ``TWIN first <n>`` and ``TWIN second <n>``. Each
 subscription has its own RID, so the generator admits one edge per
 subscription and the binding picks each edge's subscription handle by the
-RID's creation index. Expected tags come from the 100 ms period and the
-default ``after 0``: sample n (ordinal n + 1) at tag (n * 100 ms, 1).
+RID's creation index. Expected tags come from the 100 ms period, the first
+tick one period after start (as in rclcpp), and the default ``after 0``:
+sample n (ordinal n + 1) at tag ((n + 1) * 100 ms, 0).
 """
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ def test_twin_subscriptions_each_get_an_admitted_edge(monkeypatch):
     for edge in (0, 1):
         tags = [(e["ordinal"], e["elapsed"], e["microstep"], e["outcome"])
                 for e in dispatch if e["edge"] == edge][:SAMPLES]
-        assert tags == [(n + 1, n * PERIOD_NS + D_NS, HOP_MICRO, "MATCHED") for n in range(SAMPLES)], (
+        assert tags == [(n + 1, (n + 1) * PERIOD_NS + D_NS, HOP_MICRO, "MATCHED") for n in range(SAMPLES)], (
             f"edge {edge}: {tags}")
     for which in ("first", "second"):
         heard = [int(n) for n in re.findall(rf"TWIN {which} (\d+)", log)][:SAMPLES]

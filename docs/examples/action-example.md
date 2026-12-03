@@ -1,42 +1,59 @@
-# action_example
+# Actions
 
-A ROS 2 action (goal, feedback, cancel and result) with the `Analyze` action type. Under
-rcllf the server's goal, cancel and result callbacks and its step timer run as LF
-reactions, so the client sees the same feedback and result at the same logical times
-in every run.
+`action_example` has a client node that sends a goal to an action server and receives
+feedback for each step of the goal and then the result. Under rcllf the goal, cancel
+and result callbacks of the server and its step timer run as LF reactions. The client
+gets the same feedback and the same result at the same logical times in every run. For
+this, rcllf requires every action server to send feedback and results from its
+callbacks.
 
-## What it shows
+## What the package holds
 
 **Server node** (`ActionServerNode`):
 
-- Action server on `analyze` using `custom_interfaces::action::Analyze`.
-- Goal, cancel and accepted callbacks. `handle_accepted` only queues the goal.
-- A 100 ms step timer advances every active goal by one sample, in acceptance order. A
-  step publishes feedback `samples_processed = i`, `progress = 100*i/N`, appends
-  `i*1.1` to the result, and ends a canceling goal canceled or a finished goal
-  succeeded.
-- A pre-shutdown callback aborts every active goal (see
-  [Shutdown during a goal](#shutdown-during-a-goal)).
+- An action server on `analyze` with the type `custom_interfaces::action::Analyze`.
+- Goal, cancel and accepted callbacks. `handle_accepted` only puts the goal into a
+  queue.
+- A 100 ms step timer that advances every active goal by one sample. A step publishes
+  feedback and appends one value to the result. It ends a goal as succeeded after the
+  last sample, or as canceled when the client asked for it.
+- A pre-shutdown callback that aborts every active goal.
 
 **Client node** (`ActionClientNode`):
 
-- A 2 s timer sends one goal to `analyze` and guards against a second one.
-- It logs feedback and the result, then calls `rclcpp::shutdown()`.
+- A 2 s timer sends one goal to `analyze`.
+- When the server accepts the goal, the client creates a 3 s timer that would cancel
+  it. This goal finishes after 1 s, so the cancel timer never fires in this example.
+- The client logs feedback and the result, then calls `rclcpp::shutdown()`.
 
 ```text
 ActionClientNode --[analyze: Analyze]--> ActionServerNode
 ```
 
-The server sends feedback and results from its timer callback, never from a thread of
-its own. A server that does (an `execute()` thread started from `handle_accepted`) is
-refused at generation with
-[RCLLF-H011](../reference/diagnostic-codes.md#rcllf-h011), because the tag at which its
-sends reach the client would depend on thread scheduling.
+## What your action server must do
+
+An action server under rcllf sends feedback and results from a callback. This server
+sends them from its step timer:
+
+```cpp
+void ActionServerNode::handle_accepted(const std::shared_ptr<GoalHandleAnalyze> goal_handle)
+{
+  // ...
+  goals_.push_back({goal_handle, goal_handle->get_goal()->num_samples, 0, result});
+}
+
+step_timer_ = this->create_wall_timer(100ms, std::bind(&ActionServerNode::step_goals, this));
+```
+
+The Generate step refuses a server that sends from a thread of its own with
+[RCLLF-H011](../reference/diagnostic-codes.md#rcllf-h011), because the logical time
+at which such a send reaches the client would depend on thread scheduling. The usual
+case is an `execute()` thread that `handle_accepted` starts.
 
 ## Run with stock ROS 2
 
-The first start of the dev container does not build this package, so select it with
-`ENTRYPOINT_PACKAGES`:
+The default container start builds only the examples marked "yes" in the
+[overview](index.md). Select this package with `ENTRYPOINT_PACKAGES`:
 
 ```bash
 docker compose run --rm -e ENTRYPOINT_PACKAGES="action_example" dev \
@@ -56,15 +73,14 @@ docker compose run --rm -e ENTRYPOINT_PACKAGES="action_example" dev \
 [INFO] [action_client_node-2]: process has finished cleanly [pid ...]
 ```
 
-Two seconds after start the client sends a goal, the server reports ten steps 100 ms
-apart, and the client prints the result. The goal finishes after 1 s, before the 3 s
-cancel timer would fire. The client process exits; the server keeps running until
-Ctrl+C.
+Two seconds after the start the client sends a goal. The server reports ten steps
+100 ms apart, and the client prints the result. The client process then exits. The
+server keeps running until Ctrl+C.
 
 ## Run under rcllf
 
-Start the dev container with the same selection
-(`docker compose run --rm -e ENTRYPOINT_PACKAGES="action_example" dev`), then:
+Start the dev container with the same selection and without the `ros2 launch` line.
+Inside it:
 
 ```bash
 cd packages
@@ -72,22 +88,21 @@ colcon lf --package action_example && source install/setup.bash
 ros2 lf launch action_example bringup
 ```
 
-`bringup.launch.py` includes the package's other launch files, so the analyzer needs
-`action_example` installed. The analysis prints `2 nodes` for `bringup.launch.py` and
-this warning:
+The Analyze step prints `2 nodes` for `bringup.launch.py` and this warning:
 
 ```text
     ! [WARNING] RCLLF-H006 (1 occurrence)
       node '/action_example/action_client' creates timer 'cancel_timer_' (callback 'cancel_timer_callback') inside 'goal_response_callback', not in the constructor or a managed-lifecycle hook. [...] 'cancel_timer_callback' never runs under lfc.
 ```
 
-[RCLLF-H006](../reference/diagnostic-codes.md#rcllf-h006) means a timer created inside
-a callback is not part of the generated program ("under lfc" means under the generated
-LF program; `lfc` is the Lingua Franca compiler). Here that is the client's 3 s cancel
-timer, which also does not fire in the stock run, because the goal finishes first.
+[RCLLF-H006](../reference/diagnostic-codes.md#rcllf-h006) reports a timer that a node
+creates inside a callback, here the client's cancel timer. rcllf binds the timers that
+a node creates in its constructor or in a lifecycle hook, so the callback of a timer
+created in a callback never runs. "Under lfc" in the message means in the generated
+program.
 
-The program binds both nodes' callbacks as LF reactions, then gives the same feedback
-and result as the stock run:
+The program binds the callbacks of both nodes and then gives the same feedback and
+result as the stock run:
 
 ```text
 Launching LF-controlled system: action_example/bringup
@@ -107,57 +122,34 @@ Launching LF-controlled system: action_example/bringup
 [Bringup-1] [INFO] [...] [action_example.action_client]: Result: success=true, results=[0, 1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 7.7, 8.8, 9.9]
 ```
 
-Both nodes share one process here, so the client's `rclcpp::shutdown()` after the
-result ends the whole program, and `ros2 lf launch` returns on its own.
-
-The `lf-build` Compose service runs the same steps (analyze, generate, build, then a
-30 s smoke run) in one command, with the same selection:
-
-```bash
-docker compose --profile lf run --rm -e ENTRYPOINT_PACKAGES="action_example" \
-  lf-build action_example
-```
-
-It ends with the same feedback and result, then:
-
-```text
-==> [action_example] smoke passed: stopped on its own after 2 s (exit 0)
-```
-
-!!! warning "Known limitation"
-    Without `-e ENTRYPOINT_PACKAGES="action_example"`, `lf-build action_example` cannot
-    load `bringup.launch.py`, analyzes 0 nodes and generates a program with no
-    reactions, yet still prints `smoke passed`. Check that the analysis line reads
-    `2 nodes` and that the run prints `Bound ...` lines.
+Both nodes run in one process here. The client's `rclcpp::shutdown()` after the result
+therefore ends the whole program, and `ros2 lf launch` returns.
 
 ## Shutdown during a goal
 
-`rclcpp_action` throws when a goal handle publishes feedback, reaches a final state, or
-is destroyed while still active after the context shut down. The server
-therefore ends its goals before the context goes down. It registers a pre-shutdown
-callback (`Context::add_pre_shutdown_callback`) that aborts every active goal, and its
-destructor does the same for an LF stop that releases the node without a signal.
+End every active goal before the program shuts down. `rclcpp_action` throws when a
+goal handle publishes feedback, reaches a final state or is destroyed while it is
+still active after the shutdown. This server registers a pre-shutdown callback with
+`Context::add_pre_shutdown_callback` that aborts every active goal, and its destructor
+does the same.
 
-Under rcllf that callback does not run on rclcpp's signal thread. The binding keeps a
-pre-shutdown callback that an action server node registers on the default context
-during its construction, and the generated `reaction(shutdown)` of the node runs it.
-The abort result is therefore sent at the shutdown tag with an LF origin. On Ctrl-C the
-binding first requests the LF stop and waits up to 2 s for the shutdown tag, then lets
-rclcpp shut the context down. If the shutdown tag cannot run in time, the kept callback
-runs before the context goes down with a warning. The code stays the same as under
-stock ROS 2.
-
-Checking `rclcpp::ok()` before `succeed()` is not enough, because the goal handle then
-dies active and its destructor publishes a cancel result.
+The code is the same for stock ROS 2 and for rcllf. Under rcllf the callback runs as
+part of the
+[program's shutdown](../reference/ros2-lf-binding.md#action-server-pre-shutdown-callbacks),
+so the client receives the abort result at a logical time.
 
 ## How the action maps to LF {#generated-lf-lfc-path}
 
-Every action channel is a counted LF port. The reaction that ran a sending callback
-raises its port by the number of sends, so a port fires only when a send happened, and
-the receiving reaction takes exactly that many samples. A sample that does not arrive
-is reported lost. The reactions and the ports whose sends each one reports:
+An action has seven channels: goal, result and cancel requests, their three
+responses, and feedback. Each channel is a port between the two reactors. ROS 2
+carries the messages over DDS, and the port carries how many messages a callback sent:
+a reaction that ran a sending callback writes that count on the port. The receiving
+reaction takes exactly that many messages, and a message that does not arrive is
+reported as lost.
 
-| Reaction | Side | Trigger | Claims |
+The reactions of this example and the ports each can write:
+
+| Reaction | Side | Trigger | Ports it can write |
 |----------|------|---------|--------|
 | `action_goal_send` | client | timer | `goal_req` |
 | `action_goal_server` | server | `goal_req` | `goal_resp`, `feedback`, `result` |
@@ -170,21 +162,34 @@ is reported lost. The reactions and the ports whose sends each one reports:
 | `action_result_cb` | client | `result` | `goal_req`, `result_req`, `cancel_req` |
 | `action_cancel_cb` | client | `cancel_resp` | `goal_req`, `result_req`, `cancel_req` |
 
-The other launch files of the package exercise more cases: `cancel.launch.py` (a
-cancel after sample 3), `chain.launch.py` (a result callback that sends a goal on a
-second action), `dual.launch.py` (two servers on one node) and `action_server.launch.py`
-(a server alone, for goals sent from outside the program with `ros2 action send_goal`).
-The full mapping and its limits are in
-[LF Code Generation](../design/lf-generation.md).
+## Other launch files { #other-launch-files }
+
+`colcon lf --package action_example` generates one program for each launch file of
+the package:
+
+| Launch file | What it runs |
+|---|---|
+| `cancel.launch.py` | a client that cancels its goal after the third feedback message |
+| `chain.launch.py` | a result callback that sends a goal on a second action |
+| `concurrent.launch.py` | a client that sends two goals in one timer tick, so two goals are active on the server at once |
+| `dual.launch.py` | two action servers on one node, and a client with one goal for each |
+| `action_server.launch.py` | the server alone, for a goal sent from outside the program with `ros2 action send_goal` |
+| `action_client.launch.py` | the client alone |
 
 ## What to look at
 
-- **The bound reactions.** The `Bound ...` lines list each callback that became an LF
-  reaction, with its [RID](../design/glossary.md#rid-reaction-id).
+- **The bound reactions.** The `Bound` lines list the callbacks. `action_goal_send` is
+  the client's timer, which sends the goal. The three `action server` lines are the
+  goal, result and cancel callbacks of the server.
 - **What the analyzer read.** In `lf-analysis/action_example/bringup/system.json` the
-  server node lists `action_servers` with `action_name` `analyze` and one timer
-  (`period_ms` 100.0, `callback` `step_goals`); the client node lists
-  `action_clients` with `action_name` `analyze` and one timer (`period_ms` 2000.0,
-  `callback` `send_goal`). The top-level `communication.actions` entry links the two
-  and lists the goal, result and feedback fields.
+  server node lists the action under `action_servers` and the client node under
+  `action_clients`. The top-level `communication.actions` entry links the two and
+  lists the goal, result and feedback fields.
 
+
+## Next
+
+- Next: [Lifecycle Nodes](lifecycle-example.md) adds a managed node that creates its
+  timer when it is activated.
+- Going deeper: [The Generated Program](../design/lf-generation.md#action-reactions)
+  has the delays on the action ports and the limits of the mapping.

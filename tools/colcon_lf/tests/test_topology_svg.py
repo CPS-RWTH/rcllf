@@ -387,3 +387,50 @@ def test_feedback_loop_renders_without_hanging(tmp_path):
     worker.join(timeout=20)
     assert not worker.is_alive(), "render_topology_svg did not terminate on a feedback loop"
     assert out and out[0].startswith("<?xml")
+
+
+def _fan_cycle_system() -> dict:
+    """src fans out to a and b, which feed each other: a feedback loop."""
+    names = ["src", "a", "b", "c", "sink"]
+    edges = [("src", "a"), ("src", "b"), ("a", "b"), ("b", "a"),
+             ("a", "c"), ("b", "c"), ("c", "sink"), ("sink", "src")]
+    nodes = {n: {"name": n, "class_name": n.title(), "publishers": [],
+                 "subscribers": [], "timers": [], "callbacks": []} for n in names}
+    topics = []
+    for pub, sub in edges:
+        topic = f"/{pub}_to_{sub}"
+        topics.append({"topic": topic, "publishers": [pub], "subscribers": [sub]})
+        nodes[pub]["publishers"].append({"topic": topic})
+        nodes[sub]["subscribers"].append({"topic": topic})
+    return {"nodes": nodes, "communication": {"topics": topics}}
+
+
+def test_feedback_loop_layout_does_not_depend_on_hash_seed(tmp_path):
+    """The layers of a feedback loop follow a fixed visit order.
+
+    ``_layout_nodes`` walked a set of successors, so the drawing changed with
+    PYTHONHASHSEED: this graph gave two layouts over seeds 0-7.
+    """
+    import os
+    import subprocess
+    import sys
+
+    import colcon_lf
+
+    system_path = tmp_path / "system.json"
+    system_path.write_text(json.dumps(_fan_cycle_system()))
+    code = ("import sys, pathlib, json\n"
+            "from colcon_lf.visualization.topology_svg import render_topology_svg\n"
+            "out = pathlib.Path(sys.argv[2])\n"
+            "render_topology_svg(json.loads(pathlib.Path(sys.argv[1]).read_text()), out)\n"
+            "sys.stdout.write(out.read_text())\n")
+    pythonpath = os.pathsep.join(
+        [str(Path(colcon_lf.__file__).resolve().parents[1]), os.environ.get("PYTHONPATH", "")])
+    svgs = {}
+    for seed in range(8):
+        result = subprocess.run(
+            [sys.executable, "-c", code, str(system_path), str(tmp_path / f"s{seed}.svg")],
+            env={**os.environ, "PYTHONHASHSEED": str(seed), "PYTHONPATH": pythonpath},
+            capture_output=True, text=True, check=True, timeout=60)
+        svgs.setdefault(result.stdout, []).append(seed)
+    assert len(svgs) == 1, f"layout differs by PYTHONHASHSEED: seed groups {list(svgs.values())}"

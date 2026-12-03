@@ -1,18 +1,19 @@
-# Plants
+# Simulated Plants
 
-A plant is the simulated physics a closed-loop rcllf system drives, for example the
-vehicle of the `brake_fusion` example. This page runs that plant, reads its log and
-describes the boundary every plant sits behind, the `rcllf_plant` package.
+A *plant* is a simulated physical system that a node of the program steps in a closed
+loop. The `rcllf_plant` package makes such a loop comparable across runs: the plant
+advances only when its node asks for exactly one step, and every step leaves one log
+line with a hash of the full plant state. Two runs with the same inputs can therefore
+be compared step by step from their logs. The node keeps its own logic and its own
+clock.
 
-The application node keeps its own logic and its own clock. The plant advances only
-when the node asks for exactly one step, and every step leaves one log line with a hash
-of the full plant state. Two runs with the same inputs can be compared step by step
-from their logs.
+## Read a plant's log
 
-## Run a plant
-
-`brake_fusion` is the shipped package with a plant: a MuJoCo vehicle that brakes
-toward a stop, driven by a fusion pipeline. It is part of the first-start build:
+`brake_fusion` is the shipped package with a plant: a MuJoCo vehicle that brakes toward
+a stop, driven by a fusion pipeline. [Example 11](../examples/brake-fusion.md) compares
+a stock ROS 2 run of it with an rcllf run. Both runs write the plant log in the same
+form. `simulator_node` writes it into the directory named by `BF_LOG_DIR`, and writes
+no file when the variable is unset. The stock launch needs no generation step:
 
 ```bash
 docker compose run --rm dev bash -c \
@@ -26,104 +27,74 @@ Wait for the stop line, then press Ctrl-C:
 ```
 
 `/tmp/bf` then holds `simulator.jsonl`, the plant log, and one `.jsonl` file per node.
-To compare two runs, diff the `state_hash` of the same `step` in the two
-`simulator.jsonl` files.
+To compare two runs, compare the `state_hash` of the same `step` in the two
+`simulator.jsonl` files. Under stock ROS 2 the stop line can differ from run to run;
+under rcllf it is the same in every run.
 
-## The simulator's plant log
-
-`simulator_node` writes one `plant` line at start and one `plant_step` line per step
-into `simulator.jsonl` in the directory named by `BF_LOG_DIR`. Without that variable
-no file is written. Each line starts with `gs` and `wall_ns`, a sequence number and
-the wall-clock time of the line:
+The plant log has one `plant` line at the start and one `plant_step` line per step. Each line starts with `gs`, a sequence number, and
+`wall_ns`, the wall-clock time of the line:
 
 ```json
 {"gs":0,"wall_ns":1795772496242489322,"ev":"plant","plant":"mujoco","mujoco_version":"3.14.0","timestep":0.001,"episode":1,"seed":0,"plant_step_timeout_ms":1000,"fault":"","state_hash":"886aa3b9613e7d2b","status":"OK"}
 {"gs":2,"wall_ns":1795772496248048455,"ev":"plant_step","step":1,"state_hash":"d8e3366ae9f05787","output_hash":"d8e3366ae9f05787","backend_steps":1,"clock_drift_ns":0,"plant_wall_ns":69049}
 ```
 
-The hashes are FNV-1a 64 over the IEEE bits of each double. The state hash covers
-MuJoCo's qpos and qvel. The output hash covers what the step returned.
+The state hash covers MuJoCo's positions and velocities (`qpos` and `qvel`). The output
+hash covers what the step returned.
 
 The simulator takes these parameters:
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `plant` / `$BF_PLANT` | `mujoco` | Only `mujoco` is accepted. Any other value stops the node at start. |
-| `plant_step_timeout_ms` | `1000` | The supervised step timeout. One MuJoCo step of this model takes microseconds, and the worst measured scheduling stall is 36.8 ms, so the timeout only fires on a stuck plant. |
+| `plant_step_timeout_ms` | `1000` | The step timeout. A step that takes longer ends the run. |
 | `plant_seed` | `0` | The episode seed, logged in the `plant` line. |
 
-## The boundary
+## Write a node that drives a plant
 
-| Piece | What it does |
+`rcllf_plant` has three parts:
+
+| Part | What it does |
 |---|---|
-| `rcllf_plant::PlantAdapter` | The interface a backend implements: `describe()`, `reset()`, `step()`, `probe()`. A backend is constructed paused. |
-| `rcllf_plant::Transactor` | The only caller of a backend. It runs the backend on its own plant thread, checks every request, and checks every result. |
-| `rcllf_plant::MujocoBackend` | MuJoCo 3.14.0 with the `brake_fusion` vehicle (one body on a slide joint, 1 ms step). |
+| `rcllf_plant::PlantAdapter` | The interface a simulator backend implements: `describe()`, `reset()`, `step()`, `probe()`. A backend is constructed paused. |
+| `rcllf_plant::Transactor` | The only caller of a backend. It runs the backend on its own plant thread and checks every request and every result. |
+| `rcllf_plant::MujocoBackend` | MuJoCo 3.14.0 with the `brake_fusion` vehicle: one body on a slide joint, 1 ms step. |
 
 A node that drives a plant does three things:
 
 1. It creates a `Transactor` around a backend.
 2. It calls `reset()` once with an episode number, an explicit seed and the initial
    state.
-3. It calls `step()` once per grid step with `step_id` = previous + 1 and
+3. It calls `step()` once per step with `step_id` = previous + 1 and
    `logical_ns` = `step_id × step_ns`.
 
-`reset()` refuses an unseeded reset. It also refuses an initial state with a value that
-is not finite or that lies below the backend's `Descriptor::state_min`. The refusal is
-an `std::invalid_argument` that names the value, and the Transactor stays usable. The
-MuJoCo backend sets a minimum velocity of 0: the plant is a vehicle that brakes while
-moving forward, the brake only opposes forward motion, and a reported velocity under
-1e-9 m/s locks to 0. A reset with velocity -1 would report a stop after one unbraked
-step.
+`reset()` refuses a reset without a seed. It also refuses an initial state with a value
+that is not finite or that lies below the backend's `Descriptor::state_min`. The
+refusal is an `std::invalid_argument` that names the value, and the Transactor stays
+usable.
 
 The Transactor answers each step with one of these statuses:
 
 | Status | When |
 |---|---|
 | `OK` | The backend advanced exactly one step. |
-| `STALE` | The request is refused before the backend is touched. That happens for a wrong episode, a foreign `step_ns`, a skipped or repeated `step_id`, a `logical_ns` off the grid, or input channels that do not match the descriptor. |
+| `STALE` | The request is refused before the backend is touched: a wrong episode, a different `step_ns`, a skipped or repeated `step_id`, a `logical_ns` off the step grid, or input channels that do not match the backend's description. |
 | `MISMATCH` | The backend's step counter is not `step_id`, or its own clock is more than half a step from `logical_ns`. |
 | `TIMEOUT` | The step did not finish within `plant_step_timeout_ms`. |
-| `BACKEND_FAULT` | The backend threw. |
+| `BACKEND_FAULT` | The backend threw an exception. |
 
-Any status other than `OK` and `STALE` leaves the Transactor closed: it touches the
+After any status other than `OK` and `STALE`, the Transactor is closed and touches the
 backend no more. A node publishes nothing from such a step. `brake_fusion`'s simulator
-logs `plant_timeout` or `plant_fault` and leaves with `std::quick_exit(3)`. It does not
-call `exit()`, because a destructor would wait for a plant thread that may never return.
+then logs `plant_timeout` or `plant_fault` and ends with `std::quick_exit(3)`, which
+skips the destructors: a destructor would wait for a plant thread that may never
+return.
 
-Half a step is the largest clock tolerance that still tells one step from zero steps
-or two. It absorbs the rounding of a floating-point engine clock. For MuJoCo's
+The tolerance of half a step is the largest that still tells one step from zero steps
+or two. It absorbs the rounding of a simulator clock in floating point. For MuJoCo's
 `data->time` that rounding stays far below a nanosecond per step.
 
-## Recording and replaying a run
+## Next steps
 
-The binding can record what entered a generated system and replay it later. This
-works for topics that carry their own stamp (`anchor: stamp` in the
-[execution config](execution-config.md)) and is not specific to plants. No shipped
-package uses a stamp-anchored topic.
-
-- `RCLLF_PLANT_RECORD=<dir>` records, per stamp-anchored external topic, one
-  `ext.<topic>.jsonl` file (with each message, its disposition `admitted`, `late`,
-  `overrun`, `collision`, `after_stop` or `refused`, and its tag) and one `run.jsonl`.
-  Nothing is written when the variable is unset or empty.
-- `RCLLF_PLANT_REPLAY=<dir>` runs the same generated program against such a
-  recording and feeds the recorded messages at their recorded tags.
-- If the recording does not fit the program, the replay stops. A `replay_failed`
-  record appears in the JSON log and the terminal shows `rcllf replay: FAILED: <why>`.
-  It is a log record, not a trace event.
-
-The [environment variable reference](../reference/environment-variables.md#rcllf_plant_record)
-describes both variables.
-
-## Testing a timeout
-
-`rcllf_plant_fault` is a test build of the Transactor, built and installed only with
-`BUILD_TESTING`. It honours `RCLLF_PLANT_FAULT`:
-
-- `hang:<k>` blocks plant step k forever;
-- `delay:<k>:<ms>` makes plant step k return late.
-
-The production library refuses the variable at start. `brake_fusion`'s
-`test_plant_timeout.py` runs the simulator on that build and checks the outcome from
-outside the process: `plant_timeout` is logged for step k, no state is published for
-step k or later, and the exit code is 3.
+- [Record and replay](external-topics.md#record-and-replay): record the stamped
+  messages that entered a run and feed them to the program again.
+- [System Graphs](visualizations.md): draw the system that drives the plant.

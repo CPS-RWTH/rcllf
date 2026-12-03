@@ -329,6 +329,17 @@ def resolve(
                     domain="[0,inf)", provenance=PROVENANCE_EXPLICITLY_CONFIGURED,
                     evidence=f"execution.yaml:nodes.{node_key}.timers.{timer.callback}.offset",
                 ))
+            elif override is not None and timer.offset_follows_period():
+                # The analyzer's offset is the period; it follows the override.
+                records.append(Record(
+                    contract_id=f"{base_id}#offset", property="offset", subject=subject,
+                    value=period_ms, unit="ms", domain="[0,inf)",
+                    provenance=PROVENANCE_EXPLICITLY_CONFIGURED,
+                    evidence=(
+                        f"execution.yaml:nodes.{node_key}.timers.{timer.callback}.period "
+                        "(first tick one period after start, as in rclcpp)"
+                    ),
+                ))
             else:
                 records.append(Record(
                     contract_id=f"{base_id}#offset", property="offset", subject=subject,

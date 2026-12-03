@@ -1262,6 +1262,50 @@ uint64_t tag_pass(int rid, int remaining)
   return dropped;
 }
 
+TagTake take_replay(
+  int rid, rclcpp::SubscriptionBase & sub, int64_t timeout_ms, const std::string & topic)
+{
+  TagTake out;
+  TagReader & r = tag_reader(rid);
+  r.topic = topic;
+  SubDebt & d = debt_of(sub);
+  const std::string log_topic = sub.get_topic_name();
+  // Matched before the start tag (ros2_lf_runtime_wait_ready), so the
+  // writer's history is on its way; the wait bounds a constructor that did
+  // not publish after all.
+  const auto deadline =
+    std::chrono::steady_clock::now() + std::chrono::milliseconds(std::max<int64_t>(timeout_ms, 0));
+  while (true) {
+    HeldSample h{std::make_shared<rclcpp::SerializedMessage>(), rclcpp::MessageInfo()};
+    if (!sub.take_serialized(*h.data, h.info)) {
+      if (!out.deliver.empty() || std::chrono::steady_clock::now() >= deadline) {
+        break;
+      }
+      std::this_thread::sleep_for(kPollInterval);
+      continue;
+    }
+    const auto & rmw = h.info.get_rmw_message_info();
+    tag_log::Gid gid{};
+    std::copy_n(rmw.publisher_gid.data, gid.size(), gid.begin());
+    const uint64_t seq = rmw.publication_sequence_number;
+    const auto idx = tag_log::find(log_topic, gid, seq);
+    if (idx) {
+      // Published by a reaction at this tag: its own trigger's take delivers it.
+      out.lost += note_sequence(d, sub, h.info, topic);
+      r.held.emplace_back(*idx, std::move(h));
+      continue;
+    }
+    // Published before the start tag. The writer's history kept this one,
+    // so the ones before it were replaced before the reader could match,
+    // which is no loss under stock ROS 2 either: it is the baseline.
+    if (seq != RMW_MESSAGE_INFO_SEQUENCE_NUMBER_UNSUPPORTED) {
+      d.last_seq[gid] = seq;
+    }
+    out.deliver.push_back({std::move(h.data), h.info});
+  }
+  return out;
+}
+
 bool deserialize_taken(
   rclcpp::SubscriptionBase & sub, const TakenSample & sample, void * message)
 {

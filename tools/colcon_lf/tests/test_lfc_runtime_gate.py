@@ -112,14 +112,19 @@ def test_no_patch_catalog_is_reported_not_refused(tmp_path, monkeypatch):
     assert doc["status"] == "skipped" and "patch_lfc_runtime.py" in doc["reason"]
 
 
+def _cmake_template_source() -> str:
+    """The source of the coordinator and the per-program CMake templates:
+    generate_federated.py, then generate_lfc.py (their order in generate.py
+    before they moved out of it)."""
+    from colcon_lf.verb import generate_federated, generate_lfc
+    return "".join(Path(m.__file__).read_text() for m in (generate_federated, generate_lfc))
+
+
 def test_lfc_resolution_matches_the_emitted_cmake():
     """The gate checks the lfc the generated CMakeLists will run."""
-    import inspect
-
-    import colcon_lf.verb.generate as gen
     from colcon_lf.generation.lfc_runtime import DEFAULT_LFC, lfc_binary
 
-    src = inspect.getsource(gen)
+    src = _cmake_template_source()
     assert 'set(LFC_BIN "$ENV{{LFC}}")' in src and f'set(LFC_BIN "{DEFAULT_LFC}")' in src
     # The three rules of both checks: absolute as given, bare through PATH,
     # relative with a directory part never (refused, see below).
@@ -256,8 +261,7 @@ def test_emitted_cmake_check_passes_on_a_patched_install(tmp_path):
 def test_both_cmake_templates_run_the_check_before_lfc():
     """Both emitters (coordinator and per-program package) carry the block
     right after LFC_BIN is resolved and before lfc is invoked."""
-    import colcon_lf.verb.generate as generate_mod
-    src = Path(generate_mod.__file__).read_text()
+    src = _cmake_template_source()
     assert src.count("{lfc_runtime_check}") == 2, "both CMake templates re-check the runtime"
     for block in src.split('cmake_text = textwrap.dedent(f"""')[1:]:
         if "{lfc_runtime_check}" not in block:
@@ -542,9 +546,9 @@ def test_emitted_cmake_treats_a_fifo_named_lfc_as_absent(tmp_path, monkeypatch):
 
 
 def _invocation_blocks():
-    """The ``execute_process`` that runs lfc, from each CMake template in
-    generate.py, as runnable CMake (f-string braces unescaped)."""
-    src = (REPO / "tools" / "colcon_lf" / "colcon_lf" / "verb" / "generate.py").read_text()
+    """The ``execute_process`` that runs lfc, from each CMake template
+    (generate_federated.py, generate_lfc.py), as runnable CMake (f-string braces unescaped)."""
+    src = _cmake_template_source()
     blocks = []
     for block in src.split('cmake_text = textwrap.dedent(f"""')[1:]:
         if "{lfc_runtime_check}" not in block:
@@ -608,10 +612,9 @@ def test_emitted_cmake_skips_a_directory_named_as_lfc(tmp_path):
 # without a catalog.
 
 def _template_lfc_defaults():
-    """The LFC_BIN default lines of both CMake templates in generate.py, as the
-    CMake text they emit (f-string braces unescaped)."""
-    import colcon_lf.verb.generate as generate_mod
-    src = Path(generate_mod.__file__).read_text()
+    """The LFC_BIN default lines of both CMake templates (generate_federated.py,
+    generate_lfc.py), as the CMake text they emit (f-string braces unescaped)."""
+    src = _cmake_template_source()
     blocks = []
     for block in src.split('cmake_text = textwrap.dedent(f"""')[1:]:
         if "{lfc_runtime_check}" not in block:

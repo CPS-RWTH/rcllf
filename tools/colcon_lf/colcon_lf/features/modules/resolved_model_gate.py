@@ -47,15 +47,16 @@ MODULE = register(
         detect=detect,
         conversion=(
             "RCLLF-R001 (unresolved timer period): supply the value "
-            "explicitly, set nodes.<node>.timers.<timer>.period in "
-            "execution.yaml, or acknowledge it. RCLLF-R002 (unsupported "
+            "explicitly or set nodes.<node>.timers.<timer>.period in "
+            "execution.yaml; it cannot be acknowledged. RCLLF-R002 (unsupported "
             "mechanism): for tf2 the subcode names the conversion "
             "(tf2_direct_lookup / tf2_blocking_lookup: use "
             "rcllf_tf2::AcquisitionLookup; tf2_listener_unadmitted: one "
             "TransformListener(*buffer, this) member; tf2_clock_mismatch: "
             "node-clock Buffer, /tf broadcast by a node of this system); take() has "
             "none, acknowledge to proceed as unsupported. RCLLF-R003 (stale "
-            "resolved model): re-run colcon lf-generate."
+            "resolved model): re-run colcon lf-generate; it cannot be "
+            "acknowledged."
         ),
         # No PlaygroundCase: these codes fire from resolved_model.resolve()'s
         # records at generate time, not from analyze-time diagnostics, so
@@ -65,7 +66,7 @@ MODULE = register(
         docs_entry=(
             "resolved configuration model with timer period (R001), tf2/take "
             "mechanism (R002 with its tf2 subcodes) and staleness (R003) (error, refuses "
-            "generation unless acknowledged)"
+            "generation; only R002 can be acknowledged)"
         ),
     )
 )

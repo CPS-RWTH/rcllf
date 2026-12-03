@@ -145,7 +145,9 @@ class TestP3OverrideSatisfiesR001:
         lf_files = list((tmp_path / "lf").glob("*.lf"))
         assert lf_files
         lf_text = lf_files[0].read_text()
-        assert "timer t_timer_callback(0, 5 msec)" in lf_text
+        # The analyzer could not read the period, so the offset follows the override:
+        # the first tick is one period after the start tag, as in rclcpp.
+        assert "timer t_timer_callback(5 msec, 5 msec)" in lf_text
         # No 1000 msec placeholder survives anywhere.
         assert "1000 msec" not in lf_text
 
@@ -198,8 +200,10 @@ class TestP3OverrideSatisfiesR001:
             for b, a in zip(before.sorted_records(), after.sorted_records())
             if b.value != a.value
         ]
-        assert len(diffs) == 1
-        assert diffs[0][0] == "timer:imu_node/timer_callback#period"
+        # The period and the offset that follows it (first tick one period after start).
+        assert [d[0] for d in diffs] == [
+            "timer:imu_node/timer_callback#offset", "timer:imu_node/timer_callback#period"
+        ], diffs
 
 
 @pytest.fixture(scope="module")

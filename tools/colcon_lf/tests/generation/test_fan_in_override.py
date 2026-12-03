@@ -21,6 +21,7 @@ import pytest
 
 from colcon_lf.federation.partition import AfterOverride, FederationMap
 from colcon_lf.verb import generate as gen
+from colcon_lf.verb import generate_federated
 from ..corr_declared import declared
 from .test_correspondence_emission import _graph, _pub, _sub, _tc
 from .test_xfed_correspondence import FED
@@ -48,7 +49,7 @@ def _generate(tmp_path: Path, node_fed, overrides=(), coordination="centralized"
                          after_overrides=list(overrides), coordination=coordination)
     links: list = []
     if monkeypatch is not None:
-        monkeypatch.setattr(gen, "_stage_federated_resolved_model",
+        monkeypatch.setattr(generate_federated, "_stage_federated_resolved_model",
                             lambda _sj, cross_links: links.extend(cross_links))
     rc = gen._generate_federated(system_json=sj, graph=graph, fmap=fmap, after_delay="0 msec",
                                  generate_launch=False, corr_bounds=declared(graph, 1))

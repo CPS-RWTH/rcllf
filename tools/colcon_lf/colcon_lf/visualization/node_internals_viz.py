@@ -256,7 +256,9 @@ def _render_lifecycle_state_machine(
                 states_needed.update(trans)
         states_needed.discard("*")
 
-        for state in states_needed:
+        # State-machine order (the colour table's order), not set order,
+        # which changes with PYTHONHASHSEED.
+        for state in [s for s in _LC_STATE_COLORS if s in states_needed]:
             color = _LC_STATE_COLORS.get(state, "white")
             lc.node(f"lc_state_{state}", state, shape="ellipse",
                     style="filled", fillcolor=color, fontsize="10")
@@ -281,7 +283,7 @@ def _render_lifecycle_state_machine(
 
             if trans:
                 from_state, to_state = trans
-                if from_state != "*" and f"lc_state_{from_state}" in [n for n in states_needed]:
+                if from_state != "*" and from_state in states_needed:
                     lc.edge(f"lc_state_{from_state}", f"cb_{method}", style="dashed", color="steelblue")
-                if to_state != "*" and f"lc_state_{to_state}" in [n for n in states_needed]:
+                if to_state != "*" and to_state in states_needed:
                     lc.edge(f"cb_{method}", f"lc_state_{to_state}", color="steelblue")

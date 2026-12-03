@@ -1,0 +1,16 @@
+{
+  "base_class": "rclcpp::Node",
+  "base_classes_merged": [],
+  "callbacks": [],
+  "class_name": "Scaled",
+  "publishers": [],
+  "subscribers": [],
+  "template_base_endpoints": [
+    {
+      "base": "ScaledBase",
+      "calls": "create_publisher, create_subscription",
+      "reason": "template parameter 'kScale' is a value, not a type"
+    }
+  ],
+  "timers": []
+}

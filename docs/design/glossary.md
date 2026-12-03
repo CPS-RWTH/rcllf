@@ -1,183 +1,372 @@
 # Glossary
 
-Lingua Franca (LF) and rcllf terms for ROS 2 developers who have not used LF.
-Each entry links to the page that uses the term.
+The terms of the documentation in alphabetical order. Each entry starts with where the
+term comes from, *LF* (Lingua Franca), *rcllf* or *ROS 2*, and ends with the page that
+covers the topic.
 
-## LF terms
+## Acknowledge { #acknowledge }
 
-### Reactor
+*rcllf.* To list a [hazard code](#hazard) under `acknowledged_hazards` in
+`execution.yaml`. The Generate step then goes on in spite of the hazard. The construct
+still does not work in the generated program. See
+[Diagnostic Codes](../reference/diagnostic-codes.md).
 
-The LF unit of structure: a named block with input and output **ports**,
-**timers**, **actions**, internal state and **reactions**. `colcon lf-generate`
-turns every ROS 2 node into an outer shell reactor that holds the node's ports,
-plus one sub-reactor per [callback group](#callback-group) that holds its
-callbacks. See [LF Code Generation](lf-generation.md#node-structure).
+<a id="admitted-edge-legacy-edge"></a>
 
-### Reaction
+## Admitted edge { #admitted-edge }
 
-A block of code inside a reactor that runs when a **trigger** is present: a
-timer fires, a port receives a value, an action is scheduled, or the program
-starts or stops. A reaction is the LF counterpart of a ROS 2 callback. Each
-generated reaction calls one real callback of your node. The shell reactor
-also has a `startup` reaction that binds it to the running ROS 2 node. See
-[LF Code Generation](lf-generation.md).
+*rcllf.* An [edge](#edge) on which rcllf delivers to the subscriber exactly the
+message that each publish produced. An edge is admitted when the publish comes from a
+timer or subscription callback and rcllf knows a bound on how many messages that
+callback publishes. The log of a
+run has one `rcllf corr: admitted edge` line for each. See
+[Publication Correspondence](../features/correspondence.md).
 
-### Logical time
+## `after` delay { #after-delay }
 
-A clock that every reactor in a program shares and that only the LF scheduler
-advances. All reactions at one logical time see that same time, however long
-they take to run. Reactions at the same **tag** run in an order fixed by the
-program, unlike ROS 2 callbacks that race on wall-clock time. In rcllf, the
-node's ROS clock reads logical time. See
-[ADR 0001: LF owns time](adr/0001-lf-owns-time.md) and
-[Time & Coordination](time-and-coordination.md#logical-time-and-tags).
+*LF.* A delay on a [connection](#port) that moves the receiving reaction to a later
+logical time: the sender's logical time plus the delay. An example is
+`a.out -> b.in after 5 msec`. The delay is declared in the program. The time DDS needs
+for the message does not change it. See
+[Time, Order and Guarantees](time-and-coordination.md) and
+[execution.yaml](../features/execution-config.md#the-after-delay-default).
 
-### Physical time
+## Anchor { #anchor }
 
-Ordinary wall-clock time. LF waits for physical time to reach a tag before it
-runs that tag's reactions, but which reactions run, and in what order, is
-decided by logical time only. In rcllf, `std::chrono::steady_clock::now()`
-still returns wall time. See
+*rcllf.* The rule that gives a message of an [external topic](#external-topic) its
+[tag](#tag). With the default anchor the tag is the wall-clock time of the arrival.
+With `anchor: stamp` the tag is derived from the `header.stamp` of the message. See
+[execution.yaml](../features/execution-config.md#external_topics).
+
+## Binding { #binding }
+
+*rcllf.* The rcllf library (`ros2_lf_binding`) through which LF reactions call your
+callbacks. At the start of a run the binding connects each callback to its reaction
+and logs a `Bound` line for it. See
+[Binding Internals](../reference/ros2-lf-binding.md).
+
+## Callback group { #callback-group }
+
+*ROS 2.* A set of callbacks of one node. The ROS 2 executor runs the callbacks of a
+MutuallyExclusive group one at a time and the callbacks of a Reentrant group in
+parallel. rcllf generates one reactor for each MutuallyExclusive group and one reactor
+for each callback of a Reentrant group. See [Callback Groups](callback-groups.md).
+
+## Claim { #claim }
+
+*rcllf.* A statement rcllf makes about a run, with the conditions under which it
+holds. See
+[Time, Order and Guarantees](time-and-coordination.md#three-kinds-of-determinism).
+
+## Component manager { #component-manager }
+
+*rcllf.* The part of the binding (`lf_component_manager`) that loads the component
+libraries of a system into the generated program. The callbacks of the loaded nodes
+run only as LF reactions. See [Components](../examples/component-example.md).
+
+## Connection { #connection }
+
+*LF.* See [Port](#port).
+
+## Coordination regime { #coordination-regime }
+
+*LF.* The way logical time is kept consistent across all reactors of a program. LF
+has three regimes, and rcllf generates all three:
+
+- **Unfederated.** The program is one process. This is the default.
+- **Federated, centralized.** The program is several processes, and the [RTI](#rti)
+  permits every advance of logical time. `--federate` selects it.
+- **Federated, decentralized.** The program is several processes, and each one decides
+  by itself when it advances. This regime is experimental.
+
+See [Time, Order and Guarantees](time-and-coordination.md#the-three-coordination-regimes).
+
+## Decentralized coordination, STP, tardy { #decentralized-coordination-stp-tardiness }
+
+*LF.* The federated [coordination regime](#coordination-regime) in which no central
+process permits the advance of logical time. Each [federate](#federate) waits for a
+fixed time, the safe-to-process (STP) offset, before it processes a tag. A message that
+arrives after its tag was processed is tardy, and a tardy handler deals with it. rcllf
+generates this regime as an experimental option (`--coordination decentralized`). See
+[Run as Several Processes (Federation)](../features/federation.md).
+
+## Diagnostic code { #diagnostic-code }
+
+*rcllf.* A code such as `RCLLF-H009` that the Analyze step, the Generate step or the
+running program prints. See [Hazard](#hazard) and
+[Diagnostic Codes](../reference/diagnostic-codes.md).
+
+## Drain { #drain }
+
+*rcllf.* The reaction on the subscriber side of an [admitted edge](#admitted-edge). It
+takes the messages that were published at one tag and runs the subscription callback
+once for each. See [Publication Correspondence](../features/correspondence.md).
+
+## Edge { #edge }
+
+*rcllf.* One publisher-to-subscriber connection on a topic. A topic with two
+publishers and one subscriber has two edges.
+
+## External topic { #external-topic }
+
+*rcllf.* A topic whose messages come from outside the generated program, for example
+from a sensor driver, `ros2 topic pub` or a rosbag. It is listed under
+`external_topics` in `execution.yaml`. Each message enters the program through a
+[physical action](#physical-action). See
+[execution.yaml](../features/execution-config.md#external_topics).
+
+## Fan-in group { #fan-in-group }
+
+*rcllf.* Several [admitted edges](#admitted-edge) into one subscription. Their
+messages are delivered in one fixed order, by logical time and then by the
+[rank](#rank) of the publisher. See
+[Publication Correspondence](../features/correspondence.md).
+
+## Fast mode { #fast-mode }
+
+*LF.* A run in which the LF runtime does not wait for the wall clock. The program
+processes its events one after the other as fast as the callbacks allow. See
+[Fast Mode](../features/fast-mode.md).
+
+<a id="federate-federation"></a>
+
+## Federate, federation { #federate }
+
+*LF.* A federate is one LF program of a system that runs as several processes. The
+federation is the set of all federates of the system. DDS still carries the messages
+between the processes, and the [RTI](#rti) coordinates logical time between them.
+`colcon lf-generate --federate` generates a federation. See
+[Run as Several Processes (Federation)](../features/federation.md).
+
+## Generated program { #generated-program }
+
+*rcllf.* The Lingua Franca program that rcllf generates for one [system](#system),
+compiled together with your node code. `ros2 lf launch` starts it. See
+[The Generated Program](lf-generation.md).
+
+## Hazard, hazard code { #hazard }
+
+*rcllf.* A hazard is a construct rcllf cannot run with its guarantees. Each kind has a
+code `RCLLF-Hnnn`. A hazard of the level `error` stops the Generate step. Listing the
+code under `acknowledged_hazards` in `execution.yaml` lets generation go on. See
+[Acknowledge](#acknowledge) and [Diagnostic Codes](../reference/diagnostic-codes.md).
+
+## Ingress { #ingress }
+
+*rcllf.* The thread of the [binding](#binding) that takes a message from outside the
+program when it arrives and schedules a [physical action](#physical-action) for it.
+[External topics](#external-topic) and requests such as `ros2 param set` enter the
+program this way.
+
+## Join { #join }
+
+*rcllf.* The wait of an [admitted edge](#admitted-edge) for a message that has been
+published and has not arrived yet. The key `join` in `execution.yaml` sets whether the
+program waits (`blocking`) or delivers at a later, fixed tag (`deferred`). See
+[execution.yaml](../features/execution-config.md#correspondence-bounds).
+
+## Launch stem { #launch-stem }
+
+*rcllf.* The name of a launch file without `.launch.py`. `ros2 lf launch` takes the
+package name and the launch stem, for example `ros2 lf launch pubsub_example bringup`.
+
+## Legacy edge { #legacy-edge }
+
+*rcllf.* An [edge](#edge) that is not [admitted](#admitted-edge). Its callback takes
+the message DDS has delivered by the time the callback runs. The logs and the
+configuration use the word "legacy" for it. See
+[Publication Correspondence](../features/correspondence.md).
+
+## LET (logical execution time) { #let-logical-execution-time }
+
+A timing model in which the inputs and the outputs of a task are fixed to logical
+points in time, however long the task runs. An [`after` delay](#after-delay) gives the
+communication between two nodes this property. See
+[Time, Order and Guarantees](time-and-coordination.md#what-let-is).
+
+## `lfc` { #lfc }
+
+*LF.* The Lingua Franca compiler. It turns the generated `.lf` file into the C and C++
+sources of the program. See [Architecture](architecture.md).
+
+## Logical time { #logical-time }
+
+*LF.* A timestamp that the program computes instead of reading it from the clock.
+Callbacks run in the order of their logical times. All reactors of a program share
+one logical time, and it does not advance while a reaction runs. Under rcllf the clock
+of a node shows logical time. See
+[Time, Order and Guarantees](time-and-coordination.md#logical-time-and-tags).
+
+## Message, sample { #message }
+
+*ROS 2.* Both words name one item of data that a publisher sends on a topic. The
+guides and the examples say message. The Features and Reference pages also say sample,
+the DDS word.
+
+## Microstep { #microstep }
+
+*LF.* The counter in a [tag](#tag). It orders events at the same logical time. A
+connection with `after 0` delivers its value one microstep later, at the same logical
+time. See [Services](../examples/service-example.md).
+
+## Outcome { #outcome }
+
+*rcllf.* The recorded result of one delivery on an [admitted edge](#admitted-edge).
+`MATCHED` means the message arrived. `LOST` and `TIMED_OUT` are two of the outcomes
+for a message that did not. See [Missing Messages](../features/missing-messages.md).
+
+## Physical action { #physical-action }
+
+*LF.* An LF event whose tag comes from the wall clock when it is scheduled, used for
+input from outside the program. A logical action is an event that a reaction schedules
+at a logical time.
+
+## Physical time { #physical-time }
+
+*LF.* The time the wall clock shows. The guides and the examples call it wall-clock
+time. The LF runtime waits until physical time reaches a tag before it runs the
+reactions of that tag. `std::chrono::steady_clock::now()` returns physical time under
+rcllf too. See
 [Troubleshooting](../reference/troubleshooting.md#steady_clocknow-returns-wall-time).
 
-### Tag
+## Plant { #plant }
 
-A pair (logical time, [microstep](#microstep)) that orders every event in an
-LF program. Two events at the same logical time but different microsteps are
-still ordered, and the order is the same in every run.
+*rcllf.* A simulated physical system, for example a vehicle, that the program runs in
+a closed loop. See [Simulated Plants](../features/plants.md).
 
-### Microstep
+## Port, connection { #port }
 
-The second part of a [tag](#tag). An event one microstep later happens at the
-same logical time, but strictly after. A connection with `after 0` delivers
-its value one microstep after it was sent, which is how rcllf orders a service
-request before its response at one logical time.
+*LF.* A reactor sends values on an output port. A connection carries them to an input
+port of another reactor. At one logical time, a reaction that reads a port runs after
+the reaction that writes it. See [The Generated Program](lf-generation.md).
 
-### `after` delay
+## Publication correspondence { #publication-correspondence }
 
-A declared logical delay on a connection between two ports, for example
-`a.out -> b.in after 5 msec`. A value sent at tag T is seen downstream at
-T plus the delay, however long the transport took. It is a contract, not a
-measurement of DDS latency. See
-[Time & Coordination](time-and-coordination.md#why-after-delays-are-a-let-style-contract-not-a-latency-measurement)
-and [The after-delay default](../features/execution-config.md#the-after-delay-default).
-
-### Physical action
-
-An LF event source that code outside LF schedules, stamped with the physical
-time at which it was scheduled. rcllf uses physical actions where a sample from
-outside the LF program enters it, for example a declared external topic. A
-**logical action** is scheduled from inside a reaction at a logical time.
-
-### Worker
-
-An LF worker thread. The program runs the reactions of one tag on its workers,
-so reactions without a dependency between them may run in parallel. The
-number is the [`workers`](../features/execution-config.md#workers) setting.
-
-### LET (Logical Execution Time)
-
-A timing model in which a task's inputs and outputs are fixed to logical
-points in time, however long the task runs. rcllf's declared delays
-give communication between nodes this kind of contract. See
-[What LET is](time-and-coordination.md#what-let-is).
-
-### Coordination regime
-
-How logical time stays consistent across all reactors of a program. LF has
-three: **unfederated** (one process), **federated, centralized** (an RTI grants
-every time advance) and **federated, decentralized** (each federate decides
-locally). rcllf generates all three. Unfederated is the default, centralized
-comes from `--federate`, and decentralized is experimental. Each regime has its
-own vocabulary. See
-[The three coordination regimes](time-and-coordination.md#the-three-coordination-regimes).
-
-### Federate / Federation
-
-A **federate** is a part of the LF program that runs as its own process. A
-**federation** is a set of federates that share one logical timeline across
-processes or machines. In rcllf it comes from `colcon lf-generate --federate`.
-DDS still carries the data. Under centralized coordination the RTI keeps the
-federates' logical clocks consistent, and a federate waits instead of
-receiving a message late. See [Federation](../features/federation.md) and
-[Regime 2](time-and-coordination.md#regime-2-federated-centralized).
-
-### RTI (Run-Time Infrastructure)
-
-The process that coordinates a federation. It carries no application data. In
-a centralized federation it tells each federate when it may advance its
-logical time, so the federation cannot progress while the RTI or any federate
-is unreachable. In a decentralized federation the RTI still starts the
-federation and coordinates its stop, but it does not grant time advances. See
-[Federation](../features/federation.md).
-
-### Decentralized coordination / STP / Tardiness
-
-The federated regime without central time grants. rcllf generates it as an
-experimental option (`--coordination decentralized`, see
-[Federation](../features/federation.md)). Each federate decides locally when a
-tag is safe to process, using a **safe-to-process (STP) offset**. A message can
-then arrive after its tag was processed; it is **tardy**, and a **tardy
-handler** deals with it. These terms apply only to this regime. See
-[Regime 3](time-and-coordination.md#regime-3-federated-decentralized).
-
-### `lfc`
-
-The Lingua Franca compiler. It takes the generated `.lf` file and produces the
-C and C++ sources of the reactor-c program, which the generated colcon package
-then compiles. See [Architecture](architecture.md).
-
-## rcllf terms
-
-### Callback group
-
-A ROS 2 grouping that tells the executor which callbacks may run in parallel.
-rcllf maps each MutuallyExclusive group to one sub-reactor and each callback of
-a Reentrant group to its own sub-reactor. See
-[Callback Groups](callback-groups.md).
-
-### RID (Reaction ID)
-
-A number the generator assigns to every (node class, callback) pair. The
-generated `.lf` file and the runtime binding both use it to name a callback.
-See [Architecture: Reaction IDs](architecture.md#reaction-ids) and
-[ADR 0002](adr/0002-rid-assignment.md).
-
-### Admitted edge / Legacy edge
-
-A topic **edge** is one publisher node and one subscriber node on one topic.
-An **admitted** edge has [publication correspondence](#publication-correspondence):
-each publish runs the subscriber's callback exactly once, with exactly that
-sample. A **legacy** edge only triggers the subscriber's reaction, and the
-callback takes whatever sample its reader holds. See
+*rcllf.* The feature that delivers to a subscriber exactly the message that each
+publish produced. The subscription callback runs once for each publish, at a fixed
+tag, and each delivery is recorded with an [outcome](#outcome). It holds on
+[admitted edges](#admitted-edge). See
 [Publication Correspondence](../features/correspondence.md).
 
-### Publication correspondence
+## Rank { #rank }
 
-The rcllf guarantee for admitted edges: every publish maps to exactly one
-subscriber callback run at a fixed tag, and every run ends with a typed outcome
-such as `MATCHED` or `LOST`. See
+*rcllf.* The alphabetical position of a publisher among the publishers of a
+[fan-in group](#fan-in-group). Messages with the same logical time are delivered in
+the order of the ranks.
+
+## Reaction { #reaction }
+
+*LF.* A block of code the LF runtime runs when its trigger fires, the counterpart of a
+callback. A trigger is a timer, a value on an input port, an action, or the start or
+the stop of the program. Each generated reaction calls one callback of your node. See
+[The Generated Program](lf-generation.md).
+
+## Reactor { #reactor }
+
+*LF.* An LF component, the counterpart of a node. A reactor has ports, timers, state
+and reactions. rcllf generates one reactor for each node, and inside it the reactors
+for its [callback groups](#callback-group). See
+[The Generated Program](lf-generation.md#node-structure).
+
+## reactor-c { #reactor-c }
+
+*LF.* The LF runtime for programs in C. It runs the reactions of the generated
+program in the order of their tags. rcllf builds it from the `third_party/reactor-c`
+submodule.
+
+## Reconcile { #reconcile }
+
+*rcllf.* The check at the end of a run that every publish on an
+[admitted edge](#admitted-edge) ended with exactly one [outcome](#outcome). The log
+reports it as a `reconcile` line. See
 [Publication Correspondence](../features/correspondence.md).
 
-### Stub (`stub_t`)
+## Resolved model { #resolved-model }
 
-The type of ports that carry a count instead of a message: an `int32_t`. A
-service, action or legacy topic port holds how many requests, responses or
-publishes happened, and the receiving reaction runs its callback that many
-times. The message itself travels over DDS.
+*rcllf.* The file `resolved_model.json` that the Generate step writes. It records
+every value the generated program runs with, such as topic names, QoS settings, timer
+periods and parameter values, and where each value came from. See
+[Resolved Configuration Model](../reference/resolved-model.md).
 
-### Take mode
+## RID (reaction ID) { #rid-reaction-id }
 
-How a legacy subscription takes its sample when its reaction runs. A legacy
-subscription that knows how many samples to expect waits for them up to a
-timeout. When that count is unknown, `skip` (the default) does not wait for a
-sample that has not arrived, and `block` waits up to the timeout. See
-[Take policy at the boundary](time-and-coordination.md#take-policy-at-the-boundary).
+*rcllf.* The number rcllf gives each callback of the system, so that a reaction can
+name the callback it calls. The `Bound` lines of a run show it. See
+[Architecture](architecture.md#reaction-ids).
 
-### Diagnostic code
+<a id="rti-run-time-infrastructure"></a>
 
-A code such as `RCLLF-H009` that the analyzer, the generator or the running
-program prints for a pattern it cannot convert or that weakens a guarantee. An
-error stops generation unless it is acknowledged in `execution.yaml`. Every
-code is listed on
-[Diagnostic Codes](../reference/diagnostic-codes.md).
+## RTI (run-time infrastructure) { #rti }
+
+*LF.* The LF process that coordinates logical time between the
+[federates](#federate) of a system. It carries no messages of the application. Under
+centralized coordination it permits each advance of logical time, so the system stops
+advancing while the RTI or one federate cannot be reached. See
+[Run as Several Processes (Federation)](../features/federation.md).
+
+## Soundness { #soundness }
+
+*rcllf.* The property that the model from the Analyze step matches the real system.
+The soundness checker records a stock ROS 2 run and compares its publishers and
+subscriptions with the model. See
+[Check the Model Against a Real Run (Soundness Checker)](../features/soundness.md).
+
+## Start tag { #start-tag }
+
+*LF.* The first [tag](#tag) of a run. The logs count logical time from it.
+
+## Stock ROS 2 { #stock-ros-2 }
+
+The same nodes started with `ros2 launch` and the normal ROS 2 executor, without
+rcllf.
+
+## Stub (`stub_t`) { #stub-stub_t }
+
+*rcllf.* The type of a port that carries a count instead of a message. A port of a
+service, an action or a [legacy edge](#legacy-edge) holds how many requests, responses
+or publishes happened. The receiving reaction runs its callback that many times. The
+message itself travels over DDS. See [The Generated Program](lf-generation.md).
+
+## Synchronizer { #synchronizer }
+
+*ROS 2.* A `message_filters` object that collects messages from several topics and
+calls one callback with a matching set. See
+[message_filters Synchronizers](../features/message-filters.md).
+
+## System { #system }
+
+*rcllf.* The nodes that one launch file starts. rcllf generates one program for each
+system and names it by the package and the [launch stem](#launch-stem), for example
+`pubsub_example/bringup`.
+
+## Tag { #tag }
+
+*LF.* A logical time plus a counter, the [microstep](#microstep), that orders events
+at the same logical time. The LF log prints a tag as `(logical time, microstep)`. Two
+events with the same logical time and different microsteps have the same order in
+every run.
+
+## Take mode { #take-mode }
+
+*rcllf.* Whether a subscription's take waits for a message whose count rcllf does not
+know (`block`) or gives up at once (`skip`). `skip` is the default. A take always
+waits for a message that rcllf has counted, up to the [timeout](#timeout). See
+[execution.yaml](../features/execution-config.md#take_mode-and-maxwait_ms).
+
+## Timeout (`maxwait_ms`) { #timeout }
+
+*rcllf.* The longest time a take waits for a message that has been published and has
+not arrived. A message that has not arrived by then is reported as missing. The logs
+print the timeout as `T`. See [Missing Messages](../features/missing-messages.md).
+
+## Wall-clock time { #wall-clock-time }
+
+The time the clock of the computer shows. The Concepts pages call it
+[physical time](#physical-time).
+
+## Worker { #worker }
+
+*LF.* A thread of the LF runtime. The runtime runs the reactions of one tag on its
+workers, so two reactions that do not depend on each other can run in parallel. The
+number of workers is the
+[`workers`](../features/execution-config.md#workers) setting.

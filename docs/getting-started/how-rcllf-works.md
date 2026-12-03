@@ -1,137 +1,110 @@
 # How rcllf Works
 
-rcllf runs an existing ROS 2 package under a Lingua Franca (LF) scheduler instead of a
-ROS 2 executor. Your node code stays as it is; the LF runtime decides when each
-callback runs. This page goes through the pipeline once, with `pubsub_example`, and
-lists what changes at run time.
+In a stock ROS 2 system, the executor of each process decides when a callback runs. It
+takes timer events and messages in the order in which they arrive, so that order can
+change from run to run. Under rcllf, a generated Lingua Franca (LF) program decides.
+It holds all nodes that one launch file starts, gives every timer tick and every
+message a logical time, and calls your callbacks in the order of their logical times.
+Your node classes and callbacks stay as they are.
 
-## The pipeline
+## The steps
 
-One command runs the whole pipeline inside the dev container (see
-[First LF Run](first-lf-run.md)):
+[`colcon lf --package <package>`](../reference/cli.md) runs the first four steps on
+every launch file of the package. `ros2 lf launch` then runs the result.
 
-```bash
-colcon lf --package pubsub_example
-```
+| Step | Command | Reads | Writes |
+|---|---|---|---|
+| [Analyze](first-lf-run.md#2-analyze) | `colcon lf-analyze` | the launch files and the C++ node sources, without running them | `system.json`: the nodes, their callbacks, and the topics, services and actions between them |
+| [Configure](first-lf-run.md#3-configure) | `colcon lf-configure` | `system.json` | `config/execution.yaml`, the settings file you edit, and `config/execution.reference.yaml` |
+| [Generate](first-lf-run.md#4-generate) | `colcon lf-generate` | `system.json` and `execution.yaml` | the LF program, and a colcon package that builds it |
+| [Build](first-lf-run.md#5-build) | `colcon lf-build` | the generated package and your node sources | one executable and a launch file for it |
+| [Run](first-lf-run.md#6-run) | `ros2 lf launch <package> <launch stem>` | the executable and the launch file of a built system; `ros2 lf list` prints the built systems | the log of the run |
 
-It runs four steps. Each step can also be run on its own; the
-[CLI reference](../reference/cli.md) lists the options.
+### Configure
 
-### 1. Analyze
+`colcon lf-configure` writes two files into `config/` next to `system.json`:
 
-`colcon lf-analyze` reads the launch files and the C++ source without running
-anything, and writes a model of the nodes, callbacks and connections for each launch
-file:
+- `config/execution.yaml` is the file you edit to
+  [change a setting](../guides/configure-execution.md), such as the number of threads
+  that run callbacks. As written it sets nothing, so the program runs with the default
+  settings.
+- `config/execution.reference.yaml` lists every setting you can put into
+  `execution.yaml`, with its default.
 
-```text
---- pubsub_example/bringup.launch.py ---
-  2 nodes, 1 topics, 0 services, 0 actions
-  -> /workspace/packages/lf-analysis/pubsub_example/bringup/
-```
+### What the generated program contains
 
-That folder holds `system.json` and a drawing of the launch graph. See
-[Extraction](../design/extraction.md).
+| In your ROS 2 system | In the LF program |
+|---|---|
+| a launch file | one program, with a main reactor that holds the nodes |
+| a node | a reactor |
+| a callback | a reaction that calls it through the binding |
+| a timer | an LF timer with the same period |
+| a topic, service or action between two nodes of the system | a connection between their reactors |
 
-### 2. Configure
-
-`colcon lf-configure` creates `config/execution.yaml` next to the model, the file you
-edit. Beside it, it writes `config/execution.reference.yaml`: every setting you could
-put into `execution.yaml`, with its default. See
-[Execution Configuration](../features/execution-config.md).
-
-### 3. Generate
-
-`colcon lf-generate` turns the model into an LF program and a colcon package that
-builds it:
-
-```text
-  -> /workspace/packages/lf-analysis/pubsub_example/bringup/lf/Bringup.lf
-  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_bringup/ (lfc package)
-```
-
-Each node becomes a reactor, each callback a reaction, and each topic a connection
-between reactors. The package name comes from the package and the launch file:
-`bringup.launch.py` gives `lf_generated_pubsub_example_bringup`
-([Generated package names](../reference/cli.md#generated-package-names) has the full
-rule). See [LF Code Generation](../design/lf-generation.md).
-
-### 4. Build
-
-`colcon lf-build` builds the generated package with colcon. The LF compiler `lfc`
-turns `Bringup.lf` into C and C++ sources, which are compiled together with a copy of
-your node sources into one executable:
-
-```text
-System                          Generation  Built  Reason
-pubsub_example/bringup          generated   yes
-```
-
-### Run
-
-List and start the system:
-
-```bash
-ros2 lf list
-ros2 lf launch pubsub_example bringup
-```
-
-```text
-Package                  Launch Stem                  Nodes  Type         Launch Ready
-pubsub_example           bringup                          2  nodes        ready
-```
-
-```text
-Launching LF-controlled system: pubsub_example/bringup
-[Bringup-1] [INFO] [...] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
-[Bringup-1] [INFO] [...] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
-```
-
-Both nodes run in one process, `Bringup`. The launch file is the same one
-`ros2 launch` would use, and it is not changed.
+For a topic, rcllf splits the work between ROS 2 and LF. ROS 2 still carries each
+message over DDS. The LF connection carries how many messages a reaction published, so
+the LF runtime runs the receiving reaction once per message, at the logical time of the
+publish plus the connection's `after` delay (zero by default).
 
 ## What changes at run time
 
-- **LF decides when callbacks run.** Every callback runs as an LF reaction at a
-  logical time, called a [tag](../design/glossary.md#tag). The 500 ms timer of
-  the publisher fires at tags 0 ms, 500 ms, 1000 ms and so on. Each callback
-  is named by a [reaction ID (RID)](../design/glossary.md#rid-reaction-id).
-- **The order is fixed by the program.** Callbacks at the same tag run in an
-  order the generated program fixes, not in the order DDS delivers messages
-  or threads get scheduled. With the same inputs, every run gives the same
-  order and the same results.
-- **One publish, one callback run.** On a topic like `/sensor_data`, each
-  publish runs the subscriber's callback exactly once, with exactly that
-  sample. A missing sample is reported. See
-  [Publication Correspondence](../features/correspondence.md).
-- **Time is logical.** `now()` on a node's ROS clock returns the current tag,
-  so two callbacks at one tag see the same time. Wall-clock latency does not
-  change what a callback sees.
-- **A timer fires first at the program's start.** That is one period earlier than a
-  stock ROS 2 wall timer. Set the timer's start offset to get the stock first tick;
-  see
-  [Timer start offsets](../features/execution-config.md#timer-start-offsets-and-periods).
-- **Programs can span processes.** `--federate` splits a program into several
-  processes that keep one logical timeline. How time stays consistent there
-  depends on the [coordination regime](../design/glossary.md#coordination-regime).
-  See [Federation](../features/federation.md).
+- **The LF runtime decides when callbacks run.** Every callback runs as a reaction at
+  a tag. The 500 ms timer of the publisher fires at 500 ms, 1000 ms, 1500 ms and so on
+  after the start tag.
+- **A timer fires first one period after the start of the program.** A stock ROS 2
+  timer fires first one period after its creation. A start offset under
+  [`timers`](../features/execution-config.md#timer-start-offsets-and-periods) in
+  `execution.yaml` moves the first tick.
+- **The program fixes the order.** Reactions at the same tag run in an order that the
+  generated program fixes. A reaction that reads a port runs after the reaction that
+  writes it. Thread scheduling and DDS delivery do not change this order.
+- **One publish, one delivery.** On an
+  [admitted edge](../features/correspondence.md#when-it-applies), each publish runs the
+  subscriber's callback once, with the message of that publish. The log reports a
+  message that does not arrive in time. An edge that is not admitted, for example one
+  whose publish comes from a service handler, is a *legacy edge*: its callback takes
+  the message that DDS has delivered by the time the callback runs.
+- **The node clock shows logical time.** `now()` on a node's clock returns the current
+  logical time. Two callbacks at the same logical time read the same value, however
+  long the callbacks before them took.
+- **One process by default.** All nodes of a launch file run in one process.
+  [`--federate`](../features/federation.md) splits the program into several processes,
+  the federates. The RTI coordinates logical time between them, so the order of
+  callbacks stays the one of the single process.
 
 ## What stays the same
 
-- Your node classes, callbacks, messages and launch files. rcllf builds a
-  copy of the node sources and never edits the originals.
-- DDS still carries every message. rcllf only decides when the callback that
-  takes the message runs.
+- Your node classes, callbacks, message types and launch files. rcllf builds a copy of
+  the node sources and never edits the originals.
+- DDS carries every message. rcllf decides when the callback that takes the message
+  runs.
+- The timing. The wall-clock time at which a callback runs, and how long it takes,
+  depend on the operating system and the CPU load.
 
-## What does not convert
+## What rcllf refuses
 
-The analyzer refuses a pattern it cannot model and prints a diagnostic code. The
-[Support Matrix](../features/support-matrix.md) lists what is covered.
+Some ROS 2 constructs would break these guarantees. The Analyze step reports each one
+with a [diagnostic code](../reference/diagnostic-codes.md) such as `RCLLF-H009`, and
+the Generate step stops when the code is an error.
+[What to Change in Your Code](../guides/porting-guide.md) gives the fix for each
+construct. Three common cases:
 
-## Next steps { #where-to-go-next }
+- A service client that waits for its response inside a callback (`RCLLF-H009`).
+- An action server that sends feedback or a result from a thread of its own
+  (`RCLLF-H011`).
+- A subscription, service or publisher that the node creates outside its constructor
+  (`RCLLF-H013`).
 
-- [First LF Run](first-lf-run.md): run the pipeline yourself.
-- [Architecture](../design/architecture.md): what each step writes and how the
-  program starts.
-- [Time & Coordination](../design/time-and-coordination.md): the exact
-  determinism claim.
-- [Glossary](../design/glossary.md): LF and rcllf terms.
+## Where to go next { #where-to-go-next }
+
+Choose by what you want to do:
+
+- **"Show me each ROS 2 construct under rcllf."**
+  [The examples](../examples/index.md) are eleven ROS 2 systems in order, from a single
+  timer to a braking system with a simulator. Each adds one construct.
+- **"I want to run my own system."**
+  [Run rcllf on Your Workspace](../guides/bring-your-own-code.md) takes a package or a
+  workspace of yours through the four steps.
+- **"I want to know what exactly is guaranteed."**
+  [Time, Order and Guarantees](../design/time-and-coordination.md) states each
+  guarantee with its conditions and its limits.

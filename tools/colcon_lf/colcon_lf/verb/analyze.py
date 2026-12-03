@@ -69,7 +69,8 @@ class AnalyzeVerb(VerbExtensionPoint):
             "--format",
             choices=["json", "pdf", "svg", "all"],
             default="all",
-            help="Output format: json, pdf, svg, or all (default: all)",
+            help="Graph format under viz/: svg, pdf, all (SVG and PDF) or json "
+                 "(system.json only, no viz/) (default: all)",
         )
         parser.add_argument(
             "--viz-only",
@@ -171,6 +172,7 @@ class AnalyzeVerb(VerbExtensionPoint):
 
         # --- Process each target ---
         failures = 0
+        refused = 0
         for package, launch_file, launch_path in targets:
             rc = _analyze_one(
                 package=package,
@@ -180,7 +182,9 @@ class AnalyzeVerb(VerbExtensionPoint):
                 output_dir=args.output_dir,
                 output_fmt=args.format,
             )
-            if rc != 0:
+            if rc == HAZARD_EXIT:
+                refused += 1
+            elif rc != 0:
                 failures += 1
 
         if failures:
@@ -189,6 +193,13 @@ class AnalyzeVerb(VerbExtensionPoint):
                 file=sys.stderr,
             )
             return 1
+        if refused:
+            print(
+                f"\n==> {len(targets)} launch file(s) analyzed; {refused} with error "
+                "hazards that generation refuses",
+                file=sys.stderr,
+            )
+            return HAZARD_EXIT
 
         print(f"\n==> All {len(targets)} launch file(s) analyzed successfully")
         return 0
@@ -334,6 +345,8 @@ def _analyze_one(
 
     if _refuse_without_launch(graph.launch_graph.root):
         return 1
+    if _refuse_unloaded(graph.launch_graph.root, package):
+        return 1
 
     n_nodes = len(graph.nodes)
     n_topics = len(graph.communication.topics)
@@ -350,6 +363,16 @@ def _analyze_one(
     # are printed too, since the system they describe is incomplete.
     for path, err in _launch_errors(graph.launch_graph.root):
         print(f"  WARNING: {path}: {err}", file=sys.stderr)
+    leftovers = leftover_substitutions(graph.launch_graph)
+    if leftovers:
+        for item in leftovers:
+            print(f"  Error: {item}: unresolved launch substitution", file=sys.stderr)
+        print(
+            "  The analysis is not of the system ros2 launch would start. Give the "
+            "launch argument a value (--launch-arg NAME:=VALUE) or a default.",
+            file=sys.stderr,
+        )
+        return 1
 
     # Surface parse warnings from libclang (e.g. missing headers) so the user
     # knows why some nodes may have incomplete extraction.
@@ -464,7 +487,45 @@ def _analyze_one(
             print(f"  Warning: Visualization failed: {exc}", file=sys.stderr)
 
     print(f"  -> {output_subdir}/")
+    unacknowledged = _unacknowledged_error_codes(graph, output_subdir / "system.json")
+    if unacknowledged:
+        print(
+            f"  Error: error hazard(s) {', '.join(unacknowledged)}: colcon lf-generate "
+            "refuses this system unless execution.yaml acknowledges them",
+            file=sys.stderr,
+        )
+        return HAZARD_EXIT
     return 0
+
+
+#: Exit code of ``colcon lf-analyze`` when every system was analyzed and
+#: written, and at least one has an error-severity hazard that generation
+#: refuses. ``colcon lf`` goes on to generate, which records the refusal.
+HAZARD_EXIT = 3
+
+
+def _unacknowledged_error_codes(graph, system_json: Path) -> list[str]:
+    """Error-severity hazard codes of *graph* that execution.yaml does not acknowledge.
+
+    The same files the generation gate reads by default: the analysis
+    directory's ``config/execution.yaml`` over the package's
+    ``lf/<stem>.execution.yaml``. A file given to ``colcon lf-generate
+    --exec-config`` is not known here.
+    """
+    from colcon_lf.features.diagnostics import Severity
+    from colcon_lf.features.registry import severity_for
+
+    codes = sorted({
+        d.code for d in graph.diagnostics if severity_for(d.code) == Severity.ERROR})
+    if not codes:
+        return []
+    try:
+        from colcon_lf.verb.generate import _load_exec_config
+        config = _load_exec_config(system_json=system_json, graph=graph, exec_config_arg=None)
+        acknowledged = set(config.acknowledged_hazards)
+    except Exception:  # a malformed execution.yaml is reported by lf-generate
+        acknowledged = set()
+    return [c for c in codes if c not in acknowledged]
 
 
 def incomplete_reasons(graph) -> list[str]:
@@ -531,6 +592,72 @@ def _refuse_without_launch(root) -> bool:
     print(f"  Error: {missing[0]}", file=sys.stderr)
     print(f"  {LAUNCH_UNAVAILABLE_HINT}", file=sys.stderr)
     return True
+
+
+#: Prefixes of the launch parser's errors for a launch file it could not load
+#: at all (``launch_analysis/parser.py``, ``_parse_file``).
+LAUNCH_NOT_LOADED = ("Could not load launch description", "Failed to load launch file")
+
+
+def launch_not_loaded_hint(package: str) -> str:
+    """Next step for a launch file that did not load."""
+    return (
+        "Hint: a launch file that finds a package with get_package_share_directory "
+        "or FindPackageShare loads only after that package is built and sourced. "
+        f"Build it first (colcon build --packages-up-to {package}, then source "
+        "install/setup.bash; in Docker: docker compose run --rm "
+        f"-e ENTRYPOINT_PACKAGES=\"{package}\" ...) and re-run colcon lf-analyze"
+    )
+
+
+def _refuse_unloaded(root, package: str) -> bool:
+    """Print an error and return True when the analyzed launch file did not load.
+
+    The parser then evaluates nothing and returns the file with no nodes.
+    Writing that as a 0-node system.json and exiting 0 let generate, build and
+    the lf-build smoke run go on with an LF program that has no reactions.
+    Errors of an included file stay warnings: the rest of the
+    tree was still evaluated.
+    """
+    errors = [err for err in root.errors if err.startswith(LAUNCH_NOT_LOADED)]
+    if not errors:
+        return False
+    print(f"  Error: {root.file_path}: {errors[0]}; no nodes were analyzed",
+          file=sys.stderr)
+    print(f"  {launch_not_loaded_hint(package)}", file=sys.stderr)
+    return True
+
+
+def leftover_substitutions(launch_graph) -> list[str]:
+    """``node 'x' namespace '$(var y)'`` for each launched-node value still holding ``$(``.
+
+    Names, namespaces, remaps and inline parameter values reach the generated
+    system as they are; a ``$(...)`` left in one is a substitution the
+    analysis did not evaluate, so the analyzed system is not the launched one.
+    """
+    found: list[str] = []
+
+    def strings(value) -> list[str]:
+        if isinstance(value, str):
+            return [value]
+        if isinstance(value, (list, tuple)):
+            return [s for v in value for s in strings(v)]
+        if isinstance(value, dict):
+            return [s for v in value.values() for s in strings(v)]
+        return []
+
+    for node in getattr(launch_graph, "all_nodes", []) or []:
+        if node.condition_result is False:
+            continue
+        label = f"node '{node.name or node.executable}'"
+        fields = [("name", node.name), ("namespace", node.namespace)]
+        fields += [("remap", f"{src}:={dst}") for src, dst in node.remappings]
+        fields += [(f"parameter '{k}'", v) for k, v in node.parameters.items()]
+        for what, value in fields:
+            for text in strings(value):
+                if "$(" in text:
+                    found.append(f"{label} {what} '{text}'")
+    return found
 
 
 def _launch_errors(file_info) -> list[tuple[str, str]]:
@@ -972,7 +1099,7 @@ def mark_colcon_ignore(root: Path) -> None:
 def _viz_formats(output_fmt: str) -> list[str]:
     """Map --format value to graphviz format list."""
     if output_fmt == "all":
-        return ["svg"]
+        return ["svg", "pdf"]
     return [output_fmt]
 
 

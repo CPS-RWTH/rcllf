@@ -121,6 +121,10 @@ class CorrEdge:
     # Every publishing callback, node_info.callbacks order.
     pub_callbacks: list[str] = field(default_factory=list)
     sub_callback: str = ""
+    # A legacy transient_local edge whose publisher publishes in its
+    # constructor on a KeepLast(1) publisher: the subscription reaction also
+    # runs at the start tag and delivers that sample (ros2_lf_invoke_sub_replay).
+    replay: bool = False
     pub_rids: list[int] = field(default_factory=list)  # ascending
     sub_rid: int = -1
     # Schedule-derived bounds of an admitted edge (W3 design 3.3
@@ -163,6 +167,12 @@ class CorrEdge:
     # An egress row that sends through the t + 1 ns flush over
     # `after d - 1 ns` (``lf_generator.xfed_flush``), not at the publishing tag.
     xfed_flush: bool = False
+    # An egress row over a plain zero-delay connection (centralized, d = 0, no
+    # `after`, ``lf_generator.xfed_zero_link``). Its messages land on their
+    # send tag (t, m), so the binding's stop accounting counts one sent at a
+    # timeout stop tag as delivered (``set_corr_edge_zero_link``). The ingress
+    # infers its side from ``tardy_drop``.
+    zero_link: bool = False
     bound_inputs: dict[str, Any] = field(default_factory=dict)
     # The ``inst.port`` ends a cross edge's after was looked up by
     # (``FederationMap.after_ns_for``), so the model cites the matching override.

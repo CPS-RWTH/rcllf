@@ -13,20 +13,28 @@
 # limitations under the License.
 
 from launch import LaunchDescription
-from launch.substitutions import PathJoinSubstitution
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
+    # system_bringup passes its own config/system_params.yaml here.
+    params_file_arg = DeclareLaunchArgument(
+        'params_file',
+        default_value=PathJoinSubstitution([
+            FindPackageShare('parameter_example'), 'config', 'params.yaml'
+        ]),
+        description='Parameter file for parameter_node',
+    )
     return LaunchDescription([
+        params_file_arg,
         Node(
             package='parameter_example',
             executable='parameter_node',
             name='parameter_node',
             output='screen',
-            parameters=[PathJoinSubstitution([
-                FindPackageShare('parameter_example'), 'config', 'params.yaml'
-            ])],
+            parameters=[LaunchConfiguration('params_file')],
         ),
     ])

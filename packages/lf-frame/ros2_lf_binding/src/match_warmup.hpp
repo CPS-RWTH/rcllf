@@ -102,6 +102,11 @@ struct Outcome
 /// order, from the last read.
 std::vector<Outcome> wait(const std::vector<Target> & targets, std::chrono::milliseconds timeout);
 
+/// Called on every pass of wait() when set: the runtime's startup step check,
+/// which ends the process when a signal came during the startup.
+using StepCheck = void (*)(const char * step);
+void set_wait_step_check(StepCheck check);
+
 /// One INFO stats line per outcome and a summary line, each prefixed
 /// `ros2_lf_match_warmup:`, and a FATAL "startup refused" line per target that
 /// timed out. True when every target matched; the caller refuses otherwise.

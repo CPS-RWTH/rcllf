@@ -100,10 +100,11 @@ def test_flush_complete_one_per_time(monkeypatch):
         "(want one per 500 ms tick)")
     seqs = [ev["seq"] for ev in completes]
     assert seqs == list(range(1, len(seqs) + 1)), f"completion numbers {seqs}"
-    # Tick k (k = 0, 1, ...) publishes at k * 500 ms; its flush lands on
-    # (k * 500 ms + 5 ms, 0) and carries completion number k + 1.
+    # Tick k (k = 0, 1, ...) publishes at (k + 1) * 500 ms (the timer fires first
+    # one period after start, as in rclcpp); its flush lands on
+    # ((k + 1) * 500 ms + 5 ms, 0) and carries completion number k + 1.
     got = [(ev["seq"], ev["elapsed"], ev["microstep"]) for ev in completes]
-    want = [(k + 1, k * PERIOD_NS + D_NS, 0) for k in range(len(completes))]
+    want = [(k + 1, (k + 1) * PERIOD_NS + D_NS, 0) for k in range(len(completes))]
     assert got == want, f"COMPLETE (seq, elapsed, microstep)\n got {got}\nwant {want}"
     assert not FAILURE_RE.findall(log), "a healthy flush run reported CONTROL_FAILURE"
     assert not _events(log, "control_failure")

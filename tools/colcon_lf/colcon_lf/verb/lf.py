@@ -89,7 +89,10 @@ class LfVerb(VerbExtensionPoint):
         # Step 1: Analyze
         _banner("Step 1/4: colcon lf-analyze", first=True)
         rc = self._run_analyze(args)
-        if rc != 0:
+        # HAZARD_EXIT: every system was written; lf-generate refuses the ones
+        # with error hazards and records why, the others go on.
+        from colcon_lf.verb.analyze import HAZARD_EXIT
+        if rc not in (0, HAZARD_EXIT):
             _flush()
             print("Analysis failed.", file=sys.stderr)
             _flush()

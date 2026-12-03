@@ -1007,7 +1007,9 @@ def _render_lifecycle_sm_in_cluster(
             if trans:
                 states_needed.update(t for t in trans if t != "*")
 
-        for state in states_needed:
+        # State-machine order (the colour table's order), not set order,
+        # which changes with PYTHONHASHSEED.
+        for state in [s for s in _LC_STATE_COLORS if s in states_needed]:
             color = _LC_STATE_COLORS.get(state, "white")
             lc.node(f"{prefix}_lc_state_{state}", state, shape="ellipse",
                     style="filled", fillcolor=color, fontsize="9")

@@ -62,6 +62,8 @@ class ListVerb(VerbExtension):
             if s.generate_status in ("refused", "failed"):
                 ready = (f"refused ({s.refusal_code})" if s.refusal_code
                          else "failed (see: colcon lf-generate)")
+            elif s.build_failed:
+                ready = f"build failed (see: colcon lf-build --package {s.package})"
             elif not s.has_launch:
                 ready = "- (run: colcon lf-generate)"
             elif not s.wrapper_built:

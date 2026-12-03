@@ -1,13 +1,22 @@
 # Your First LF Run
 
-This page converts `pubsub_example` from the [Quickstart](index.md) one command at a
-time and opens the files each step writes. Run the commands in the dev container. In
-the excerpts, `...` marks lines that were cut.
+<!-- doccheck page cwd=/workspace -->
+
+`colcon lf` runs four steps: Analyze, Configure, Generate and Build. Run them one at a
+time on `pubsub_example`, the package with one publisher node and one subscriber node,
+then run the result. After each step, open the files it wrote and see which parts came
+from the node source. Afterwards you can read a generated LF program and the log of its
+run.
+
+Run the commands in the dev container. In the excerpts, `...` marks lines that were
+cut.
 
 ## 1. Source the workspace
 
 The dev container built the runtime and the example packages when it started. All
 commands below run from `packages/`, the colcon workspace:
+
+<!-- doccheck run -->
 
 ```bash
 cd packages
@@ -16,11 +25,15 @@ source install/setup.bash
 
 ## 2. Analyze
 
+<!-- doccheck run -->
+
 ```bash
 colcon lf-analyze --package pubsub_example
 ```
 
 The analyzer prints nothing for about half a minute while it reads the sources, then:
+
+<!-- doccheck expect -->
 
 ```text
 ==> Found 4 launch file(s) to analyze
@@ -61,8 +74,7 @@ The topic that connects them is in `lf-analysis/pubsub_example/bringup/system.js
 
 The topic name, the message type and both endpoints come from the `create_publisher`
 and `create_subscription` calls in `src/publisher_node.cpp` and
-`src/subscriber_node.cpp`. `after_delay_ns` is `null`: no logical delay is set for this
-connection, so it gets none (see step 3).
+`src/subscriber_node.cpp`.
 
 The node entry `nodes.publisher_node` in the same file records the timer:
 
@@ -75,7 +87,7 @@ The node entry `nodes.publisher_node` in the same file records the timer:
     "member_variable": "timer_",
     "created_in": "constructor",
     "destroyed_in": null,
-    "offset_ms": 0.0,
+    "offset_ms": 500.0,
     "callback_expr": null
   }
 ],
@@ -83,15 +95,50 @@ The node entry `nodes.publisher_node` in the same file records the timer:
 
 `period_ms: 500.0` is the `500ms` argument of the
 `this->create_wall_timer(500ms, ...)` call in `PublisherNode`'s constructor, and
-`callback: "timer_callback"` is the method bound to it. The timer is in
-`default_group` because the node creates no callback group of its own.
-[Reference: Data Model](../reference/data-model.md) documents every field.
+`callback: "timer_callback"` is the method bound to it. `offset_ms: 500.0` is the time
+of the first tick: one period after the start, as under stock ROS 2. The timer is in
+`default_group` because the node creates no callback group of its own. The
+[`system.json` reference](../reference/data-model.md) documents every field.
 
-## 3. Generate
+## 3. Configure
+
+<!-- doccheck run -->
+
+```bash
+colcon lf-configure --package pubsub_example
+```
+
+<!-- doccheck expect -->
+
+```text
+==> package 'pubsub_example': 4 analyses [bringup, long_names, publisher_node, subscriber_node]
+--- /workspace/packages/lf-analysis/pubsub_example/bringup/system.json ---
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/config/execution.yaml (created)
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/config/execution.reference.yaml
+...
+```
+
+The step writes two files into a `config/` directory next to the `system.json` of each
+of the four launch files:
+
+- `execution.yaml` is the [settings file](../guides/configure-execution.md) of the
+  generated program, the file you edit. As written it holds a `schema_version` and
+  empty blocks, so every setting has its default value.
+- `execution.reference.yaml` lists every setting with its default value and what it
+  does, and every node and subscription of the system. No tool reads it; you copy keys
+  from it into `execution.yaml`.
+
+<a id="3-generate"></a>
+
+## 4. Generate
+
+<!-- doccheck run -->
 
 ```bash
 colcon lf-generate --system-json lf-analysis/pubsub_example/bringup/system.json
 ```
+
+<!-- doccheck expect -->
 
 ```text
 ==> Found 1 system(s) to generate
@@ -109,17 +156,31 @@ colcon lf-generate --system-json lf-analysis/pubsub_example/bringup/system.json
 ==> All 1 system(s) generated successfully
 ```
 
-The last entry is a colcon package named `lf_generated_<package>_<system>`. `<system>`
-is the launch file stem with the underscores removed, in lower case:
-`bringup.launch.py` gives `bringup`. The directories under `packages/lf-generated/`
-show the exact names; see
-[Generated package names](../reference/cli.md#generated-package-names).
+Three of these files show how your nodes became an LF program: the program
+`Bringup.lf`, the header `ros2_lf_reaction_ids.h` and the generated package. Three
+more hold data about the program:
 
-The package holds a copy of the program,
-`lf-generated/lf_generated_pubsub_example_bringup/lf/Bringup.lf` (the same file as
-`lf-analysis/pubsub_example/bringup/lf/Bringup.lf`). In LF, a *reactor* is a
-component, the counterpart of a node. A *reaction* is a block of code that the runtime
-triggers, the counterpart of a callback.
+- `exec_config.json` holds the settings from `execution.yaml` that the program reads at
+  run time, with the default values filled in.
+- [`resolved_model.json`](../reference/resolved-model.md) records every value the
+  program runs with and where each value came from.
+- `rcllf_trace_manifest.json` lists the events a trace of this program can contain.
+
+The last entry is the generated colcon package,
+`lf_generated_pubsub_example_bringup`. Its name is built from the package and the
+launch file by the
+[rule for generated package names](../reference/cli.md#generated-package-names). The
+package holds a copy of the program,
+`lf-generated/lf_generated_pubsub_example_bringup/lf/Bringup.lf`, identical to
+`lf-analysis/pubsub_example/bringup/lf/Bringup.lf`.
+
+The program is built from reactors, reactions, ports and connections:
+
+- A *reactor* is an LF component, the counterpart of a node.
+- A *reaction* is a block of code that the LF runtime runs when its trigger fires, the
+  counterpart of a callback.
+- A reactor sends values on an output *port*.
+- A *connection* carries those values to an input port of another reactor.
 
 ### The publisher node
 
@@ -162,7 +223,7 @@ reactor PublisherNode {
 reactor PublisherNode_DefaultGroup {
     output corr_e0: rcllf_corr_t
     input rcllf_bound: stub_t
-    timer t_timer_callback(0, 500 msec)
+    timer t_timer_callback(500 msec, 500 msec)
     physical action ingress_wake
     logical action ingress_drain
 
@@ -174,24 +235,37 @@ reactor PublisherNode_DefaultGroup {
 }
 ```
 
-- **The timer.** The 500 ms period from `system.json` is now the LF timer
-  `timer t_timer_callback(0, 500 msec)`.
-- **Two nested reactors.** The node became one reactor per callback group: the outer
-  `PublisherNode` and an inner `PublisherNode_DefaultGroup` that holds the callbacks
-  of that group.
+- **Two nested reactors.** The node became an outer reactor `PublisherNode` and one
+  inner reactor per callback group. `PublisherNode_DefaultGroup` holds the callbacks of
+  `default_group`.
+- **The startup reaction.** The *binding* is the rcllf library (`ros2_lf_binding`)
+  through which LF reactions call your callbacks. Every function whose name starts with
+  `ros2_lf_` belongs to it. At startup, `ros2_lf_bind_node` connects the reactor to the
+  node object that your constructor created. Then the reaction sets the port
+  `rcllf_bound`. The inner reactor's reactions read that port, so LF runs them after the
+  startup reaction. The port type `stub_t` is a plain number.
+- **The timer.** The timer from `system.json` is now the LF timer
+  `timer t_timer_callback(500 msec, 500 msec)`: first tick at 500 ms (`offset_ms`),
+  then every 500 ms (`period_ms`).
 - **The reaction calls your callback.** `ros2_lf_invoke_timer` calls the compiled
   `PublisherNode::timer_callback`, so the code that runs is the C++ in the node
   source. After the call, `ros2_lf_corr_emit` counts what the callback published on
   the topic and sends that count on the output port `corr_e0`. The subscriber's side
   uses it to know which messages belong to this reaction.
-- **The ingress actions.** `ingress_wake` and `ingress_drain` (their reactions are cut
-  from the excerpt) take in work that arrives from outside the program, such as a
-  service response. This example has none.
+- **The port `corr_e0`.** The name stands for edge 0, the admitted edge on
+  `/sensor_data`. Its type `rcllf_corr_t` holds the number of
+  the edge and the count.
+- **The two actions.** An LF *action* is an event that code schedules while the
+  program runs. The binding uses `ingress_wake` and `ingress_drain` to bring a request
+  from outside the program into LF, for example a parameter change from
+  `ros2 param set`. The excerpt cuts their reactions.
 
 ### The reaction IDs
 
-`RID_PublisherNode_timer_callback` identifies the callback that the reaction invokes.
-`lf/include/ros2_lf_reaction_ids.h` defines one ID per callback in the system:
+A *reaction ID* (RID) is the number rcllf gives each callback of the system, so that a
+reaction can name the callback it calls. `RID_PublisherNode_timer_callback` in the
+reaction above is such a name. `lf/include/ros2_lf_reaction_ids.h` defines one ID per
+callback:
 
 ```c
 #define RID_PublisherNode_timer_callback 0
@@ -214,26 +288,33 @@ main reactor Bringup {
 }
 ```
 
-This connection decides the order of the two callbacks, in place of the DDS topic. The
-message itself still travels through ROS 2. The connection carries the count from
-`corr_e0`, and the subscriber's reaction delivers the matching messages to
-`topic_callback`.
+ROS 2 carries the message itself over the DDS topic, and the LF connection carries
+the count from `corr_e0`. The subscriber's reaction uses that count to run
+`topic_callback` once for each message the publisher's reaction published, each time
+with the message of that publish.
 
-The connection has no `after` clause, so the subscriber's reaction runs at the same
-[*logical time*](../design/glossary.md#logical-time) as the publisher's. Logical time
-is LF's model of when things happen, which the runtime advances independently of the
-wall clock. LF runs the subscriber's reaction after the publisher's because one reads
-the port the other writes. The delivery to `topic_callback` goes through a zero-delay
-logical action, so it runs one [microstep](../design/glossary.md#microstep) later,
-still at the same logical time.
+The connection decides when the subscriber runs. LF gives every event a *logical
+time*, a timestamp that the program computes instead of reading it from the clock, and
+reactions run in the order of their logical times. At one logical time, a reaction that
+reads a port runs after the reaction that writes it. The subscriber's reaction reads
+the port that the publisher's reaction writes, so it runs at the same logical time as
+the publisher's reaction and after it.
 
-No delay is the default: neither `after_delay_ns` in `system.json` (`null`, see
-step 2) nor a `--after-delay` flag set one.
-[The `after`-delay contract](../design/time-and-coordination.md#why-after-delays-are-a-let-style-contract-not-a-latency-measurement)
-says what a delay means, and the
-[CLI Reference](../reference/cli.md#colcon-lf-generate) how to set one.
+A connection can also carry an
+[`after` delay](../design/time-and-coordination.md#why-after-delays-are-a-let-style-contract-not-a-latency-measurement),
+written as a clause such as `after 5 msec` at the end of the connection line. The delay
+moves the receiving reaction to a later logical time, the sender's logical time plus
+the delay. The Generate step takes a delay from `execution.yaml`, from
+`after_delay_ns` in `system.json` or from its
+[`--after-delay`](../reference/cli.md#colcon-lf-generate) flag. None of them sets one
+for `pubsub_example`, so the subscriber's reaction runs at the publisher's logical
+time.
 
-## 4. Build
+<a id="4-build"></a>
+
+## 5. Build
+
+<!-- doccheck run -->
 
 ```bash
 colcon build --packages-select lf_generated_pubsub_example_bringup
@@ -250,89 +331,76 @@ install/lf_generated_pubsub_example_bringup/lib/lf_generated_pubsub_example_brin
 install/lf_generated_pubsub_example_bringup/share/lf_generated_pubsub_example_bringup/launch/lf_bringup.launch.py
 ```
 
-Both nodes are in that one binary, scheduled by the LF runtime. `lfc` prints its
-`info:` progress lines on stderr, so the build summary ends with
-`1 package had stderr output: lf_generated_pubsub_example_bringup`.
+Both nodes are in that one binary, scheduled by the LF runtime.
 
-## 5. Run
+<a id="5-run"></a>
+
+## 6. Run
+
+<!-- doccheck run stop=4 -->
 
 ```bash
 ros2 lf launch pubsub_example bringup
 ```
 
-`ros2 lf launch` resolves to the launch file that step 4 installed. The direct command
-is:
+`ros2 lf launch` resolves to the launch file that the Build step installed. The direct
+command is:
+
+<!-- doccheck run stop=6 -->
 
 ```bash
 ros2 launch lf_generated_pubsub_example_bringup lf_bringup.launch.py
 ```
 
+<!-- doccheck expect anyorder=6-7 -->
+
 ```text
-[Bringup-1] [INFO] [1794837917.694428418] [lf_component_manager]: Found 2 non-component node(s) in registry
-[Bringup-1] [INFO] [1794837917.694450858] [lf_component_manager]: Registered non-component node: PublisherNode
-[Bringup-1] [INFO] [1794837917.694461978] [lf_component_manager]: Registered non-component node: SubscriberNode
+[Bringup-1] [INFO] [1796131516.831805876] [lf_component_manager]: Found 2 non-component node(s) in registry
+[Bringup-1] [INFO] [1796131516.831831306] [lf_component_manager]: Registered non-component node: PublisherNode
+[Bringup-1] [INFO] [1796131516.831842596] [lf_component_manager]: Registered non-component node: SubscriberNode
 ...
-[Bringup-1] [INFO] [1794837917.697163647] [lf_component_manager]: ros2_lf_runtime_wait_ready: all subscriptions matched; LF start time anchored
-[Bringup-1] [INFO] [1794837917.697982296] [ros2_lf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
-[Bringup-1] [INFO] [1794837917.697997026] [ros2_lf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
+[Bringup-1] [INFO] [1796131516.835148871] [lf_component_manager]: ros2_lf_runtime_wait_ready: all subscriptions matched; LF start time anchored
+[Bringup-1] [INFO] [1796131516.836054660] [ros2_lf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
+[Bringup-1] [INFO] [1796131516.836060010] [ros2_lf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
 ...
-[Bringup-1] [INFO] [1794837917.698272656] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
-[Bringup-1] [INFO] [1794837917.699085036] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
+[Bringup-1] [INFO] [1796131517.336058441] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
+[Bringup-1] [INFO] [1796131517.337367819] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
 ...
-[Bringup-1] [INFO] [1794837918.197757790] [publisher_node]: Publishing: temp=21.0, humidity=41.0, pressure=1014.0
-[Bringup-1] [INFO] [1794837918.198174430] [subscriber_node]: I heard: temp=21.0, humidity=41.0, pressure=1014.0
+[Bringup-1] [INFO] [1796131517.835886313] [publisher_node]: Publishing: temp=21.0, humidity=41.0, pressure=1014.0
+[Bringup-1] [INFO] [1796131517.836421382] [subscriber_node]: I heard: temp=21.0, humidity=41.0, pressure=1014.0
 ```
 
 - **The `Bound` lines.** `Bound timer RID 0` says that `PublisherNode::timer_callback`
-  runs from the LF timer of step 3, not from the ROS 2 executor. The callback is
-  unchanged; the LF runtime decides when it runs. RID 0 and RID 1 are the IDs from the
-  header in step 3, each printed with its callback.
+  runs from the LF timer `t_timer_callback` in `Bringup.lf`, and the LF runtime decides
+  when it runs. The callback is unchanged. RID 0 and RID 1 are the IDs from
+  `ros2_lf_reaction_ids.h`, each printed with its callback.
 - **The pairing.** The log lines are those of the `RCLCPP_INFO` calls in the node
   sources. Every `Publishing` is followed by the matching `I heard` at the same logical
-  time, because the connection from step 3 orders the subscriber's reaction after the
-  publisher's. Under a stock executor that order depends on thread scheduling and DDS
+  time, because the connection in `Bringup.lf` orders the subscriber's reaction after
+  the publisher's. Under a stock executor that order depends on thread scheduling and DDS
   delivery.
 
 Stop the run with Ctrl-C. The LF runtime then prints the events left on its queue and
 the elapsed logical time:
 
+<!-- doccheck expect mask=ctrl-c-time -->
+
 ```text
 [Bringup-1] WARNING: ---- There are 1 unprocessed future events on the event queue.
-[Bringup-1] WARNING: ---- The first future event has timestamp (5500000000, 0) after start tag.
+[Bringup-1] WARNING: ---- The first future event has timestamp (5000000000, 0) after start tag.
 [Bringup-1] WARNING: ---- Cleared 1 unprocessed events from the event queue.
-[Bringup-1] ---- Elapsed logical time (in nsec): 5,000,000,000
+[Bringup-1] ---- Elapsed logical time (in nsec): 4,500,000,000
 ```
 
-The future event is the next timer firing.
+LF writes a logical time as a pair such as `(5000000000, 0)`. The pair is called a
+*tag*. Its first number is the logical time in nanoseconds. Its second number is the
+*microstep*, a counter that orders events at the same logical time. The *start tag* is
+the first tag of a run, and the logs count logical time from it. The event left on the
+queue here is the timer tick at 5 s after the start.
 
-### Check a saved log
+## Next
 
-```bash
-python3 scripts/check_tutorial_output.py <log>
-```
-
-Run from the checkout, the script checks that each publication is heard once, with the
-same values, in order. It prints one summary line such as
-`published 39 (k=0..38), heard 39, values 20+k/40+k/1013+k, alternating` and exits 0.
-On a failure it prints a `mismatch:` line and exits 1.
-
-!!! tip "`colcon lf` runs this pipeline in one command"
-    `colcon lf --package pubsub_example` runs analyze, configure, generate and build
-    and produces the same `lf_generated_pubsub_example_bringup` package. The
-    configure step writes a default `config/execution.yaml` next to each analysis, and
-    `colcon lf-generate` reads it when it is there (after the Quickstart it is). The
-    default file sets nothing, so the program is the same with or without it. Start it with
-    `ros2 lf launch pubsub_example bringup`. See
-    [CLI Reference](../reference/cli.md#colcon-lf-all-in-one).
-
-## Next steps
-
-- [How rcllf Works](how-rcllf-works.md) has the whole pipeline on one page.
-- [Example Packages](../examples/index.md) runs the same pipeline on services,
-  actions, lifecycle nodes and composed components.
-- [Design: Architecture](../design/architecture.md) describes how the analyzer and the
-  generator produce these files.
-- [Bring Your Own Code](../guides/bring-your-own-code.md) converts your own ROS 2
-  package the same way.
-- [Porting Guide](../guides/porting-guide.md) says what to change when the analyzer
-  cannot read a node.
+- [How rcllf Works](how-rcllf-works.md): what each step reads and writes, and what
+  changes for your system at run time.
+- [The Generated Program](../design/lf-generation.md) describes every part of a
+  generated LF file.

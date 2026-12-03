@@ -295,6 +295,24 @@ def test_tardy_drop_is_set_on_the_decentralized_ingress_row_only(tmp_path, coord
     assert ("  ros2_lf_binding::set_corr_edge_tardy_drop(0);" in lines) == (
         coordination == "decentralized"), out["sub"]["init"]
 
+@pytest.mark.parametrize("coordination,after_delay,expected", [
+    ("centralized", "0 msec", True),
+    ("decentralized", "0 msec", False),
+    ("centralized", "5 msec", False),
+])
+def test_zero_link_is_set_on_the_centralized_zero_delay_egress_row_only(
+        tmp_path, coordination, after_delay, expected):
+    # A centralized d = 0 link has no `after`, so a message of
+    # a timeout stop tag (T, 0) lands on (T, 0). The egress must know it, or its
+    # stop accounting counts that message at stop while the receiver took it
+    # (`complete_accounting ... above the N the sender says landed`).
+    out = _pubsub(tmp_path, coordination=coordination, after_delay=after_delay)
+    assert "set_corr_edge_zero_link" not in out["sub"]["init"], out["sub"]["init"]
+    lines = out["pub"]["init"].splitlines()
+    assert ("  ros2_lf_binding::set_corr_edge_zero_link(0);" in lines) == expected, (
+        out["pub"]["init"])
+
+
 @pytest.mark.parametrize("stop", [False, True])
 def test_control_stop_is_set_on_the_ingress_row_only(tmp_path, stop):
     # `control_failure_policy: stop` reaches the binding on

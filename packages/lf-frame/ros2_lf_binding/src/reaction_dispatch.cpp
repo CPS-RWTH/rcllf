@@ -292,6 +292,62 @@ int ros2_lf_invoke_sub_n(void * self, int reaction_id, const char * /*topic*/, i
   return 0;
 }
 
+int ros2_lf_invoke_sub_replay(void * self, int reaction_id, const char * /*topic*/)
+{
+  if (!ros2_lf_binding::require_lf_worker("ros2_lf_invoke_sub_replay", reaction_id)) {
+    return 0;
+  }
+  ros2_lf_binding::corr_rt::topic_sent_reset();
+  ros2_lf_binding::lf_time_advance_ros_clock();
+  if (reaction_id < 0 || reaction_id >= static_cast<int>(ros2_lf_binding::g_handle_table.size())) {
+    return 0;
+  }
+  // A lifecycle node that is not active at the start tag runs no callback,
+  // and a node with no subscription yet has no reader that matched.
+  if (!ros2_lf_binding::lifecycle_admit(reaction_id)) {
+    return 0;
+  }
+  auto & entry = ros2_lf_binding::g_handle_table[reaction_id];
+  if (entry.kind != ros2_lf_binding::HandleKind::SUBSCRIPTION) {
+    return 0;
+  }
+  auto sub_sp = entry.subscription.lock();
+  if (!sub_sp) {
+    return 0;
+  }
+  auto * sub = sub_sp.get();
+  const int64_t timeout_ms =
+    ros2_lf_binding::take_timeout_ms_env().value_or(entry.take_timeout_ms);
+  auto tt = ros2_lf_binding::take_replay(reaction_id, *sub, timeout_ms, entry.topic);
+  report_owed_lost(*sub, self, reaction_id, tt.lost);
+  RCLCPP_INFO(
+    rclcpp::get_logger("ros2_lf_binding"),
+    "ros2_lf_invoke_sub_replay: RID %d topic '%s': %zu transient_local sample(s) published "
+    "before the start tag delivered at the start tag", reaction_id, entry.topic.c_str(),
+    tt.deliver.size());
+  int ran = 0;
+  for (const auto & sample : tt.deliver) {
+    auto msg = sub->create_message();
+    if (!ros2_lf_binding::deserialize_taken(*sub, sample, msg.get())) {
+      continue;
+    }
+    ros2_lf_binding::trace_callback_start(
+      "ros2_lf_invoke_sub_replay", reaction_id, entry.node_class, entry.callback_name,
+      sample.info.get_rmw_message_info());
+    ros2_lf_binding::corr_rt::DispatchTrace dt(reaction_id, RCLLF_ENTRY_LEGACY_SUB);
+    ros2_lf_binding::UserCallbackScope user;  // none after shutdown began
+    if (!user.admitted()) {
+      break;
+    }
+    dt.set_ran(true);
+    ros2_lf_binding::corr_rt::OriginScope origin(self, reaction_id);
+    ros2_lf_binding::input_period::observe_message(reaction_id, sample.info);
+    sub->handle_message(msg, sample.info);
+    ++ran;
+  }
+  return ran > 0 ? 1 : 0;
+}
+
 void ros2_lf_invoke_srv_send(void * /*self*/, int reaction_id, const char * /*service_name*/)
 {
   // The user's timer/sub callback that calls async_send_request is already

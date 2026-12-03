@@ -35,6 +35,7 @@ Thumbs.db
 # Output directory (experiments, traces, bags, build logs)
 output/experiments/
 output/colcon-build/
+output/docs-check/
 !output/README.md
 
 

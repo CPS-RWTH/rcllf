@@ -218,9 +218,9 @@ def test_publisher_count_flag(tmp_path, case):
 
 def test_unreadable_operator_kind_is_undecided(tmp_path, monkeypatch):
     """Without the AST opcode, a macro operator between the operands is not read as plain."""
-    from colcon_lf.node_analysis import clang_parser
+    from colcon_lf.node_analysis import clang_conditions
 
-    monkeypatch.setattr(clang_parser, "_ast_binary_operator", lambda _c: None, raising=False)
+    monkeypatch.setattr(clang_conditions, "_ast_binary_operator", lambda _c: None, raising=False)
     node = _parse(tmp_path, "macro_and")
     second = [p for p in node.publishers if p.member_variable == "twin_"]
     assert [p.unconditional for p in second] == [None], (

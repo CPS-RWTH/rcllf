@@ -12,7 +12,8 @@ of ``relay``, rank 0, and ``tick``, rank 1) and ``/d``; ``msink`` subscribes
 
 An LF connection without ``after`` delivers at the publication tag, and a
 reaction fires once per tag, so the expected delivery tags follow from the
-fixture source alone. With tick t at T = (t - 1) * 200 ms:
+fixture source alone. The timer fires first one period after start, as in
+rclcpp, so with tick t at T = t * 200 ms:
 
 * every stage input (``/a``, ``/b``) at (T, 0), so ``relay`` publishes ``/c``
   at (T, 0) in ONE and in CHAIN alike;
@@ -169,7 +170,7 @@ def same_tag_violations(log: str) -> list[str]:
 def expected_sink_view() -> list[tuple]:
     rows = []
     for t in TICKS:
-        time_ns = (t - 1) * TICK_NS
+        time_ns = t * TICK_NS
         rows += [((time_ns, 0), "/c", "relay", t, "MATCHED"),
                  ((time_ns, 0), "/c", "tick", t, "MATCHED"),
                  ((time_ns, 0), "/d", "tick", t, "MATCHED")]
@@ -182,7 +183,7 @@ def expected_view(log: str, sub: str, topic: str) -> tuple[list, list]:
                  for d in deliveries(log) if d["sub"] == sub and d["topic"] == topic)
     want = []
     for t in TICKS:
-        time_ns = (t - 1) * TICK_NS
+        time_ns = t * TICK_NS
         if topic == "/m":
             want += [((time_ns, 0), "tick", 3 * (t - 1) + k + 1, "MATCHED") for k in range(3)]
         else:

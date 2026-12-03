@@ -1,57 +1,120 @@
 # Architecture
 
-This page follows a ROS 2 workspace through the four pipeline stages that turn it into
-a Lingua Franca (LF) program, then describes the process startup and the scheduling
-rules that decide when each ROS 2 callback runs.
-[How rcllf Works](../getting-started/how-rcllf-works.md) is the shorter tour. The other
-pages under `design/` each cover one stage in detail.
+rcllf builds the generated program from a ROS 2 workspace in four steps, Analyze,
+Configure, Generate and Build. The program then calls your callbacks in an order that
+a few rules decide, and it sets up ROS 2 before its first tag. All of this is
+described for a program that runs as one process. A program split into several
+processes differs only in the
+[coordination of logical time](time-and-coordination.md#the-three-coordination-regimes)
+between the processes.
 
 ```text
-ROS 2 sources          extraction            generation            build                 runtime
-(C++ + launch)   ──>  colcon lf-analyze ──> colcon lf-generate ──> colcon lf-build   ──> reactor-c
-                      system.json           <Stem>.lf + RIDs      lfc + binding         scheduler
+ROS 2 sources        Analyze               Configure              Generate              Build              Run
+(C++ and launch) ──> colcon lf-analyze ──> colcon lf-configure ──> colcon lf-generate ──> colcon lf-build ──> ros2 lf launch
+                     system.json           execution.yaml         <Stem>.lf, package    lfc, binding       LF scheduler
 ```
 
-Every stage is automated, and the ROS 2 node source is not modified. The program that
-runs is a reactor program compiled by the LF compiler `lfc` and linked with the rcllf
-runtime library `ros2_lf_binding`. No `rclcpp::Executor` runs.
+The four steps run without manual work and leave the source of your nodes unchanged.
+The program that runs is an LF program: `lfc` compiles it, and it is linked with the
+binding, the library through which LF reactions call your ROS 2 callbacks. The LF
+scheduler calls every callback in place of an `rclcpp::Executor`.
 
-`packages/lf-frame/` holds the binding (`ros2_lf_binding/`, `ros2_lf_msgs/`) and three
-libraries a node may opt into (`rcllf_message_filters/`, `rcllf_tf2/`, `rcllf_plant/`).
-All LF semantics come from the LF compiler. The binding is a dispatch layer keyed by an
-integer [reaction ID (RID)](#reaction-ids): it keeps the tables that map each reaction
-to its ROS 2 callback and makes no scheduling decision.
+## What decides the order of callbacks
 
-This page describes the unfederated regime. A federated deployment changes only time
-and coordination, see
-[Time & Coordination Model](time-and-coordination.md#the-three-coordination-regimes).
+### Across tags
 
-## Stage 1 (Extraction)
+Each connection between two nodes has a
+[declared delay d](time-and-coordination.md#why-after-delays-are-a-let-style-contract-not-a-latency-measurement).
+A timer callback runs at its tag `T`. A subscription callback that a message of this
+timer callback triggers runs at `T + d` or later. The connections of the generated
+`.lf` file encode this order, independent of any executor policy.
 
-`colcon lf-analyze` statically analyzes the package: its launch files (Python, XML
-and YAML), its C++ node sources and its `CMakeLists.txt`. It resolves the topic,
-service and action connections across nodes under namespace rules and writes one
-`system.json` per launch file. `system.json` is the only input to every later stage.
+### Ties at the same logical tag
 
-[Extraction](extraction.md) describes the parsers and the module layout.
-[What the analyzer cannot see](extraction.md#what-the-analyzer-cannot-see) lists the
-limits of static analysis.
+LF orders the reactions that are due at one tag in two steps.
 
-## Stage 2 (LF generation)
+1. Dependencies come first. A reaction that reads a port runs after the reaction that
+   writes this port, whatever order the two were declared in. A connection between two
+   reactors therefore always orders the two reactions at its ends.
+2. The order of declaration decides between two reactions of one reactor that no
+   dependency orders. The reaction declared first runs first. The generator declares
+   the timer reactions of a node before its subscription reactions, and each of the
+   two groups in the order of the C++ source. `reaction_order: subscriptions_first` in
+   `execution.yaml` declares the subscription reactions first
+   ([Reaction order at one tag](../features/execution-config.md#reaction-order-at-one-tag)).
 
-`colcon lf-generate` turns a `system.json` into an LF program and a self-contained
-colcon package `lf_generated_<package>_<system>` (for `pubsub_example` and
-`bringup.launch.py`: `lf_generated_pubsub_example_bringup`; the naming rule is in the
-[CLI Reference](../reference/cli.md#generated-package-names)).
+Two reactions of different reactors that no dependency orders stay unordered. They may
+run at the same time on different worker threads, or one after the other in either
+order. With `workers: 1` they run one after the other, in an order that the scheduler
+picks and that lies outside rcllf's guarantees. A connection between them fixes the
+order.
 
-### Reaction IDs
+For your code this means the following.
 
-A **RID** is a stable integer naming one (node, callback) pair. RIDs are assigned in
-`system.json` node order, then within each node in reaction declaration order: egress
-flush reactions, then timer callbacks before subscription callbacks (the default
-`reaction_order: timers_first`, the reverse with `subscriptions_first`), each group in
-C++ source order, then service and action reactions. The generated header for
-`pubsub_example` (`lf/include/ros2_lf_reaction_ids.h`):
+- Moving a subscription callback above another one in the `.cpp` file changes which of
+  the two runs first at a shared tag. The same holds for two timer callbacks.
+- `reaction_order` changes whether timers or subscriptions of a node run first.
+- Neither changes the order of two callbacks that a connection links.
+
+### The tag at which the receiver runs
+
+A sender runs at tag `(t, m)`, where `m` is the microstep. With a delay of 0 the
+receiver runs at these tags.
+
+| Connection | Tag of the receiver |
+|---|---|
+| LF connection without `after` | `(t, m)` |
+| LF connection with `after 0` | `(t, m+1)` |
+| Admitted edge between two nodes of one process | `(t, m)`, because the edge is an LF connection without `after` |
+| Admitted edge from a node to itself | `(t, m+1)` or later |
+| Admitted edge between two federates | `(t, m+1)` or later |
+| Edge that is not admitted | `(t, m+1)` or later, because the edge keeps `after 0` |
+
+With a delay d above 0 the receiver runs at logical time `t + d`.
+
+The table gives the tag of the callback. On an edge that is not admitted the LF
+connection carries only the trigger, and the message travels over DDS. The callback
+then takes what DDS has delivered by its tag, which can be a
+[stale message or none](../features/missing-messages.md#stale-or-no-message).
+
+## The four steps
+
+### 1. Analyze
+
+`colcon lf-analyze` reads the launch files (Python, XML and YAML), the C++ sources of
+the nodes and the `CMakeLists.txt` of the package, as listed in
+[What the Analyzer Reads](extraction.md). It runs nothing. It resolves the topic,
+service and action connections between the nodes, including namespaces and
+remappings, and writes one `system.json` per launch file. Every later step reads this
+file.
+
+### 2. Configure
+
+`colcon lf-configure` writes [`config/execution.yaml`](../features/execution-config.md)
+next to `system.json`. In this file you set delays, worker threads, timer offsets and
+per-subscription settings, as in the [Configure Execution](../guides/configure-execution.md)
+guide.
+
+### 3. Generate
+
+`colcon lf-generate` turns `system.json` and `execution.yaml` into an LF program and a
+colcon package that builds it. The package is named `lf_generated_<package>_<system>`
+by the [naming rule](../reference/cli.md#generated-package-names). For
+`pubsub_example` and `bringup.launch.py` this is
+`lf_generated_pubsub_example_bringup`.
+
+Each node becomes a [reactor](lf-generation.md#node-structure) that binds the node at
+the start tag. It contains one reactor per [callback group](callback-groups.md), which
+holds the timer and subscription reactions. A `main` reactor creates the node reactors
+and connects them.
+
+#### Reaction IDs { #reaction-ids }
+
+A reaction ID (RID) is an integer that names one pair of node and callback. The
+generated LF program and the binding refer to a callback by this number alone. A
+reaction passes its
+RID to the binding, and the binding calls the callback that belongs to it. The
+generated header for `pubsub_example` is `lf/include/ros2_lf_reaction_ids.h`:
 
 ```c
 #define RID_PublisherNode_timer_callback 0
@@ -59,76 +122,30 @@ C++ source order, then service and action reactions. The generated header for
 #define RID_COUNT 2
 ```
 
-RIDs stay stable across regenerations as long as `system.json` node order and the
-`.cpp` method order are unchanged. They are the only shared vocabulary between the
-generated `.lf` and the binding library: no strings, no reflection, no lookup by name
-at dispatch time. [ADR 0002](adr/0002-rid-assignment.md) records why.
+RIDs are assigned in this order, a rule recorded with its reasons in
+[ADR 0002](adr/0002-rid-assignment.md).
 
-### The generated `.lf` file
+1. Nodes, in the order of `system.json`.
+2. Inside a node, timer callbacks before subscription callbacks. With
+   `reaction_order: subscriptions_first` the subscription callbacks come first.
+3. Inside each of the two groups, the order of the C++ source.
+4. Service and action reactions of the node come last.
 
-Each node becomes a shell reactor that binds the node at `startup`, plus one
-sub-reactor per callback group that holds the timer and subscription reactions. A
-`main` reactor instantiates the nodes and wires them together.
-[LF Code Generation](lf-generation.md#node-structure) shows the full shape with an
-excerpt from `pubsub_example`.
+The RIDs stay the same from one generation to the next as long as the order of nodes
+in `system.json` and the order of methods in the `.cpp` files stay the same.
 
-### Communication primitives
+#### How ROS 2 primitives map { #communication-primitives }
 
-Each ROS 2 primitive maps to a fixed reaction shape. Every connection between two
-nodes has a declared delay d, set with `--after-delay` (default `0`, see
-[CLI Reference](../reference/cli.md#colcon-lf-generate)) or per link in
-`execution.yaml`.
+| ROS 2 primitive | What it becomes |
+|---|---|
+| Topic, admitted edge | The publisher's reaction runs your callback and sends the number of publishes over an LF connection without `after`. A reaction of the subscriber runs the callback once per publish at tag `t + d`, each time with the message of that publish. See [Publication Correspondence](../features/correspondence.md). |
+| Topic, edge that is not admitted | The publisher's reaction sends a trigger over an LF connection with `after d`. The subscriber's reaction takes the message that DDS has delivered by then. |
+| Service | Three reactions: the client sends, the server handles, the client runs its response callback. Two LF connections with `after d` link them. With d = 0 a request sent at `(T, m)` is handled at `(T, m+1)`, and the response callback runs at `(T, m+2)`. See [Service reactions](lf-generation.md#service-reactions). |
+| Action | One LF connection for each of the seven kinds of action message: goal, result and cancel requests, their three responses, and feedback. The goal request and the goal response use the delay d. The other five use a fixed `after 1 msec`. See [Action reactions](lf-generation.md#action-reactions). |
 
-A **topic** edge that is admitted for
-[publication correspondence](../features/correspondence.md) costs one output port on
-the publisher and a drain reaction on the subscriber. The publisher's reaction runs the
-user callback and sends the number of publishes over an LF connection without `after`.
-The subscriber's drain reaction runs the callback once per publish at tag t + d, each
-time with the sample that publish produced. A **legacy** topic edge (one that is not
-admitted) sends a trigger with `after d`, and the subscriber's reaction takes whatever
-sample the reader holds.
+#### Output layout { #output-layout }
 
-A **service** costs three reactions (send on the client, handle on the server,
-response callback back on the client) connected as `client.<service>_req ->
-server.<service>_req` and `server.<service>_resp -> client.<service>_resp`, each with
-`after d`. With d = 0 a request made at tag `(T, m)` is handled at `(T, m+1)` and the
-response callback runs at `(T, m+2)`. From the program generated for
-`service_example`:
-
-```lf
-service_example_service_client.process_data_req -> service_example_service_server.process_data_req after 0
-service_example_service_server.process_data_resp -> service_example_service_client.process_data_resp after 0
-```
-
-A blocking client (`spin_until_future_complete`, `future.get()` inside a callback) is
-refused at analysis with [RCLLF-H009](../reference/diagnostic-codes.md#rcllf-h009). Use
-`async_send_request` with a response callback.
-
-An **action** is a set of counted ports, one per channel: goal, result and cancel
-requests, goal, result and cancel responses, and feedback. The reaction that ran the
-sending callback raises that channel's port by the number of sends, and the receiving
-reaction takes exactly that many samples. The goal request and goal response use the
-delay d. Every other channel carries a fixed `after 1 msec`, which also keeps the
-request and response reactions free of zero-delay cycles. The full reaction table is
-on the [action example](../examples/action-example.md#generated-lf-lfc-path) page.
-
-!!! warning "Scope of the action determinism claim"
-    Feedback, result and cancel run at repeatable tags when both ends are inside the LF
-    system and the server sends only from callbacks that LF reactions run. A server
-    that sends from its own thread is refused at generation
-    ([RCLLF-H011](../reference/diagnostic-codes.md#rcllf-h011)). A server whose only
-    clients are outside the LF system takes their goals through a physical action, so
-    its tags follow arrival. See limit L2 in the
-    [support matrix](../features/support-matrix.md#l2).
-
-Callback-group routing applies to all of these shapes.
-[Callback Groups](callback-groups.md) gives the MutuallyExclusive and Reentrant mapping
-and the `*_sa` sub-reactor used when a Reentrant group also holds service or action
-callbacks.
-
-### Output layout
-
-`colcon lf-generate` writes into two places under `packages/`. For `pubsub_example`
+`colcon lf-generate` writes into two folders under `packages/`. For `pubsub_example`
 and `bringup.launch.py`:
 
 ```text
@@ -155,58 +172,33 @@ lf-generated/lf_generated_pubsub_example_bringup/   ← self-contained colcon pa
     └── rcllf_trace_build_info.cpp
 ```
 
-## Stage 3 (lfc compilation)
+### 4. Build
 
-The generated `CMakeLists.txt` drives the compile inside one `colcon build`, which
-`colcon lf-build` runs. At configure time it runs `lfc --no-compile` to turn
-`<Stem>.lf` into C sources under `build/lf_generated_<package>_<system>/lf-src/src-gen/`,
-then adds `lfc`'s own generated `CMakeLists.txt` with `add_subdirectory` to build the
-program. The files under `src/` compile into that same program, linked with
-`ros2_lf_binding`.
+`colcon lf-build` builds the generated package with colcon. The `CMakeLists.txt` of
+the package runs `lfc --no-compile` when CMake configures. This turns `<Stem>.lf` into
+C sources under `build/lf_generated_<package>_<system>/lf-src/src-gen/`. CMake then
+compiles these sources together with the files under `src/`, which include the copies
+of your node sources, into one executable and links it with `ros2_lf_binding`.
 
-The `dev` Docker image bundles `lfc` v0.12.1 at `/opt/lfc/bin/lfc`, Java 21 (required by
-lfc), ROS 2 Jazzy with colcon, and the RTI binary for federated runs.
+## Run
 
-## Stage 4 (Runtime)
+### How the program starts
 
-### Startup sequence
+The generated program sets up ROS 2 before the LF scheduler starts.
 
-Initialization runs before `lfc`'s own `main()`, driven by `ros2_lf_startup.cpp`:
+1. It constructs every node of the system. Your constructors run and create timers,
+   subscriptions, services and actions as in stock ROS 2.
+2. It waits until DDS discovery has settled. Logical time zero is set after this
+   wait, so the first tag does not fall into the discovery phase.
+3. At the start tag each node reactor binds its node. The binding matches every timer,
+   subscription, service and action of the node to its RID. It matches timers by their
+   exact period in nanoseconds, subscriptions by topic name, services by service name
+   and actions by type.
 
-1. **`ros2_lf_reaction_ids_init()`** fills the static RID table: node class, callback
-   name, kind, and period or topic for each RID.
-2. **`ros2_lf_runtime_init()`** calls `rclcpp::init()` and reads the `system.json`
-   named by the `SYSTEM_JSON` environment variable, which the generated launch file sets.
-3. **`ros2_lf_register_all_nodes()`** registers the non-component nodes built by the
-   generated `node_factories.cpp`.
-4. **`ros2_lf_runtime_load_nodes()`** loads the component nodes and constructs the
-   non-component ones.
-5. **`ros2_lf_runtime_wait_ready()`** waits for DDS discovery to settle and anchors LF
-   logical time zero to that instant.
-6. **`ros2_lf_bind_node("ClassName")`** runs from each node's `startup` reaction and
-   binds that node's entities to their RIDs.
+The nodes are constructed and never spun. The LF scheduler runs every timer and
+subscription through the binding, and ROS 2 runs none of them on its own.
 
-The component manager the binding uses does **not** add loaded components to an
-executor. Nodes are constructed and never spun. The LF scheduler is the only
-scheduler.
-
-### What `ros2_lf_bind_node` does
-
-Called once per node at the first tag, it walks the node's callback groups and matches
-the live ROS 2 entities against the RID table:
-
-- Find the loaded node by its class name.
-- Walk all callback groups, collecting timers, subscriptions, service servers and
-  clients, and action servers and clients.
-- Match each entity to its RID: timers by exact period in nanoseconds, subscriptions
-  by topic name, services by service name, actions by type.
-- **Leave every matched timer armed.** No executor spins a bound node, so ROS 2 cannot
-  fire it on its own; reactor-c fires it through `ros2_lf_invoke_timer`, which skips a
-  timer the user cancelled.
-
-Binding is what transfers time authority. A timer that escapes matching
-stays live and fires outside logical time, so matching is exact and every match is
-logged. From a run of `pubsub_example`:
+The binding logs every match. These lines are from a run of `pubsub_example`:
 
 ```text
 [ros2_lf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
@@ -215,91 +207,39 @@ logged. From a run of `pubsub_example`:
 [ros2_lf_binding]: ros2_lf_bind_node(SubscriberNode): 0 timer(s), 1 subscription(s), 0 service(s), 0 client(s) bound
 ```
 
-### Execution flow
+### How one message travels
 
-Once startup completes, the LF scheduler owns execution. For the admitted topic edge
-of `pubsub_example`:
+After the start the LF scheduler calls every callback. This is the path of one message
+on the admitted edge of `pubsub_example`:
 
 ```text
-LF scheduler (owns the logical clock)
-    │  fires the timer reaction at tag T
+LF scheduler
+    │  runs the timer reaction at tag T
     v
-ros2_lf_invoke_timer(self, RID_PublisherNode_timer_callback)
+timer_callback()             your code, unchanged
+    │  publisher_->publish(msg)      a normal DDS publish, counted by the binding
     v
-user's timer_callback()  (unmodified .cpp)
-    │  publisher_->publish(msg)   ← normal DDS publish, counted by the binding
+the timer reaction sends the number of publishes over an LF connection
     v
-reaction sets port corr_e0 to the number of publishes
-    │  LF connection, no after
+reaction of the subscriber at tag T + d
     v
-subscriber's drain reaction at tag T + d
-    │  ros2_lf_corr_drain(self, 0, RID_SubscriberNode_topic_callback, "sensor_data")
-    v
-user's topic_callback(msg)  (unmodified .cpp), once per publish, with that sample
+topic_callback(msg)          your code, unchanged, once per publish, with that message
 ```
 
-Messages still travel over DDS, and the user code is unchanged. What changes is who
-calls the callback: the LF scheduler at a tag fixed by the program, instead of an
-executor's `spin()` loop.
+The message travels over DDS, and your code stays unchanged. What changes is the
+caller of the callback: an executor calls it when its `spin()` loop finds the message,
+and the LF scheduler calls it at a tag that the program fixes.
 
-A subscription callback that publishes triggers further downstream callbacks, so
-causal chains extend to any length. Before every reaction, the binding pushes LF
-logical time into the `RCL_ROS_TIME` clock of every node it constructs, so
-`Clock::now()` inside user callbacks agrees with the scheduler, see
-[Time & Coordination Model](time-and-coordination.md#clocknow-after-conversion).
+A subscription callback that publishes triggers the next callbacks in the same way, so
+a chain of callbacks can have any length. Before every reaction the binding sets the
+[ROS clock of every node](time-and-coordination.md#clocknow-after-conversion) to the
+current logical time.
 
-[ros2_lf_binding Internals](../reference/ros2-lf-binding.md) documents the C API, the
-RID and handle table layouts, the time source and the unit tests. The sources are in
-`packages/lf-frame/ros2_lf_binding/`, with the reactor-c runtime vendored at
-`third_party/reactor-c` as a git submodule.
+## Next
 
-## Scheduling semantics
-
-### Timers before the subscriptions they cause
-
-Each connection has a delay d, a
-[declared logical-time contract](time-and-coordination.md#why-after-delays-are-a-let-style-contract-not-a-latency-measurement),
-not a latency measurement. At tag `T` a timer reaction fires. Any subscription
-callback triggered by the message it publishes runs at `T + d` or later, never
-before. The `.lf` connections encode that order; it is not an executor policy.
-
-### Ties at the same logical tag
-
-Declaration order is a **tie-break, not the ordering rule.** LF first orders the
-reactions ready at a tag by the reaction dependency graph, which assigns each reaction a
-level. The runtime executes level by level. A connection is a precedence edge, so a
-reaction reading a port always runs after the reaction that writes it, whatever order
-the two were declared in.
-
-Declaration order decides only among reactions the graph leaves *mutually unordered*,
-meaning no dependency path runs between them:
-
-- Within one reactor, the reaction declared first wins. The generator declares a node's
-  timer reactions before its subscription reactions, each group in C++ source order.
-  `execution.yaml` `reaction_order: subscriptions_first` declares the subscription
-  reactions first instead ([Reaction order at one
-  tag](../features/execution-config.md#reaction-order-at-one-tag)).
-- Across reactors, declaration order decides nothing. Reactions of different reactors
-  with no dependency path between them may run on different worker threads at the same
-  time, in either order. Only a connection, or `workers: 1`, serializes them; with one
-  worker the order is the scheduler's, not a promise.
-
-Reordering two subscription callbacks (or two timer callbacks) in a `.cpp` file
-changes their priority, and `reaction_order` changes the priority between a timer and a
-subscription. Neither changes anything between connected reactions. RID assignment
-follows the same declared order.
-
-`after 0` is not "no delay". An LF connection without `after` delivers at
-the writer's tag (t, m), and `after 0` advances one microstep to (t, m+1). An admitted
-topic edge between two nodes of one process is a connection without `after`, so with
-d = 0 the subscription callback runs at the publication tag (t, m). A self edge, a
-cross-federate d = 0 link and a legacy edge, which keeps `after 0`, run at (t, m+1) or
-later. These rules do not protect the *payload* of a legacy edge, which travels over
-DDS rather than through the LF port, see the
-[troubleshooting entry on stale subscriber data](../reference/troubleshooting.md#a-subscriber-callback-sees-stale-data-or-none).
-
-## Running the pipeline
-
-[First LF Run](../getting-started/first-lf-run.md) runs the pipeline on
-`pubsub_example` one command at a time. The [CLI Reference](../reference/cli.md)
-documents every command and flag.
+- [What the Analyzer Reads](extraction.md) describes the Analyze step.
+- [The Generated Program](lf-generation.md) shows the LF code for nodes, services and
+  actions.
+- [Binding Internals](../reference/ros2-lf-binding.md) documents the C API of the
+  binding, and [Code Structure](../reference/code-structure.md#module-layout) lists
+  where each part lives in the repository.

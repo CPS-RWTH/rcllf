@@ -1,18 +1,57 @@
-# Data Model Reference
+# system.json
 
-`colcon lf-analyze` stores what it extracts in Python dataclasses in three layers:
-**Launch**, **Node** and **Communication**. [`SystemGraph`](#systemgraph) joins the layers
-and is the content of `system.json`. All classes serialize to JSON.
+`colcon lf-analyze` writes one `system.json` for each launch file, and `colcon lf-generate`
+reads it. The file is one top-level object, `SystemGraph`, which holds objects in three
+layers: the launch layer (what the launch file starts), the node layer (what the C++
+source of each node creates) and the communication layer (the topics, services and
+actions between the nodes). A node's `message_filters` and tf2 use is held in the
+[detail classes](#detail-classes).
+[What the Analyzer Reads](../design/extraction.md) explains how the analyzer fills them.
 
-The tables list every field with the type it has in the source. The classes for
-message_filters and tf2 share one table under [Detail classes](#detail-classes).
+Each object is a Python dataclass of the analyzer and is written as a JSON object with
+the same field names. The Type column gives the Python type.
 
-Source files:
+## The top-level object (`SystemGraph`) { #systemgraph }
 
-- `tools/colcon_lf/colcon_lf/graph/models.py`
-- `tools/colcon_lf/colcon_lf/launch_analysis/models.py`
-- `tools/colcon_lf/colcon_lf/node_analysis/models.py`
-- `tools/colcon_lf/colcon_lf/comm_analysis/models.py`
+The whole file is one `SystemGraph`.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `name` | `str` | Launch file stem (`bringup` for `bringup.launch.py`) |
+| `launch_graph` | `LaunchGraph` | The launch hierarchy: `root`, `all_nodes`, `context` |
+| `nodes` | `dict[str, NodeInfo]` | Node key (the fully qualified node name) -> node internals |
+| `communication` | `SystemCommunication` | Topics, services and actions between the nodes |
+| `parameter_files` | `dict[str, dict]` | Parameter file name -> parsed YAML content |
+| `schema_version` | `int` | Schema version, `3` in this release. Bumped when the schema changes |
+| `diagnostics` | `list[Diagnostic]` | Hazard findings of the analysis |
+
+Each `Diagnostic` holds `code`, `node`, `topic` and `message`; `node` and `topic` may be
+`null`. The severity belongs to the code: `colcon lf-generate` looks it up in
+[Diagnostic Codes](diagnostic-codes.md) when it reads the file. An empty list means that
+the analysis found no hazard. A `system.json` without a `diagnostics` field
+is older than hazard detection, and `colcon lf-generate` asks for a fresh
+`colcon lf-analyze`.
+
+Two excerpts from the `system.json` of `pubsub_example` and its `bringup.launch.py`. The
+first is the timer list of `nodes.publisher_node`, the second the top-level
+`communication` field:
+
+```json
+"timers": [{"period_ms": 500.0, "callback": "timer_callback", "callback_group": "default_group",
+            "member_variable": "timer_", "created_in": "constructor", "destroyed_in": null,
+            "offset_ms": 500.0, "callback_expr": null}]
+```
+
+```json
+"communication": {"topics": [{"topic": "/sensor_data",
+                              "message_type": "custom_interfaces::msg::SensorData",
+                              "publishers": ["publisher_node"], "subscribers": ["subscriber_node"],
+                              "fields": [{"type": "std_msgs/Header", "name": "header"}, ...],
+                              "after_delay_ns": null}],
+                  "services": [], "actions": [], "endpoint_ids": "node_key"}
+```
+
+---
 
 ## Launch Layer
 
@@ -104,7 +143,7 @@ Fully resolved launch graph rooted at a single launch file.
 |-------|------|-------------|
 | `root` | `LaunchFileInfo` | Root launch file |
 | `all_nodes` | `list[LaunchNodeAction]` | Flattened list with resolved namespaces |
-| `context` | `LaunchContextState` | State accumulated while walking the launch file, see below |
+| `context` | `LaunchContextState` | State accumulated while walking the launch file |
 
 ### LaunchContextState
 
@@ -124,8 +163,8 @@ One input parameter of a ROS 2 callback function.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `name` | `str` | Parameter name (e.g. `"msg"`, `"request"`, `"goal"`) |
-| `type` | `str` | Fully-qualified C++ type (e.g. `"custom_interfaces::msg::SensorData::SharedPtr"`) |
+| `name` | `str` | Parameter name (for example `"msg"`, `"request"`, `"goal"`) |
+| `type` | `str` | Fully-qualified C++ type (for example `"custom_interfaces::msg::SensorData::SharedPtr"`) |
 
 ### CallbackInfo
 
@@ -133,7 +172,7 @@ A callback function of a ROS 2 node: what it receives and what it does.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `name` | `str` | Function name (e.g. `"timer_callback"`) |
+| `name` | `str` | Function name (for example `"timer_callback"`) |
 | `parameters` | `list[CallbackParameter]` | Input parameters (empty for timer callbacks) |
 | `publishers_used` | `list[str]` | Topics published to via `publish()` |
 | `service_clients_used` | `list[str]` | Service names called via `async_send_request` |
@@ -152,7 +191,7 @@ A callback function of a ROS 2 node: what it receives and what it does.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `name` | `str` | C++ member variable name (e.g. `"exclusive_group_"`) |
+| `name` | `str` | C++ member variable name (for example `"exclusive_group_"`) |
 | `type` | `str` | `"MutuallyExclusive"` or `"Reentrant"` |
 
 ### TimerInfo
@@ -162,10 +201,10 @@ A callback function of a ROS 2 node: what it receives and what it does.
 | `period_ms` | `float \| None` | Timer period in milliseconds |
 | `callback` | `str` | Reference to `CallbackInfo.name` |
 | `callback_group` | `str \| None` | Reference to `CallbackGroupInfo.name` |
-| `member_variable` | `str \| None` | C++ member that holds the timer (e.g. `"timer_"`) |
+| `member_variable` | `str \| None` | C++ member that holds the timer (for example `"timer_"`) |
 | `created_in` | `str \| None` | Method that creates it: `"constructor"`, `"on_configure"`, `"on_activate"`, ... |
 | `destroyed_in` | `str \| None` | Method that destroys it: `"on_cleanup"`, `"on_deactivate"`, ... |
-| `offset_ms` | `float` | First fire in milliseconds after the LF start tag. Always 0 from the analyzer, so a timer fires first at the start tag; stock rclcpp fires a wall timer first one period after creation (a later release matches that by default). `execution.yaml` `nodes.<node>.timers.<timer>.offset` overrides it at generation |
+| `offset_ms` | `float` | First fire in milliseconds after the LF start tag. The analyzer sets it to `period_ms` (0 when the period is `null`), as stock rclcpp fires a timer first one period after its creation. `execution.yaml` `nodes.<node>.timers.<timer>.offset` overrides it at generation, and a `period` there without an `offset` moves it to that period |
 | `callback_expr` | `str \| None` | Source text of the callback argument when the analyzer could not model it (so `callback` is `""`); reported as [RCLLF-H007](diagnostic-codes.md#rcllf-h007) |
 
 ### SubscriberInfo
@@ -223,7 +262,7 @@ A callback function of a ROS 2 node: what it receives and what it does.
 | `topic` | `str` | Topic name |
 | `message_type` | `str` | Fully-qualified C++ message type |
 | `qos_depth` | `int \| None` | QoS history depth |
-| `member_variable` | `str \| None` | C++ member that holds the publisher (e.g. `"publisher_"`) |
+| `member_variable` | `str \| None` | C++ member that holds the publisher (for example `"publisher_"`) |
 | `is_lifecycle` | `bool` | True for `rclcpp_lifecycle::LifecyclePublisher` |
 | `created_in` | `str \| None` | Method that creates it |
 | `destroyed_in` | `str \| None` | Method that destroys it |
@@ -235,6 +274,7 @@ A callback function of a ROS 2 node: what it receives and what it does.
 | `topic_param` | `str \| None` | Same as `SubscriberInfo.topic_param` |
 | `serialized_publish` | `bool` | Some call site publishes a serialized message (`rcl_publish_serialized_message`), which the binding refuses at run time |
 | `unconditional` | `bool \| None` | True when the create call runs on every path through the method that creates it; False when it may not; `None` when undecided |
+| `published_in_constructor` | `bool` | True when the constructor, or a helper it calls, publishes on it (before LF time starts). A `transient_local` sample published there is replayed at the start tag ([RCLLF-H018](diagnostic-codes.md#rcllf-h018)). Absent in older `system.json` files, read as false |
 
 ### ServiceClientInfo
 
@@ -267,7 +307,7 @@ A callback function of a ROS 2 node: what it receives and what it does.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `name` | `str` | Parameter name (e.g. `"robot_name"`) |
+| `name` | `str` | Parameter name (for example `"robot_name"`) |
 | `type` | `str` | Type string (`"string"`, `"double"`, `"int"`, `"bool"`, etc.) |
 | `default_value` | `Any \| None` | Default value |
 | `description` | `str \| None` | Parameter description |
@@ -297,7 +337,7 @@ Everything extracted for one ROS 2 node.
 | `action_clients` | `list[ActionClientInfo]` | All action clients |
 | `parameters` | `list[ParameterInfo]` | All declared parameters |
 | `member_variables` | `list[str]` | Member variable names |
-| `lifecycle_callbacks` | `list[str]` | Lifecycle methods (e.g. `"on_configure"`) |
+| `lifecycle_callbacks` | `list[str]` | Lifecycle methods (for example `"on_configure"`) |
 | `lifecycle_hooks_not_chained` | `list[str]` | `on_activate` or `on_deactivate` overrides that do not call the base implementation ([RCLLF-H005](diagnostic-codes.md#rcllf-h005)) |
 | `has_param_callback` | `bool` | True if `add_on_set_parameters_callback` used |
 | `param_callback` | `str \| None` | Callback bound to `add_on_set_parameters_callback` |
@@ -311,10 +351,10 @@ Everything extracted for one ROS 2 node.
 | `unbound_timers` | `list[TimerInfo]` | Timers created outside the constructor and the lifecycle hooks. Not in `timers`, never generated ([RCLLF-H006](diagnostic-codes.md#rcllf-h006)) |
 | `thread_action_senders` | `list[dict[str, str]]` | Threads the node starts that send action feedback or a result: `thread`, `started_in`, `action` |
 | `unbound_endpoints` | `list[dict[str, str]]` | Endpoints created outside the constructor and the lifecycle hooks: `kind`, `topic`, `method`, `callback` |
-| `template_base_endpoints` | `list[dict[str, str]]` | Template base classes that create endpoints in their constructor: `base`, `calls` |
+| `template_base_endpoints` | `list[dict[str, str]]` | Template base classes that create endpoints in their constructor and could not be substituted: `base`, `calls`, `reason` |
 | `main_outside_callbacks` | `list[dict[str, str]]` | Work `main()` does on the node outside executor callbacks: `source`, `call` |
 | `compile_variant_issues` | `list[dict[str, str]]` | Compile definitions that select the source variant could not be told apart: `source`, `reason`, `fatal` |
-| `base_classes_merged` | `list[str]` | Workspace base classes merged into this node, most base first |
+| `base_classes_merged` | `list[str]` | Workspace base classes merged into this node, most base first; a substituted template base as the node names it (`EchoBase<std_msgs::msg::Int32>`) |
 | `compile_defines` | `list[str]` | `-DNAME[=VALUE]` definitions of the executable target the node was analyzed under |
 
 ### CMakeInfo
@@ -347,7 +387,7 @@ Parsed information from a single `CMakeLists.txt`.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `topic` | `str` | Fully resolved topic name (e.g. `"/robot_1/sensor_data"`) |
+| `topic` | `str` | Fully resolved topic name (for example `"/robot_1/sensor_data"`) |
 | `message_type` | `str` | Fully-qualified C++ message type |
 | `publishers` | `list[str]` | Publishing node keys |
 | `subscribers` | `list[str]` | Subscribing node keys |
@@ -386,13 +426,7 @@ All inter-node communication connections in a ROS 2 system.
 | `topics` | `list[TopicConnection]` | All topic connections |
 | `services` | `list[ServiceConnection]` | All service connections |
 | `actions` | `list[ActionConnection]` | All action connections |
-| `endpoint_ids` | `str` | `"node_key"`: endpoints name a key of `SystemGraph.nodes`, one per node instance |
-
-An endpoint is the node key, so an edge between two instances of one node class
-names both instances. A `system.json` written before that has no
-`endpoint_ids` and lists endpoints by the node name in the code (`"node_name"`).
-`colcon lf-generate` still reads such a file, unless one of its endpoint names
-belongs to two or more nodes; then it stops and asks for a fresh `colcon lf-analyze`.
+| `endpoint_ids` | `str` | `"node_key"`: endpoints name a key of `SystemGraph.nodes`, one per node instance, so an edge between two instances of one node class names both instances. An older `system.json` has no `endpoint_ids` and names endpoints by the node name in the code (`"node_name"`). `colcon lf-generate` reads such a file unless one of its endpoint names belongs to two or more nodes; then it stops and asks for a fresh `colcon lf-analyze` |
 
 ---
 
@@ -416,40 +450,11 @@ hazard checks read them.
 
 ---
 
-## SystemGraph
+## Source files
 
-`colcon lf-analyze` writes one `SystemGraph` per launch file to `system.json`, and
-`colcon lf-generate` reads it.
+The dataclasses are defined in:
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `name` | `str` | Launch file stem (`bringup` for `bringup.launch.py`) |
-| `launch_graph` | `LaunchGraph` | The launch hierarchy: `root`, `all_nodes`, `context` |
-| `nodes` | `dict[str, NodeInfo]` | Node key (the fully qualified node name) -> node internals |
-| `communication` | `SystemCommunication` | Topics, services and actions between the nodes |
-| `parameter_files` | `dict[str, dict]` | Parameter file name -> parsed YAML content |
-| `schema_version` | `int` | Schema version, `3` in this release. Bumped when the schema changes |
-| `diagnostics` | `list[Diagnostic]` | Hazard findings of the analysis, see below |
-
-Each `Diagnostic` holds `code`, `node`, `topic` (both may be `null`) and `message`. It has
-no severity: the severity of a code is looked up in [Diagnostic codes](diagnostic-codes.md)
-when `colcon lf-generate` reads the file. A `system.json` without a `diagnostics` field
-predates hazard detection, and `lf-generate` asks for a fresh `colcon lf-analyze`. An empty
-list means "analyzed, none found".
-
-Two excerpts from the `system.json` of `pubsub_example` and `bringup.launch.py`:
-
-```json
-"timers": [{"period_ms": 500.0, "callback": "timer_callback", "callback_group": "default_group",
-            "member_variable": "timer_", "created_in": "constructor", "destroyed_in": null,
-            "offset_ms": 0.0, "callback_expr": null}]
-```
-
-```json
-"communication": {"topics": [{"topic": "/sensor_data",
-                              "message_type": "custom_interfaces::msg::SensorData",
-                              "publishers": ["publisher_node"], "subscribers": ["subscriber_node"],
-                              "fields": [{"type": "std_msgs/Header", "name": "header"}, ...],
-                              "after_delay_ns": null}],
-                  "services": [], "actions": [], "endpoint_ids": "node_key"}
-```
+- `tools/colcon_lf/colcon_lf/graph/models.py` (`SystemGraph`)
+- `tools/colcon_lf/colcon_lf/launch_analysis/models.py` (launch layer)
+- `tools/colcon_lf/colcon_lf/node_analysis/models.py` (node layer and detail classes)
+- `tools/colcon_lf/colcon_lf/comm_analysis/models.py` (communication layer)

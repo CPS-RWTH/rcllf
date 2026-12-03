@@ -7,7 +7,8 @@ whole federate F until x's cutoff, publication tag + d_x + T_x. A sample F
 publishes at the release tag t of x then leaves F at t + T_x or later, while
 the cutoff of an admitted edge y out of F counts from the tag: t + d_y + T_y.
 When y closes a cycle back to x's publisher federate and
-T_x > T_y + d_y, a loss on x turns y's samples NOT_READY / publisher_late:
+T_x > T_y + d_y, a loss on x turns y's samples NOT_READY, counted late at
+the receiver's reconcile:
 the brake_first case (brake edge T = 200 ms, sensor edges T = 100 ms,
 d = 5 ms). The radar_k case of the same config (radar stall 100 ms, brake
 edge in the other direction T = 200 ms) does not spill. Generation warns,
@@ -73,6 +74,10 @@ def test_brake_shaped_stall_longer_than_the_other_direction_warns(tmp_path):
         "/state (b -> a) T = 100 ms + d = 0 ms."), msg
     assert "the T of a blocking edge is at most the smallest T + d" in msg, msg
     assert "raise those maxwait_ms to at least 200 ms" in msg, msg
+    # The binding has no publisher_late counter; the reconcile
+    # summary counts these samples under "late".
+    assert "(NOT_READY at the join, counted late in the receiver's reconcile summary)" in msg, msg
+    assert "publisher_late" not in msg, msg
 
 
 def test_radar_shaped_stall_shorter_than_the_other_direction_does_not_warn(tmp_path):

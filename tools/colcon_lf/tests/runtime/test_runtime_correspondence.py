@@ -30,6 +30,10 @@ pytestmark = pytest.mark.runtime
 # later hop of a chain of such edges.
 D_NS = 0
 HOP_MICRO = 0
+# corr_publisher's 200 ms wall timer. The analyzer sets its offset to the
+# period, as stock rclcpp fires a timer first one period after creation,
+# so the timer fires at k * 200 ms for k = 1, 2, ...; its counter
+# starts at 1, so tick t runs at tag (t * TICK_NS, 0).
 TICK_NS = 200_000_000
 
 
@@ -122,7 +126,7 @@ def test_fixture_dispatches_exactly_what_was_published(monkeypatch, scenario):
     # Every record due at a tag is delivered at that tag in one
     # reaction (the callback once per record, in ordinal order), so the
     # per_tick records of `many` share the microstep instead of taking one each.
-    expected_tags = [((t - 1) * TICK_NS + D_NS, HOP_MICRO) for t in ticks for _ in range(per_tick)]
+    expected_tags = [(t * TICK_NS + D_NS, HOP_MICRO) for t in ticks for _ in range(per_tick)]
     assert [(el, ms) for el, ms, _ in tags] == expected_tags, f"{scenario}: dispatch tags {tags}"
     ordinals = [o for _, _, o in tags]
     assert ordinals == sorted(ordinals) and len(set(ordinals)) == len(ordinals), ordinals
@@ -264,12 +268,12 @@ def test_pubsub_correspondence_matched_and_timing_parity(monkeypatch):
 # A missing message runs the deadline callback and the
 # message_lost callback, each one registered, once, in the same reaction, with
 # the same logical count. Expected values from the fixture source: `one`
-# publishes ordinal t on /corr/a at tick t, elapsed (t - 1) * 200 ms; the
-# drain runs at d = 0, microstep 0. Dropping ordinal 2 on corr_sub_1's
-# edge makes ordinal 2 missing at tag (200 ms, 0), the first missing message
+# publishes ordinal t on /corr/a at tick t, elapsed t * 200 ms (first tick one
+# period after start); the drain runs at d = 0, microstep 0. Dropping
+# ordinal 2 on corr_sub_1's edge makes ordinal 2 missing at tag (400 ms, 0), the first missing message
 # of that subscription, so total 1 and change 1.
 DROP_ORDINAL = 2
-DROP_TAG = ((DROP_ORDINAL - 1) * TICK_NS + D_NS, HOP_MICRO)
+DROP_TAG = (DROP_ORDINAL * TICK_NS + D_NS, HOP_MICRO)
 _HOOK_LINE = re.compile(r"\[(corr_sub_\d)\]: (MISSING|LOST) sub=\S+ total=(\d+) change=(\d+)")
 
 
@@ -383,10 +387,13 @@ def test_physical_deadline_events_never_reach_the_hooks(monkeypatch):
     the dropped message.
 
     Expected values from the fixture source: corr_sub_1's edge carries a record at
-    200 k ms for k = 0..9 (the dropped ordinal 2 at 200 ms is a missing record, which
-    restarts the window too). A window ends at every 20 ms after the last record, so each
-    200 ms gap holds nine that end before the next record, at 200 k + 20 j ms (j = 1..9),
-    and after the last record at 1800 ms they go on at 1800 + 20 j ms until the stop.
+    200 k ms for k = 1..10 (first tick one period after start; the dropped
+    ordinal 2 at 400 ms is a missing record, which restarts the window too). The
+    startup drain opens the first window at 0. A window ends at every 20 ms after the
+    last record or the start, so each 200 ms gap, the one before the first record
+    included, holds nine that end before the next record, at 200 k + 20 j ms (k = 0..9,
+    j = 1..9), and after the last record at 2000 ms they go on at 2000 + 20 j ms until
+    the stop.
     """
     log, d, _, calls = _missing_run(
         monkeypatch, CORR_DEADLINE_HOOK="1", CORR_MESSAGE_LOST_HOOK="1", CORR_PHYSICAL_DEADLINE_MS="20")
@@ -395,11 +402,11 @@ def test_physical_deadline_events_never_reach_the_hooks(monkeypatch):
     assert physical and physical[-1] >= 9, f"DDS counted no physical deadline misses: {physical}"
     _assert_no_refused_wake(log)
     ends = _silence_ends(log, d["edge"])
-    gaps = [(200 * k + 20 * j) * _MS for k in range(9) for j in range(1, 10)]
+    gaps = [(200 * k + 20 * j) * _MS for k in range(10) for j in range(1, 10)]
     assert ends[:len(gaps)] == gaps, f"deadline windows between the records: {ends[:len(gaps)]}"
     tail = ends[len(gaps):]
-    assert tail == [(1800 + 20 * j) * _MS for j in range(1, len(tail) + 1)], f"after the last record: {tail}"
-    # The drop at 200 ms follows the nine windows of the first gap; totals count both.
+    assert tail == [(2000 + 20 * j) * _MS for j in range(1, len(tail) + 1)], f"after the last record: {tail}"
+    # The drop at 400 ms follows the 18 windows of the first two gaps; totals count both.
     mine = [c for c in calls if c[0] == "corr_sub_1"]
     missing = [c for c in mine if c[1] == "MISSING"]
     assert missing == [("corr_sub_1", "MISSING", n, 1) for n in range(1, len(ends) + 2)], (
@@ -412,19 +419,20 @@ def test_deadline_window_wake_never_collides_with_a_queued_drain(monkeypatch):
     """A 300 ms deadline against a 200 ms timer runs no window before the last
     record and refuses no drain wake.
 
-    The startup drain schedules the window's end at 300 ms. The record at 200 ms moves
-    the end to 500 ms and schedules that, so the drain at 300 ms finds no window ended
-    and wants 500 ms again, an event that is already queued: reactor-c refuses it and the
-    carrier is terminalized, unless the binding claims each wake once. Expected values:
-    records every 200 ms restart the window before it ends, so the first window ends 300
-    ms after the last record (1800 ms), then every 300 ms until the stop.
+    The startup drain schedules the window's end at 300 ms. The first record, at 200 ms
+    (one timer period after start), moves the end to 500 ms and schedules that, so
+    the drain at 300 ms finds no window ended and wants 500 ms again, an event that is
+    already queued: reactor-c refuses it and the carrier is terminalized, unless the
+    binding claims each wake once. Expected values: records every 200 ms (200 to 2000
+    ms) restart the window before it ends, so the first window ends 300 ms after the
+    last record (2000 ms), then every 300 ms until the stop.
     """
     log, d, _, calls = _missing_run(
         monkeypatch, CORR_DEADLINE_HOOK="1", CORR_MESSAGE_LOST_HOOK="1", CORR_PHYSICAL_DEADLINE_MS="300")
     _assert_no_refused_wake(log)
     ends = _silence_ends(log, d["edge"])
-    assert ends == [(1800 + 300 * j) * _MS for j in range(1, len(ends) + 1)], (
-        f"deadline windows: {ends}, expected none before the last record at 1800 ms")
+    assert ends == [(2000 + 300 * j) * _MS for j in range(1, len(ends) + 1)], (
+        f"deadline windows: {ends}, expected none before the last record at 2000 ms")
     mine = [c for c in calls if c[0] == "corr_sub_1"]
     assert mine == [("corr_sub_1", "MISSING", 1, 1), ("corr_sub_1", "LOST", 1, 1)] + [
         ("corr_sub_1", "MISSING", n, 1) for n in range(2, len(ends) + 2)], mine

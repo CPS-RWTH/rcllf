@@ -1,93 +1,70 @@
-# Example Packages
+# Examples
 
-Each example is a small ROS 2 package for one ROS 2 pattern: a timer, a topic, a
-service, an action and so on. Each page runs its example with stock ROS 2 and under
-rcllf, then points at what to look at in the output and in the generated files. The
-commands are those of the [Quickstart](../getting-started/index.md).
+The examples are eleven ROS 2 packages in `packages/src/`. Each adds one ROS 2
+construct to the ones before it, so they are numbered in reading order. Every example
+runs its package as stock ROS 2 and under rcllf and compares the output and the
+generated files. Together they cover every construct that rcllf converts, each in a
+system small enough to read. They run in the dev container that
+[Getting Started](../getting-started/index.md) sets up.
 
-| Package | Pattern | Nodes | Launch file | Built at first start | Runs under rcllf |
-|---------|---------|-------|-------------|----------------------|------------------|
-| [timer_example](timer-example.md) | Wall timer | 1 | `timer_node.launch.py` | yes | yes |
-| [pubsub_example](pubsub-example.md) | Publish/Subscribe | 2 | `bringup.launch.py` | yes | yes |
-| [service_example](service-example.md) | Service (request/response) | 2 | `bringup.launch.py` | yes | yes |
-| [action_example](action-example.md) | Action (goal/feedback/result) | 2 | `bringup.launch.py` | no | yes |
-| [component_example](component-example.md) | Composable node | 1 | `component_node.launch.py` | no | yes |
-| [lifecycle_example](lifecycle-example.md) | Lifecycle state machine | 1 | `lifecycle_node.launch.py` | yes | yes |
-| [parameter_example](parameter-example.md) | Parameters + YAML config | 1 | `parameter_node.launch.py` | no | yes |
-| [callback_group_example](callback-group-example.md) | Callback groups + MultiThreadedExecutor | 1 | `callback_group_node.launch.py` | no | yes |
-| [fusion_example](fusion-example.md) | message_filters ExactTime and ApproximateTime | 4 | `bringup.launch.py` | yes | yes |
-| [brake_fusion](brake-fusion.md) | stock vs rcllf: deterministic stopping position on a MuJoCo plant | 8 | `t2_separate.launch.py`, `t2_approx.launch.py` | yes | yes |
-| [fanin_order_example](../getting-started/index.md#4-two-publishers-one-subscriber) | Two publishers into one subscription: plain ROS 2 vs rcllf delivery order | 3 | `gg.launch.py` | yes | yes |
-| custom_interfaces | Message/Service/Action definitions | 0 | N/A | yes | N/A |
-| [system_bringup](system-bringup.md) | Launch orchestration | 6 (from included packages) | `system_bringup.launch.py` | no | yes |
+| # | Example | ROS 2 construct | What to look for under rcllf | Built at first start |
+|---|---|---|---|---|
+| 1 | [Timers](timer-example.md) (`timer_example`) | a wall timer | the timer becomes an LF timer with the same period and the same first tick | yes |
+| 2 | [Publish and Subscribe](pubsub-example.md) (`pubsub_example`, the package of Getting Started) | a topic between two nodes | every publish is followed by its delivery at the same logical time | yes |
+| 3 | [Parameters](parameter-example.md) (`parameter_example`) | a parameter file in the launch file | the node gets the same parameter values | no |
+| 4 | [Services](service-example.md) (`service_example`) | a service with a client and a server | request, handling and response run at one logical time, in this order | yes |
+| 5 | [Actions](action-example.md) (`action_example`) | an action with goal, feedback and result | the same feedback and result in every run; the server sends feedback and results from its callbacks | no |
+| 6 | [Lifecycle Nodes](lifecycle-example.md) (`lifecycle_example`) | a managed lifecycle node | the generated program configures and activates the node before it starts the node's timer | yes |
+| 7 | [Components](component-example.md) (`component_example`) | a composable node | the generated program loads the component itself, without a container process | no |
+| 8 | [Callback Groups](callback-group-example.md) (`callback_group_example`) | MutuallyExclusive and Reentrant groups | callbacks of a MutuallyExclusive group never overlap, Reentrant callbacks may, and one callback never runs in parallel with itself | no |
+| 9 | [Sensor Fusion](fusion-example.md) (`fusion_example`) | two `message_filters` synchronizers | each synchronizer forms the same pairs in every run | yes |
+| 10 | [A Multi-Package System](system-bringup.md) (`system_bringup`) | a launch file that includes other packages | the whole launch tree becomes one program with the same node names | no |
+| 11 | [Closed Loop with a Simulator](brake-fusion.md) (`brake_fusion`) | eight nodes and a simulated vehicle | the vehicle stops at the same position in every run | yes |
 
-The dev container builds a package with "Built at first start: no" only when you
-select it. Each of those pages gives the command (see
-[Running examples](#running-examples)).
+## Run an example { #running-examples }
 
-### custom_interfaces
-
-The message, service and action types shared by the example packages:
-`msg/SensorData.msg` (used by `pubsub_example`), `srv/ProcessData.srv` (used by
-`service_example`), `action/Analyze.action` (used by `action_example`), and the
-`BrakeCmd`, `SyncSample`, `Detections`, `FusedState` and `Plan` messages used by
-`brake_fusion` and other examples. The package has no nodes and no launch files, so
-rcllf generates nothing for it. colcon builds it as a dependency of the packages that
-use it.
-
-### More example packages
-
-These packages have no page of their own. Each package directory describes its launch
-files, and `colcon lf-analyze --package <name>` shows what rcllf finds.
-
-| Package | Pattern |
-|---------|---------|
-| `multi_service_example` | one server node hosting two services of different types (`custom_interfaces/srv/ProcessData` and `example_interfaces/srv/AddTwoInts`) and a client; `ros2 launch multi_service_example bringup.launch.py` |
-| `reentrant_fanout_example` | reentrant callback group concurrency in stock ROS 2 versus the serialized dispatch of the LF binding: a publisher and a worker node, `ros2 launch reentrant_fanout_example bringup.launch.py` |
-| `action_full_example` | full action lifecycle: feedback timer, rejection, cancellation, sequential goals |
-| `action_example` (`dual.launch.py`) | one action server and one client in a single launch file of two nodes |
-| `handle_matching_example` | a binding corner case: matching publisher and subscription handles |
-| `tf2_acq_example`, `sync_oracle_showcase`, `bna_example` | tf2 acquisition lookups, a `message_filters` oracle corpus, and the `BoundedNearestToAnchor` synchronizer policy |
-
-
-### Test fixtures
-
-Used by the CI runtime tests, not meant as reference code: `basic_components`,
-`correspondence_fixture`, `same_tag_fixture`, `take_skip_fixture` and the packages
-under `packages/src/fixtures/`.
-
-## Running examples
-
-Examples run with `ros2 launch` inside the `dev` container (no Compose profile
-needed). The container's first start builds the runtime and the packages marked
-"yes" in the table above. Name any other example in `ENTRYPOINT_PACKAGES`, and the
-start builds that package and what it depends on:
+Run a package as stock ROS 2 and under rcllf inside the dev container:
 
 ```bash
-docker compose run --rm -e ENTRYPOINT_PACKAGES="action_example" dev \
-  ros2 launch action_example bringup.launch.py
+cd packages && source install/setup.bash
+ros2 launch <package> <launch file>                        # stock ROS 2
+colcon lf --package <package> && source install/setup.bash
+ros2 lf launch <package> <launch stem>                     # under rcllf
 ```
 
-- Name several packages separated by spaces, or pass `ENTRYPOINT_PACKAGES=all` to
-  build everything.
-- A launch file that includes another package's launch file needs that package too:
-  `system_bringup` needs `ENTRYPOINT_PACKAGES="system_bringup parameter_example"`.
-- Packages built once stay in the workspace, so later starts with a different
-  selection add to them.
-
-To run an example under rcllf, start the container with the same selection and run
-`colcon lf --package <name>` and `ros2 lf launch <name> <launch stem>` inside it, as
-each page shows.
-
-## Analyzing examples
-
-`colcon lf-analyze` alone writes the system model (`system.json`) and the diagrams
-without generating a program:
+The launch stem is the name of the launch file without `.launch.py`. The first start of
+the dev container builds the rcllf runtime and the packages marked "yes" in the table.
+To build another package, name it in
+[`ENTRYPOINT_PACKAGES`](../reference/docker.md#build-settings) when you start the
+container. The start then builds that package and the packages it depends on:
 
 ```bash
-# inside the dev container
-cd packages
-colcon lf-analyze --package pubsub_example --launch-file bringup.launch.py
+docker compose run --rm -e ENTRYPOINT_PACKAGES="action_example" dev
 ```
 
-The [CLI Reference](../reference/cli.md#colcon-lf-analyze) lists the options.
+- Several packages are separated by spaces. `ENTRYPOINT_PACKAGES=all` builds every
+  package.
+- A package that was built once stays in the workspace, so a later start with another
+  selection adds to it.
+
+## More packages in the workspace
+
+`packages/src/` holds these packages besides the eleven examples:
+
+| Package | What it is | Start it with |
+|---|---|---|
+| `custom_interfaces` | the message, service and action types of the examples. It has no nodes, so rcllf generates nothing for it | built as a dependency |
+| `fanin_order_example` | two publishers into one subscription, run in [step 4 of the Quickstart](../getting-started/index.md#4-two-publishers-one-subscriber) | `ros2 launch fanin_order_example gg.launch.py` |
+| `multi_service_example` | one server node with two services of different types, and a client that calls both | `ros2 launch multi_service_example bringup.launch.py` |
+| `reentrant_fanout_example` | a subscription in a Reentrant group. Under stock ROS 2 its callback runs several times at once, under rcllf one run at a time | `ros2 launch reentrant_fanout_example bringup.launch.py` |
+| `action_example`, other launch files | more action cases, listed under [Other launch files](action-example.md#other-launch-files) | `ros2 launch action_example cancel.launch.py` |
+| `action_full_example` | an action server that sends feedback from a thread of its own. rcllf refuses it with [RCLLF-H011](../reference/diagnostic-codes.md#rcllf-h011) | `ros2 launch action_full_example bringup.launch.py` |
+| `handle_matching_example` | two subscriptions of one node on the same topic, and callbacks given as lambdas | `ros2 launch handle_matching_example twin_sub.launch.py` |
+| `tf2_acq_example` | the example of [tf2 Lookups](../features/tf2.md) | `ros2 launch tf2_acq_example bringup.launch.py` |
+| `sync_oracle_showcase` | the test system of [message_filters Synchronizers](../features/message-filters.md) | `ros2 launch sync_oracle_showcase corpus.launch.py` |
+| `bna_example` | the example of the [BoundedNearestToAnchor Synchronizer](../features/bna-synchronizer.md) | `ros2 launch bna_example bringup.launch.py` |
+
+
+## Next
+
+Start with [Timers](timer-example.md): one node whose wall timer becomes an LF timer.

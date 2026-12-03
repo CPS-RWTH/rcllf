@@ -1,28 +1,58 @@
 # Features
 
-This page lists every capability that has its own page. The **Status** column uses
-the words of the [Support Matrix](support-matrix.md):
+Each feature below changes one part of how a converted system behaves or how you
+inspect it. They are grouped by what you want to do: control which message a callback
+receives, run the generated program, synchronize topics and look up transforms, drive a
+simulator, and inspect a system and its runs.
 
-- *supported*: the generator accepts the feature.
-- *validated*: an evaluation run backs it.
-- *experimental*: it is generated and smoke-tested but has no evaluation behind it.
+A feature marked *experimental* is generated and smoke-tested, and no evaluation run
+has measured it yet. An *evaluation run* is one of the measured runs of the rcllf
+paper; their data is kept outside this repository. The
+[Support Matrix](support-matrix.md) gives the status and the limits of every feature.
 
-The matrix also lists every diagnostic code and the limits of each feature. The
-[CLI reference](../reference/cli.md) lists the commands that produce the converted
-program.
+## Message delivery
 
-| Capability | What it does | Status | Docs |
-|---|---|---|---|
-| **Publication correspondence** | Pairs every publish on a topic edge with the dispatch of its subscriber and reports a sample that never arrives as lost. | Supported, validated | [Publication Correspondence](correspondence.md) |
-| **Missing messages** | What your node sees when an expected sample does not arrive in time, and how the run reports it. | Supported, validated | [Missing Messages](missing-messages.md) |
-| **Execution configuration** | Sets the take policy (`skip` or `block`, and the timeout) per node or per subscription, and explains the QoS hazard warnings. | Supported | [Execution Configuration](execution-config.md) |
-| **Callback groups** | Maps `MutuallyExclusive` and `Reentrant` groups onto LF sub-reactors. A reactor is a singleton, so one callback running twice at once is not reproduced automatically. | Supported, experimental | [Callback Groups](../design/callback-groups.md) |
-| **message_filters** | Converts two-input `ExactTime` and `ApproximateTime` synchronizers and refuses other forms. | Supported, validated | [message_filters](message-filters.md) |
-| **BNA synchronizer** | `BoundedNearestToAnchor`, a synchronizer policy that pairs an anchor with the nearest sample in a hard window. | Supported, experimental | [BNA Synchronizer](bna-synchronizer.md) |
-| **tf2** | A tf2 lookup is supported through `rcllf_tf2::AcquisitionLookup`. A direct `Buffer` lookup is refused. | Supported, experimental | [tf2](tf2.md) |
-| **Federation** | Splits a generated program across OS processes under the LF RTI. DDS still carries all data. Opt-in with `--federate`. | Supported per node, experimental otherwise | [Federation](federation.md) |
-| **Fast mode** (`--fast`, `--timeout`) | Runs a generated program faster than physical time and ends it at a logical time. Also settable through `RCLLF_LF_ARGS`. | Supported | [Fast Mode](fast-mode.md) |
-| **Plants** (`rcllf_plant`) | Runs a simulated plant such as MuJoCo behind one checked request per step. | Supported, experimental | [Plants](plants.md) |
-| **Soundness checker** | Compares the extracted model with the publishers and subscriptions seen in a real run. | Supported | [Soundness Checker](soundness.md) |
-| **Visualizations** | Draws the extracted system as Graphviz graphs (SVG by default, PDF with `--format pdf`). | Supported | [Visualizations](visualizations.md) |
-| **Tracing** | LTTng tracing of a run and the `lf-eval` command, which turns a trace into seven metrics, four of them computed from the trace events. | Supported | [Tracing](tracing.md) |
+- [Publication Correspondence](correspondence.md): the message that each subscriber
+  callback receives at a fixed logical time, and the conditions a publisher must meet
+  for rcllf to give that guarantee.
+- [Missing Messages](missing-messages.md): what your node and the log see when a
+  message does not arrive in time.
+- [External Topics](external-topics.md): how messages enter the program from a node
+  outside the converted system, such as a driver or a bag.
+
+## Running a system
+
+- [Fast Mode](fast-mode.md): run a test or simulation faster than the wall clock and
+  end it at a fixed logical time.
+- [Run as Several Processes (Federation)](federation.md): split the generated program
+  into one process per node (supported), or per launch process or in your own grouping,
+  on one host or several (experimental).
+
+## Synchronizers and transforms
+
+- [message_filters Synchronizers](message-filters.md): a node that fuses two topics
+  with `ExactTime` or `ApproximateTime`.
+- [BoundedNearestToAnchor Synchronizer](bna-synchronizer.md) (experimental): a hard time
+  window and a decision for every message of one topic.
+- [tf2 Lookups](tf2.md) (experimental): a node that looks up transforms.
+
+## Simulation
+
+- [Simulated Plants](plants.md) (experimental): a node that steps a simulator, such as
+  MuJoCo, in a closed loop.
+
+## Inspecting a system
+
+- [System Graphs](visualizations.md): draw the system that the analyzer read, before
+  you generate code.
+- [Record and Analyze a Trace](tracing.md): measure the latency, ordering, CPU use and
+  drops of a run.
+- [Check the Model Against a Real Run (Soundness Checker)](soundness.md): find
+  connections that the analyzer missed.
+
+## Next steps
+
+- [Support Matrix](support-matrix.md): the status, limits and diagnostic codes of every
+  feature.
+- [execution.yaml](execution-config.md): every key that sets a feature per node or per
+  topic.

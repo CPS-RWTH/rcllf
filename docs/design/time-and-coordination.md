@@ -1,469 +1,373 @@
-# Time & Coordination Model
-
-This page defines what rcllf means by *logical time*, *tag*, *after delay*,
-*federation* and *determinism*, and which of these terms applies to which way of
-running a converted system.
-
-Lingua Franca (LF) supports more than one coordination scheme, and the schemes have
-**disjoint vocabularies**: each term belongs to exactly one regime.
-
-[Execution Model](architecture.md), [LF Code Generation](lf-generation.md) and
-[Federation](../features/federation.md) use the vocabulary defined here.
-
----
-
-## The three coordination regimes
-
-A *coordination regime* is the mechanism that advances logical time consistently
-across all the reactors in a program. LF defines three, and rcllf generates all three:
-the unfederated program is the default, `--federate` generates a centralized
-federation, and decentralized federation is experimental and opt-in with
-`--coordination decentralized`.
-
-### Regime 1 (Unfederated)
-
-!!! success "Validated"
-    The full pipeline (extraction, generation, `lfc` compilation, execution) is
-    exercised on this regime. Inside each OS process `ros2_lf_binding` assumes a
-    single LF environment (`envs[0]`); a federated program runs one such process per
-    federate. [ADR 0001](adr/0001-lf-owns-time.md) applies here.
-
-One OS process, one LF environment, one reactor-c scheduler. All reactors share an
-in-process event queue. A tag is "safe to process" as soon as the scheduler holds no
-earlier event. There is no coordinator and no network, so nothing can be late.
-
-**Vocabulary that belongs to this regime:** logical time, tag, microstep, `after`
-delay, reaction declaration order, logical action.
-
-### Regime 2 (Federated, centralized)
-
-!!! note "Supported for `--federate per-node`; other partitions experimental"
-    The default coordination of `colcon lf-generate --federate`. One process per node
-    (`--federate per-node`) under this regime is a supported deployment of this
-    release, and CI builds and runs federated systems on every change. Per-process
-    partitions, a custom federation YAML and federation across hosts are experimental:
-    smoke runs show that they run and that the expected messages flow, without the
-    evaluation evidence Regime 1 has.
-
-The program is split into federates (one OS process each), and a **Run-Time
-Infrastructure (RTI)** daemon mediates every cross-federate tag advance. A federate
-blocks at a tag boundary until the RTI grants it permission to proceed. The RTI holds
-back every advance until it is provably safe, so **messages are never tardy in this
-regime**: a federate waits instead.
-
-The cost is that the RTI is the single point of coordination and the coordination
-bottleneck. It is on the critical path of every cross-federate tag advance, and the
-federation is all-or-nothing (if any federate stalls, the rest stall behind it).
-[Federation](../features/federation.md) describes the operational consequences.
-
-**Vocabulary that belongs to this regime:** RTI, federate, federation, message
-routing through the RTI, "safe to advance", tag advance grant, all-or-nothing
-progress.
-
-### Regime 3 (Federated, decentralized)
-
-!!! warning "Experimental"
-    `colcon lf-generate --federate ... --coordination decentralized` emits LF's
-    `coordination: decentralized` target property and a per-cross-federate-input
-    STP (safe-to-process) offset with a logging tardy handler. Example:
-    `pubsub_example` with 2 federates, see
-    [Federation: Coordination mode](../features/federation.md#coordination-mode).
-    Experimental means that it builds and runs and that tardiness shows up as
-    described below. The fault and availability story below (the CAL tradeoff
-    this regime exists for) is **not** implemented: a stalled federate still
-    stalls the whole federation, as under centralized coordination.
-
-The RTI still starts the federation and coordinates its stop, but it does not grant
-tag advances. Each federate decides locally when a tag is safe to process, using a
-**safe-to-process (STP) offset**: a per-federate allowance for how far physical time
-must lead a logical tag before that tag may be processed. The decision is local, so a
-message can arrive after its tag has already been processed (it is **tardy**), and the
-program must supply a **tardy handler** that says what to do with it.
-
-By accepting tardiness, a decentralized federation can keep making progress when a
-peer is slow or unreachable. This is the **consistency-availability-latency (CAL)
-tradeoff**, and it exists **only** in this regime. A centralized federation trades
-availability for consistency by construction. An unfederated program has no tradeoff
-to make.
-
-**Vocabulary that belongs to this regime, and nowhere else:** STP offset, tardiness,
-tardy message, tardy handler, CAL tradeoff, availability under faults.
-
-### Regime property summary
-
-| Regime | Message routing | Tardiness | Fault / availability story | Status in rcllf |
-|---|---|---|---|---|
-| Unfederated (single process) | in-process event queue | n/a | n/a | **Validated** |
-| Federated, centralized | via RTI | **never tardy** | RTI is coordination bottleneck. All-or-nothing | **Supported** for `--federate per-node`, **Experimental** for other partitions |
-| Federated, decentralized | peer-to-peer | **possible** (STP offsets) | CAL tradeoff space. Can stay available under faults | **Experimental** (STP/tardiness only. Fault story not implemented) |
-
-### Keeping the vocabularies apart
-
-The three vocabulary lists above are exclusive:
-
-- Under an RTI (centralized coordination) no message is ever tardy, so STP offsets
-  and tardiness do not apply.
-- Tardiness, STP offsets, tardy handlers and the CAL tradeoff apply only to
-  decentralized federation (`--coordination decentralized`), never to rcllf's
-  federation in general. Centralized is the default.
-- When these docs say "federation" without a qualifier, they mean centralized
-  federation, the default.
-
----
-
-## Logical time, tags, and the LET connection
-
-### Logical time and tags
-
-**Logical time** is a discrete clock shared by every reactor in an LF program. It is
-not a measurement: it advances only when the scheduler advances it, from one event to
-the next, and never *during* a reaction.
-
-A **tag** is a pair `(logical time, microstep)` that totally orders every event in the
-program. Two events at the same logical time but different microsteps are still
-strictly ordered. Reactions triggered at the same tag are ordered by their declaration
-order within a reactor and by the dependency graph across reactors. This tagged-event
-model, and the determinism argument built on it, is the reactor model of Lohstroh
-et al. [1].
-
-Reactor semantics are *sparse* rather than dense-tick: tags exist where events exist,
-not at every instant of a global clock [8]. An LF program with a 10 ms timer does no
-work between two firings, where a dense-tick model would step through every tick.
-
-### What LET is
-
-**Logical Execution Time (LET)** originates with Giotto [2]. A LET task has a declared
-interval. It **reads its inputs at the release instant** of that interval and its
-**outputs become visible at the deadline** of that interval, regardless of when
-within the interval the code ran or how long it took. The task is treated as
-taking zero time and then jumping to its deadline. Kirsch and Sokolova [3] give the
-mature statement of the paradigm: LET buys *time determinism* (when values become
-visible is fixed by the schedule, not by execution time) and *data-flow determinism*
-(which value a reader observes is fixed by the same schedule).
-
-LET is the standard answer to scheduling jitter in automotive multicore software [4].
-
-### Why `after` delays are a LET-style contract, not a latency measurement
-
-Every connection between two nodes has a declared delay d. The default is 0; you set
-it with `--after-delay` or in `execution.yaml` (see
-[Execution Configuration](../features/execution-config.md#the-after-delay-default)).
-Where d is applied depends on the connection:
-
-- A service and a legacy topic edge are an LF connection with an `after` delay. So are
-  the goal request and goal response of an action; its result, feedback and cancel
-  channels use a fixed `after 1 msec`. This line is from the program generated for
-  `service_example`:
-
-  ```lf
-  service_example_service_client.process_data_req -> service_example_service_server.process_data_req after 0
-  ```
-
-- An admitted topic edge (see
-  [Publication correspondence](#publication-correspondence-topic-edges)) is an LF
-  connection without `after`. The subscriber applies d when it hands the message to
-  the callback.
-
-The delay is a **declared logical-time contract** in the LET sense. The value
-published by the upstream reaction at tag `T` becomes observable to the downstream
-reaction at tag `T + d` on every run, however long the transport took. The connection
-plays the role of the LET interval: write at the deadline, read at the release.
-
-Two consequences:
-
-- **The delay is not a measurement.** A measured DDS latency distribution can inform
-  the choice of the value, for example so that a legacy edge's sample has arrived by
-  the time its reaction runs (see
-  [Execution Configuration](../features/execution-config.md)). The declared value
-  alone defines the program's semantics, so `after` does not model DDS transport
-  latency.
-- **An unmet contract is an observable failure, not a silent slowdown.** If the payload
-  has not arrived when the reaction runs, an admitted edge waits up to its timeout T
-  and then reports the message missing, and a legacy edge follows its take policy
-  (skip, or bounded block). See
-  [Take policy at the boundary](#take-policy-at-the-boundary).
-
-LF is not LET. Lee and Lohstroh [5] show how LF's logical-time model
-generalizes LET: a reaction has no LET interval of its own, it is logically
-instantaneous, so reactions compose without the designer aligning task periods and
-offsets by hand. The LET-style interval appears only where you declare it, as a
-delay on a connection.
-
----
-
-## `Clock::now()` after conversion
-
-After conversion, **LF is the sole time authority**.
-[ADR 0001](adr/0001-lf-owns-time.md) records the decision, the rejected `/clock`
-alternative and the observability amendment. For the clocks a node reads:
-
-- The `RCL_ROS_TIME` clock of every node the binding constructs is set to the
-  current tag before each reaction, so `Node::now()` returns **current LF
-  logical time**. An `rclcpp::Clock` the node creates itself is not covered.
-- Logical time advances **only at tag boundaries**. It does not advance while a
-  reaction is running.
-- `std::chrono::steady_clock` and `RCL_STEADY_TIME` are **not** intercepted and still
-  return wall time. Use them for diagnostics (latency measurement, log timestamps),
-  never for scheduling decisions.
-
-Inside a converted callback:
-
-| You write | You get |
-|---|---|
-| `now()` twice in one callback | The **same** value both times. No elapsed time is observable within a reaction. |
-| `now()` in two reactions at the same tag | The same value in both. |
-| `(now() - t_start)` to measure your own runtime | Always zero. Use `steady_clock` for that. |
-| A sleep or wait on ROS time inside a reaction | Conceptually a deadlock: logical time cannot advance until the reaction returns, so the condition you are waiting for can never become true. |
-| A timeout computed from `steady_clock` that creates a timer at runtime | The timer is not registered with reactor-c. All timers must be created at node construction time. |
-
-Symptoms and fixes are in
-[Troubleshooting](../reference/troubleshooting.md#timer-fires-but-nodenow-returns-wall-time)
-and the
-[`steady_clock` note](../reference/troubleshooting.md#steady_clocknow-returns-wall-time).
-
----
-
-## Three kinds of determinism
-
-"Deterministic" can mean three things. rcllf promises the first two and not the
-third.
-
-| | What it means | Promised? |
-|---|---|---|
-| **Firing-order determinism** | Given a set of reactions triggered at the same tag, the order in which they execute is fixed by the program text (declaration order within a reactor, dependency order across reactors), never by thread scheduling or DDS arrival order. Reactions of different reactors with no dependency path between them are not ordered: they may run at the same time on different worker threads, and no connection can observe their order (`workers: 1` runs them one at a time). | **Yes**, in Regimes 1 and 2. |
-| **Data determinism** | The value a reaction observes is a function of the input timeline: given the same inputs arriving at the same *logical* tags, every reaction sees the same values on every run. | **Yes**, in Regimes 1 and 2, for two runs with the same modeled input timeline in which every modeled message arrives within its timeout T (see [the determinism claim](#the-determinism-claim) for what is modeled). Arrival-anchored external topics, topic connections outside the [publication correspondence](#publication-correspondence-topic-edges) criteria and other unmodeled inputs are not covered. |
-| **Timing determinism** | The wall-clock instant at which a reaction runs is repeatable. | **No.** Only *logical* timing is deterministic. Wall-clock execution instants depend on OS scheduling, CPU contention, and DDS delivery, exactly as in stock ROS 2. |
-
-Two consequences:
-
-- LF does not make your system faster or its wall-clock latency repeatable. It makes
-  the *program's meaning* independent of wall-clock timing. Wall-clock behaviour is
-  the subject of the real-time ROS 2 work, see
-  [below](#relation-to-real-time-ros-2-work).
-- Where a mechanism is only *partly* under LF's control, the guarantee is narrower.
-  In [action_example](../examples/action-example.md) action feedback and
-  result run at repeatable tags only when both ends are inside the LF system and the
-  server sends from callbacks that LF reactions run. A server whose only clients are
-  outside the system takes their goals through a physical action, so its tags follow
-  arrival.
-
-### The determinism claim
-
-**Two runs of the same generated program that receive the same modeled input
-timeline, and in which every modeled message arrives within its timeout T, give
-identical outputs.** The modeled input timeline consists of:
-
-- the timers, whose tags follow from the program;
-- the samples on topic connections that meet the
-  [publication correspondence](#publication-correspondence-topic-edges)
-  criteria (admitted edges), each tied to the publish that produced it;
-- the messages of stamp-anchored external topics (`anchor: stamp` under
-  [`external_topics`](../features/execution-config.md#anchoring-a-topic-at-headerstamp)),
-  each with its payload and its `header.stamp` relative to the run's start, which
-  sets its tag. "Same timeline" means the same messages with the same relative
-  stamps; when they arrive does not matter as long as each arrives within its T.
-
-Not modeled, so outside the claim even when nothing is late:
-
-- arrival-anchored external topics (a plain `external_topics` entry): the tag is the
-  physical time the message was taken, so two runs with the same messages see
-  different tags;
-- topic connections outside the correspondence criteria, which take whatever sample
-  the DDS reader holds when the callback fires;
-- other inputs from outside the LF system: physical actions, clients and servers
-  outside it, lifecycle transitions made outside LF;
-- clocks the application reads itself (`steady_clock`, a clock the node creates).
-
-The [supported scope](../features/support-matrix.md) is narrower still.
-
-A modeled message later than T counts as lost, and the run must report it, never show
-a silent difference. A stamp-anchored message refused as `late`, `overrun`,
-`collision` or `after_stop` is such a report. The claim is not deterministic replay:
-rcllf records no outcome log to rerun. rcllf does not yet meet the claim everywhere.
-The numbered list below names every known place where it does not.
-
-What T is and how a loss is reported, per edge kind:
-
-- An admitted edge inside one federate: no T and no cutoff. The publishing thread
-  takes the sample from the subscriber's in-process reader before its publish returns
-  and retains it, so the drain at t + d finds the edge decided. A sample the publish
-  did not find ends `LOST`, counted `local_undelivered`, and the reconcile fails.
-  Nothing is late on such an edge.
-- An admitted cross-federate edge: its generated join timeout, cutoff = t + max(0, d) +
-  maxwait_ms + eps, with t the publication's logical tag (the formula of
-  [Missing messages](../features/missing-messages.md)), judged by the sample's ingress
-  stamp. A missing sample ends `TIMED_OUT`, `NOT_READY`, `LOST` or `OVERFLOW` with its
-  identity and is counted in the reconcile. A join that the stop deadline wakes while
-  the table is still open ends `EPOCH_CLOSE` and is counted as `pending_at_stop`. A
-  join that the table's closing wakes ends `EPOCH_CLOSE` and is counted as missing.
-- A legacy trigger with a known write count: `maxwait_ms`, counted from the moment the
-  take runs, not from the tag. A miss is warned once per topic and counted in
-  `take_stats` (`skipped`), a late sample that is dropped in `late_dropped`, and a
-  reader overflow in `reader_lost`, which also goes to the subscription's message_lost
-  handler. The takes of the replaced samples end at once, without a poll to the take
-  timeout each.
-
-Known places where a run without a loss report can still differ, where a late message
-is not reported, or where a run reports a loss although no message was late on the
-wire:
-
-1. A legacy trigger whose write count is unknown, in `skip` mode, does not wait. A
-   sample still on its way is not observed at that tag and is read at a later trigger.
-   It is counted only in `take_stats` `skipped`, with no warning. Within one program
-   Fast DDS delivers in the publish call, so only a link between federates is exposed.
-2. A legacy take measures its timeout from when it runs. A worker that runs its take
-   late accepts a sample that arrived later than tag + T without any report. With a
-   known write count the take still gets the counted sample, so the value does not
-   change, but the lateness is not reported.
-3. Reader overflow before a writer's first take is not seen. The first sample taken
-   from a writer only sets the sequence baseline, and DDS raises no event for a
-   KeepLast replacement, so a sample replaced before that first take is lost silently.
-4. A subscription on an arrival-anchored external topic dispatches on arrival, so its
-   tags follow wall-clock arrival. Such inputs are outside the claim; a stamp-anchored
-   external topic is inside it.
-5. After a reported miss on a legacy link, a lone late sample may be delivered one tag
-   late, and with several writers the dropped sample may be another writer's. The run
-   carries the loss report, but the difference can outlast the lost message.
-6. Application code that waits for discovery before it starts (the brake_fusion
-   simulator holds its first step until its subscribers are there) starts at a tag that
-   follows wall-clock discovery. Two runs without any lost message can then differ, and
-   only the node's own start event shows it (brake_fusion logs a `start` event with the
-   number of held ticks).
-7. On a cross-federate edge a worker that lags its tag by more than d + T joins after
-   the cutoff, so a sample that arrived in time ends missing. The loss is reported, but
-   the wire did not have it. `max_worker_lag_ms` sizes for this.
-8. Decentralized coordination (STP offsets) and physical actions were not audited
-   against this claim.
-
-### Take policy at the boundary
-
-A subscription reaction fires at its tag, and the DDS payload may not have arrived
-yet. The binding's take policy (`ROS2_LF_TAKE_MODE`) decides what happens at this
-ROS→LF boundary:
-
-- An **admitted** edge (publication correspondence) does not take on trigger. Its
-  drain joins the record of each publication with its sample. Across federates it
-  waits up to the edge's generated timeout T, so a sample missing at the cutoff
-  (publication tag + d + T) ends missing with its identity. Inside one federate the
-  sample was taken when the publish returned, so the drain never waits.
-- A **legacy** trigger with a known write count polls for its samples up to
-  `maxwait_ms` (default 100 ms) before it declares the miss, in `skip` and
-  `block` mode alike.
-- A legacy trigger whose write count is unknown (a program generated with
-  [`RCLLF_COUNT_PUBLISHES=0`](../reference/environment-variables.md#rcllf_count_publishes)
-  set when running `colcon lf-generate`, or a publisher outside any reaction) does not
-  wait in `skip` mode (the default). `block` polls up to the timeout.
-- A subscription on a declared external topic dispatches on arrival and never takes.
-
-The take policy is a property of the **binding boundary** and independent of the
-coordination regime: it is the same in Regime 1 and Regime 2. It is not tardiness.
-There is no tardy handler and no STP offset, and the message is not delivered at a
-later tag; it is not observed. A take that gives up is a lost message under
-[the determinism claim](#the-determinism-claim) and is reported. A run without such a
-report must give the same outputs as every other one.
-
-A system that regularly misses takes has a configuration problem. Check the take
-timeout and the transport (reader depth, reliability, host load) first. A larger
-`after` gives a legacy take more physical-time slack in real-time execution, but it
-also moves every callback tag on that link.
-
-!!! info "Setting the take mode"
-    `skip` or `block`, and the block timeout, can be set per node or per subscription
-    in the execution configuration. The environment variables
-    [`ROS2_LF_TAKE_MODE`](../reference/environment-variables.md#ros2_lf_take_mode) and
-    [`ROS2_LF_MAXWAIT_MS`](../reference/environment-variables.md#ros2_lf_maxwait_ms)
-    override it for one run. The policy selects *which* of skip or block applies where.
-    It never changes tag semantics.
-    [Execution Configuration](../features/execution-config.md) has the config file,
-    the precedence rules and the timing pitfall of per-subscription blocking.
-
----
-
-## Cross-tag coupling: input-timeline determinism { #cross-tag-coupling-why-the-honest-claim-is-input-timeline-determinism }
-
-Determinism *at* each tag does not make a system insensitive to input *timing*,
-because state survives tags. Two mechanisms carry it:
-
-- **Reactor and node state.** A converted ROS 2 node keeps its member variables. A
-  reaction at tag `T` writes them. A reaction at tag `T'` reads them. Nothing about
-  tag ordering resets that.
-- **Buffering at the boundary.** The DDS queue in front of a subscription, and the
-  take policy that drains it, mean the mapping from "message arrived" to "message
-  observed at tag `T`" depends on physical arrival time.
-
-Together: a sensor message that arrives 200 µs later lands on the *next* tag instead
-of this one. Every tag is still processed deterministically, and the firing order at
-each tag is still fixed, but the *sequence of states* the program walks through
-differs, and so may its outputs. A depth-1 subscription that would have been read at
-tag `T` may be overwritten before tag `T+1`.
-
-The claim is therefore:
-
-> **Given the same input timeline (the same values arriving at the same logical tags),
-> a converted system produces the same outputs, in the same order, on every run.**
-
-It is not "the system produces the same outputs regardless of when inputs arrive". No
-coordination regime provides that. LF removes the *other* source of variation: two
-runs with an identical input timeline no longer diverge because a thread was scheduled
-differently. In stock ROS 2 both sources are present at once and cannot be told apart
-in a trace. Under LF only the input timeline remains, which makes a failure
-reproducible.
-
----
-
-## Publication correspondence (topic edges)
-
-A topic edge that passes admission at generation (an *admitted* edge) runs the
-subscriber's callback once per actual publish, with the exact sample that publish
-produced, at tag t + d. The generated program counts every publish, the publishing
-reaction sends that count to the subscriber over an LF connection without `after`, and
-the subscriber's drain reaction joins each record with its DDS sample. Each run ends
-with a typed outcome (`MATCHED`, `LOST`, `TIMED_OUT`, ...), and a reconcile summary at
-stop checks that every expected publish ended exactly once. This puts topic samples
-into the modeled input timeline of
-[the determinism claim](#the-determinism-claim).
-
-A topic edge that is not admitted (a *legacy* edge) carries only a trigger. Its
-callback takes whatever sample sits in the reader when it runs, so the value it sees
-depends on wall-clock arrival. A receiver that runs behind its sender can take a
-sample published for a later tag, and one that runs ahead can miss the sample of its
-own tag and read it one trigger later.
-
-The [Publication Correspondence](../features/correspondence.md) feature page lists
-which edges are admitted, how that shows in the generated code, the logs and the
-traces, the reader QoS changes and the limits.
+# Time, Order and Guarantees
+
+rcllf guarantees that two runs of a generated program that receive the same inputs give
+the same outputs in the same order. The guarantee rests on logical time, on the
+declared delay of each connection and on the coordination of logical time across one or
+several processes. It covers a defined set of inputs and has eight
+[known gaps](#known-gaps).
+
+## Logical time and tags { #logical-time-and-tags }
+
+Logical time is a timestamp that the program computes instead of reading it from a
+clock. Every reactor of an LF program sees the same logical time. The scheduler
+advances it from one event to the next, and it does not advance while a reaction runs.
+
+A tag is a pair of a logical time and a microstep. The tags order all events of the
+program. Two events at the same logical time with different microsteps are still
+ordered. Reactions that are due at the same tag run in a fixed order. Inside one
+reactor this is the order in which the reactions are declared. Across reactors a
+reaction that reads what another one writes runs after it. This model and the
+determinism argument built on it are the reactor model of Lohstroh et al. [1].
+
+Tags exist only where events exist [8]. A program with a 10 ms timer does no work
+between two ticks of the timer.
+
+**Physical time** is the time that a clock of the machine shows, also called wall-clock
+time. In a normal run the scheduler processes a tag once physical time has reached the
+logical time of that tag. A tag can be processed later than that, for example when an
+earlier callback ran long. [Fast mode](../features/fast-mode.md) drops the wait.
+
+## `Clock::now()` after conversion { #clocknow-after-conversion }
+
+In a generated program LF sets the time of every node, a decision recorded with the
+rejected alternative in [ADR 0001](adr/0001-lf-owns-time.md).
+
+- Before each reaction the binding sets the ROS clock (`RCL_ROS_TIME`) of every node
+  it constructs to the current tag. `Node::now()` returns the logical time of the
+  running callback.
+- Logical time does not advance while a callback runs. Two calls of `now()` in one
+  callback return the same value, and so do calls in two callbacks at the same tag.
+- `std::chrono::steady_clock` and an `RCL_STEADY_TIME` clock still return physical
+  time. Use them to measure and to log, and never to decide what the node does.
+- A ROS clock that the node creates itself does not follow logical time.
+
+Each clock call and each sleep has its
+[behavior after conversion and its fix](../guides/porting-guide.md#clocks) in the
+porting guide. A node whose `now()` still returns wall-clock time shows the
+[symptoms listed in Troubleshooting](../reference/troubleshooting.md#timer-fires-but-nodenow-returns-wall-time).
+
+## What repeats between two runs { #three-kinds-of-determinism }
+
+The word deterministic can mean three things: the order of callbacks, the message each
+callback receives, and the timing. rcllf makes the first two repeatable. The timing
+varies between runs as in stock ROS 2.
+
+### The order of callbacks
+
+The callbacks that are due at one tag run in an order that the generated program
+fixes. Inside one node this is the order of declaration. Across nodes a callback that
+receives a message runs after the callback that published it. Thread scheduling and
+the order in which DDS delivers do not change this order.
+
+The order holds in a program in one process and in a program split into several
+processes under [centralized coordination](#regime-2-federated-centralized) by the RTI.
+
+Callbacks of two reactors that no connection links, directly or through other
+reactors, stay unordered against each other. They may run at the same time on
+different worker threads, and no connection can observe in which order they ran. The
+key [`workers: 1`](../features/execution-config.md#workers) runs them one after the
+other.
+
+### The message a callback receives
+
+Every callback receives the same messages in every run when two conditions hold:
+
+1. Both runs get the [same inputs](#the-determinism-claim) at the same tags.
+2. No message is later than its [timeout](../features/missing-messages.md).
+
+This holds for the messages on admitted edges, in one process and under centralized
+coordination. The edges that rcllf does not admit, and the other inputs outside the
+guarantee, are listed under [What the claim does not cover](#what-the-claim-does-not-cover).
+
+### The timing { #not-the-timing }
+
+The physical time at which a callback runs varies from run to run. It depends on OS
+scheduling, on the load of the CPUs and on DDS delivery, as in stock ROS 2. rcllf
+leaves speed and bounds on response time to the scheduler, the subject of
+[real-time ROS 2 work](design-principles.md#relation-to-real-time-ros-2-work).
+
+## Publication correspondence { #publication-correspondence-topic-edges }
+
+On an [admitted edge](../features/correspondence.md) the subscriber's callback runs
+once for each publish, with exactly
+the message that this publish produced, at the tag of the publish plus the delay of
+the connection. The generated program counts every publish and sends the count to the
+subscriber over an LF connection. The subscriber then pairs each counted publish with
+the message that DDS delivered. At the end of the run a summary line states whether
+every publish was delivered exactly once.
+
+On an edge that rcllf does not admit, because a publish on it breaks one of the
+[conditions for admission](../features/correspondence.md#when-it-applies), the callback
+takes the message that DDS has delivered by the time the callback runs. The message it
+sees therefore depends on physical arrival times. A subscriber that runs behind its
+publisher can take a message that was published for a later tag. A subscriber that
+runs ahead can miss the message of its own tag and read it one callback later.
 
 ### Several publishers into one subscription
 
-Several admitted edges into one subscription form a fan-in group with one fixed
-delivery order: first the release tag (publication tag plus d), then the publisher's
-rank (the alphabetical position of its LF instance name), then publication order. Two
-publishers whose timers fire at the same tags are therefore delivered
-`a0 b0 a1 b1 ...` in every run, where stock ROS 2 delivers them in arrival order. See
-[Publication Correspondence: Several publishers](../features/correspondence.md#several-publishers-into-one-subscription)
-and, for a missing sample in such a group,
-[Missing Messages](../features/missing-messages.md#several-publishers-into-one-subscription).
+Several admitted edges into one subscription form a
+[fan-in group](../features/correspondence.md#several-publishers-into-one-subscription).
+The group delivers in one fixed order. Messages are ordered first by the tag at which they are released
+(the tag of the publish plus the delay), then by the rank of the publisher, then by
+the order of publication. The rank is the alphabetical position of the publisher's LF
+instance name. Two publishers whose timers tick at the same tags are therefore
+delivered `a0 b0 a1 b1 ...` in every run. Stock ROS 2 delivers them in the order of
+arrival. rcllf detects a
+[missing message of the group](../features/missing-messages.md#several-publishers-into-one-subscription)
+per publisher, against the cutoff of that publisher's own edge.
 
-## Background
+## The claim { #the-determinism-claim }
 
-**Distributed LET.** The LET lineage has its own answer to distribution: SL-LET
-(system-level LET) extends LET across a distributed system with explicit time zones
-and interconnect tasks that carry values between them [7]. LF federation answers the
-same question with one global tag order, enforced by coordination (an RTI, in
-[Regime 2](#regime-2-federated-centralized)), rather than by aligning per-zone LET
-schedules. If you know SL-LET, expect tags where you would expect time zones.
+A **claim** is a statement rcllf makes about a run, with the conditions under which it
+holds. rcllf makes one claim about repeatability.
 
-**Reactors and LET.** Menard et al. state the difference in one line: "In LET,
-logical time strictly matches physical time at each task invocation and termination.
-In the reactor model, reactions are logically instantaneous and thus compose without
-requiring explicit alignment." [6]
+> **Two runs of the same generated program that receive the same input timeline, and
+> in which every message of that timeline arrives within its timeout, give the same
+> outputs in the same order.**
 
-## Relation to real-time ROS 2 work
+The claim applies to programs built from the features that the
+[Support Matrix](../features/support-matrix.md) lists as supported.
 
-[Design Principles](design-principles.md) relates rcllf to executor-level scheduling
-work (PiCAS, TIDE, reservation-based analysis) and to its closest prior art.
+The input timeline consists of three kinds of input.
 
----
+- The timers. Their tags follow from the program.
+- The messages on admitted edges. Each one is tied to the publish that produced it.
+- The messages of external topics that are anchored at their stamp. An
+  [external topic](../features/external-topics.md) is a topic whose publisher runs
+  outside the generated program. With `anchor: stamp` the tag of a message is its
+  `header.stamp` relative to the start of the run. Two runs have the same timeline
+  when they get the same messages with the same relative stamps, whenever each message
+  arrives within its timeout.
+
+### What the claim does not cover
+
+These inputs are outside the timeline. Two runs can differ in them even when no
+message is late.
+
+- An external topic that is anchored at its arrival, which is the default for an
+  `external_topics` entry. The tag of a message is the physical time at which it was
+  taken, so two runs with the same messages see different tags.
+- An edge that is not admitted. Its callback takes the message that DDS holds when
+  the callback runs.
+- Other input from outside the generated program. This includes clients and servers
+  outside it, lifecycle transitions made from outside, and every physical action. A
+  **physical action** is an LF event whose tag comes from the wall clock when it is
+  scheduled. rcllf uses it for input from outside the program.
+- Clocks that the application reads itself, such as `steady_clock` or a clock the
+  node creates.
+
+Actions show the border. Feedback and result of an action run at repeatable tags when
+client and server are both inside the generated program and the server sends from
+callbacks that LF reactions run, as in [Example 5: Actions](../examples/action-example.md).
+A server whose only clients are outside the program takes their goals through a
+physical action, so its tags follow the arrival of the goals.
+
+### Why the claim names the input timeline { #cross-tag-coupling }
+
+A node keeps its member variables from one tag to the next. A callback at tag `T`
+writes them and a callback at a later tag reads them. An input that enters at another
+tag therefore changes the sequence of states the program goes through, and with it the
+outputs.
+
+A sensor message on an arrival-anchored topic that arrives 200 µs later can get the
+next tag instead of this one. Each tag is still processed in a fixed order. The
+outputs can differ all the same. No coordination regime removes this. rcllf removes
+the other source of variation, which is thread scheduling. Two runs with the same
+input timeline no longer differ because a thread ran earlier or later. In stock ROS 2
+both sources act at once, and a trace does not tell them apart.
+
+### A late message is reported
+
+A message of the input timeline that arrives later than its
+[timeout](../features/missing-messages.md), which depends on the kind of edge, counts
+as lost. The run reports the loss, so the difference it causes shows in the log. A
+stamp-anchored message that rcllf refuses as `late`, `overrun`, `collision` or
+`after_stop` is such a report.
+
+For a rerun, rcllf records the inputs, not the outcomes: it records the messages of
+stamp-anchored external topics with their tags and
+[feeds them to a later run](../features/external-topics.md#record-and-replay).
+
+### A take that gives up { #take-policy-at-the-boundary }
+
+A subscription on an edge that is not admitted reads its message from DDS when its
+callback is due. This read is the take. The message may not have arrived yet. The
+[take mode](../features/execution-config.md#take_mode-and-maxwait_ms) of the
+subscription decides whether the take waits (`block`) or gives up at once
+(`skip`). Two statements about the take belong to the guarantee.
+
+- A take that gives up is a lost message under the claim, and the run reports it. A
+  run without such a report must give the same outputs as every other run without
+  one.
+- The take mode works the same way in one process and under centralized coordination.
+  It never changes the tag at which a callback runs.
+
+On an admitted edge rcllf knows which message belongs to the callback. Inside one process
+the message is already there when the publish returns. Between two federates the
+subscriber waits up to the timeout of the edge and then reports the message as
+missing. A subscription on an external topic runs when its message arrives and needs
+no take.
+
+### Known gaps { #known-gaps }
+
+This list names every known place where rcllf falls short of the claim: where a run
+without a loss report can still differ, where a late message goes unreported, or where
+a run reports a loss although no message was late.
+
+1. **A message that is still on its way is read one callback late, without a
+   warning.** This affects an edge that is not admitted when rcllf does not know how
+   many messages the publishing callback sends and the take mode is `skip`. The take
+   does not wait. The message is not seen at that tag and is read at a later
+   callback. Only the counter `skipped` in `take_stats` shows it. Within one process
+   Fast DDS delivers inside the publish call, so only a link between federates is
+   exposed.
+2. **A late message can be accepted without a report.** On an edge that is not
+   admitted the take measures its timeout from the moment it runs. A worker thread
+   that runs its take late accepts a message that arrived later than the tag plus the
+   timeout. When rcllf knows the number of publishes, the take still gets the counted
+   message, so the value does not change. The lateness is not reported.
+3. **A message that is replaced in the DDS queue before the first take is lost
+   silently.** The first message taken from a publisher only sets the sequence number
+   from which rcllf counts. DDS raises no event when a KeepLast queue replaces a
+   message.
+4. **An arrival-anchored external topic follows the wall clock.** Its subscription
+   runs when a message arrives, so its tags follow physical arrival. Such a topic is
+   outside the claim. A stamp-anchored external topic is inside it.
+5. **After a reported loss, a difference can last longer than the lost message.** On
+   a link that is not admitted, a single late message may be delivered one tag late
+   after a reported miss. With several publishers the dropped message may belong to
+   another publisher. The run carries the loss report.
+6. **Application code that waits for discovery starts at a tag that depends on the
+   wall clock.** The simulator of `brake_fusion` holds its first step until its
+   subscribers are there. Two runs without a lost message can then differ. Only the
+   node's own start event shows it. `brake_fusion` logs a `start` event with the
+   number of ticks it held.
+7. **A loss can be reported although the message arrived in time.** On an edge
+   between federates, a worker thread that lags its tag by more than the delay plus
+   the timeout looks for the message after the cutoff and reports it missing. The key
+   `max_worker_lag_ms` sizes the timeout for this.
+8. **Decentralized coordination and physical actions were not audited against the
+   claim.**
+
+## What an `after` delay means { #why-after-delays-are-a-let-style-contract-not-a-latency-measurement }
+
+Every connection between two nodes has a declared delay d. The default is 0. You set
+another value with `--after-delay` or in `execution.yaml`
+([The after delay default](../features/execution-config.md#the-after-delay-default)).
+A message that the publishing callback sends at tag `T` reaches the receiving callback
+at tag `T + d` in every run, however long the transport took.
+
+Where rcllf applies d depends on the connection.
+
+- A service and a topic edge that is not admitted are an LF connection with an `after`
+  delay. The same holds for the goal request and the goal response of an action. The
+  result, feedback and cancel connections of an action use a fixed `after 1 msec`.
+  This line is from the program generated for `service_example`:
+
+    ```lf
+    service_example_service_client.process_data_req -> service_example_service_server.process_data_req after 0
+    ```
+
+- An admitted topic edge is an LF connection without `after`. The subscriber applies
+  d when it hands the message to the callback.
+
+The declared value alone defines what the program does; rcllf measures nothing. A
+measured distribution of DDS latency can guide the choice of d, for example so
+that the message of an edge that is not admitted has arrived by the time its callback
+runs.
+
+A message that has not arrived when its callback is due ends as a
+[take that gives up](#take-policy-at-the-boundary), and the run reports it.
+
+## The three coordination regimes { #the-three-coordination-regimes }
+
+A coordination regime is the mechanism that advances logical time consistently for
+all reactors of a program. LF has three regimes, and rcllf generates all three. A
+program in one process is the default. `--federate` splits the program into federates,
+one process each, coordinated by the RTI (the LF run-time infrastructure process):
+a centralized federation.
+[`--coordination decentralized`](../features/federation.md#coordination-mode) generates
+a decentralized federation.
+
+| Regime | How messages travel | Can a message be tardy | Status in rcllf |
+|---|---|---|---|
+| 1. Unfederated, one process | event queue inside the process | no | Supported |
+| 2. Federated, centralized | through the RTI | no | Supported with one process per node, experimental for other partitions |
+| 3. Federated, decentralized | between the federates | yes | Experimental |
+
+Federation without a qualifier means centralized federation.
+
+### Regime 1 (Unfederated)
+
+**Status: supported.** The whole pipeline is tested in this regime.
+
+The program is one OS process with one LF scheduler. All reactors share one event
+queue. The scheduler processes a tag as soon as the queue holds no earlier event.
+With no coordinator and no network between reactors, every message of an LF connection
+is there by its tag.
+
+### Regime 2 (Federated, centralized)
+
+**Status: supported with one process per node (`--federate per-node`). Experimental
+for partitions per process, for a federation YAML of your own and for federations
+across hosts.**
+
+The program is split into federates, one OS process each. The RTI decides for every
+federate when it may advance to its next tag. A federate waits at a tag until the RTI
+grants the advance. The RTI grants it only when no earlier message can still come. A
+federate therefore waits, and no message arrives after its tag was processed.
+
+The RTI is the one point through which every advance goes, so when one federate
+stalls, all others stall behind it, with the effects on operation described under
+[Federation](../features/federation.md).
+
+### Regime 3 (Federated, decentralized)
+
+**Status: experimental.** The program builds and runs, and a late message shows up as
+described here.
+
+The RTI only starts the federation and coordinates its stop. Each federate decides on its own when it may process a tag. For this it uses a
+**safe-to-process (STP) offset**. The STP offset says how far physical time must be
+ahead of a tag before the federate processes that tag. A message can therefore arrive
+after its tag was processed. Such a message is **tardy**. The program must supply a
+tardy handler that says what happens to it. The handler that rcllf generates logs the
+message.
+
+LF offers this regime so that a federation can go on when one federate is slow or
+cannot be reached. It gives up consistency for that. The literature calls this the
+consistency-availability-latency (CAL) tradeoff. rcllf leaves out the availability
+part: a stalled federate still stalls the whole federation, as under centralized
+coordination.
+
+Tardiness exists only in this regime. A take that gives up is a different event. It
+happens in all regimes, and no handler delivers its message at a later tag.
+
+## Relation to LET { #what-let-is }
+
+Logical Execution Time (LET) comes from Giotto [2]. A LET task has a declared
+interval. It reads its inputs at the start of the interval. Its outputs become visible
+at the end of the interval, whenever the code ran inside the interval and however long
+it took. Kirsch and Sokolova [3] describe what this gives. The time at which a value
+becomes visible is fixed by the schedule, and so is the value that a reader sees. LET
+is the usual answer to scheduling jitter in automotive multicore software [4].
+
+The declared delay of an rcllf connection follows this idea. The value published at
+tag `T` becomes visible to the receiver at tag `T + d` in every run. The connection
+plays the part of the LET interval.
+
+LF differs from LET: a reaction has no interval of its own and takes no logical time. Lee
+and Lohstroh [5] show that LF's model of logical time generalizes LET. Reactions
+compose without a designer who aligns task periods and offsets by hand. An interval
+appears only where you declare a delay on a connection. Menard et al. put the
+difference in these words: "In LET, logical time strictly matches physical time at
+each task invocation and termination. In the reactor model, reactions are logically
+instantaneous and thus compose without requiring explicit alignment." [6]
+
+For distributed systems the LET line of work has system-level LET (SL-LET). It extends
+LET with explicit time zones and with interconnect tasks that carry values between
+the zones [7]. An LF federation answers the same question with one order of tags for
+all federates, which the coordination enforces. A reader who knows SL-LET finds tags
+where SL-LET has time zones.
 
 ## References
 
@@ -509,3 +413,12 @@ work (PiCAS, TIDE, reservation-based analysis) and to its closest prior art.
     <https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Executors.html>
 14. S. Bateni et al. "Risk and Mitigation of Nondeterminism in Distributed
     Cyber-Physical Systems." *MEMOCODE 2023*, pp. 1 to 11.
+
+## Next
+
+- [Architecture](architecture.md) shows how the generated program is built and what
+  decides the order of callbacks at one tag.
+- [How the Guarantees Are Checked](evidence.md) lists the checks behind the claim.
+- [Publication Correspondence](../features/correspondence.md) and
+  [Missing Messages](../features/missing-messages.md) describe the two features the
+  claim rests on.

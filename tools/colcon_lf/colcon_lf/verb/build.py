@@ -89,6 +89,7 @@ class BuildVerb(VerbExtensionPoint):
             if failed:
                 print(f"    failed: {' '.join(failed)}", file=sys.stderr)
                 print(f"    built:  {' '.join(built) or '-'}", file=sys.stderr)
+                _remove_failed_installs(workspace, failed)
             return 1
         print(f"\n==> All {len(packages)} generated package(s) built")
         return 0
@@ -158,6 +159,25 @@ def _colcon_build(workspace: Path, packages: list[str]) -> int:
     # would land after colcon's own output.
     sys.stdout.flush()
     return subprocess.run(cmd, cwd=workspace).returncode
+
+
+def _remove_failed_installs(workspace: Path, failed: list[str]) -> None:
+    """Remove the install tree a failed generated package left behind.
+
+    colcon installs a failed package's environment hooks without the
+    ``local_setup.bash`` they source, so every later ``source
+    install/setup.bash`` printed ``not found: .../local_setup.bash``; an
+    install from an earlier successful build would run an older program than
+    the one just generated. ``ros2 lf list`` reports the system as
+    "build failed" from colcon's own ``build/<pkg>/colcon_build.rc``.
+    """
+    import shutil
+
+    for name in failed:
+        target = workspace / "install" / name
+        if target.is_dir():
+            shutil.rmtree(target, ignore_errors=True)
+            print(f"    removed the install tree of {name}", file=sys.stderr)
 
 
 def _failed_packages(workspace: Path, packages: list[str]) -> list[str]:

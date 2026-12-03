@@ -141,11 +141,19 @@ class TimerInfo:
     member_variable: str | None = None  # e.g. "timer_"
     created_in: str | None = None       # "constructor" | "on_configure" | "on_activate" | ...
     destroyed_in: str | None = None     # "on_cleanup" | "on_deactivate" | ...
-    offset_ms: float = 0.0              # Timer offset (first-fire delay relative to T=0)
+    offset_ms: float = 0.0              # First-fire delay after T=0: the period, as in rclcpp
     # Source text of the callback argument when the analyzer could not model
     # it (neither std::bind of a member function nor an inline lambda), so
     # `callback` is "". Surfaced as RCLLF-H007.
     callback_expr: str | None = None
+
+    def offset_follows_period(self) -> bool:
+        """True when ``offset_ms`` is the analyzer's default, the period (0 when unknown).
+
+        An ``execution.yaml`` period override then moves the offset with it, so
+        the first tick stays one period after the start tag.
+        """
+        return self.offset_ms == (self.period_ms if self.period_ms is not None else 0.0)
 
 
 @dataclass
@@ -369,6 +377,11 @@ class PublisherInfo:
     # loop, lambda or try block, no return before it); False when it may not;
     # None when the analysis did not decide it.
     unconditional: bool | None = None
+    # The node's constructor (or a helper it calls, outside any lambda)
+    # publishes on this publisher, before LF time starts. On a transient_local
+    # publisher the sample is replayed to its subscribers at the start tag
+    # (KeepLast depth 1) or refused (RCLLF-H018).
+    published_in_constructor: bool = False
 
 
 @dataclass
@@ -533,8 +546,9 @@ class NodeInfo:
     unbound_endpoints: list[dict[str, str]] = field(default_factory=list)
 
     # Template base classes of the node that create endpoints in their
-    # constructor: {"base": "EchoBase", "calls": "create_subscription"}. The
-    # analyzer cannot walk a template's constructor, so such a node is refused
+    # constructor and could not be substituted (node_analysis/template_bases.py):
+    # {"base": "ScaledBase", "calls": "create_subscription", "reason": "template
+    # parameter 'kScale' is a value, not a type"}. Such a node is refused
     # (RCLLF-H015, features/modules/template_base_endpoints.py).
     template_base_endpoints: list[dict[str, str]] = field(default_factory=list)
 
@@ -550,7 +564,8 @@ class NodeInfo:
     compile_variant_issues: list[dict[str, str]] = field(default_factory=list)
 
     # Workspace base classes whose constructors and methods were merged into
-    # this node ("TickerBase"), most-base first. Facts-only.
+    # this node ("TickerBase", a substituted template base as the node names it,
+    # "EchoBase<std_msgs::msg::Int32>"), most-base first. Facts-only.
     base_classes_merged: list[str] = field(default_factory=list)
 
     # ``-DNAME[=VALUE]`` definitions of the executable target this node was

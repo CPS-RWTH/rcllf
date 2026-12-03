@@ -122,7 +122,9 @@ from colcon_lf.features.modules import (  # noqa: E402,F401
     shallow_queue,
     thread_action_server,
     sync_bna,
+    template_base,
     template_base_endpoints,
     timer_created_in_callback,
     timers,
+    transient_local_replay,
 )

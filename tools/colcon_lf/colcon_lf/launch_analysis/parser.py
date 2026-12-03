@@ -270,7 +270,9 @@ def _resolve_condition(entity: Any) -> str | None:
         return f"UnlessCondition({var})"
     if isinstance(cond, IfCondition):
         return f"IfCondition({var})"
-    return str(cond)
+    # Not str(cond): a condition object has no __repr__, so str() writes its
+    # memory address, which changes every run.
+    return _describe_condition(cond)
 
 
 def _subst_to_str(subst: Any, _depth: int = 0) -> str | None:

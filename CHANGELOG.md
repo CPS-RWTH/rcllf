@@ -5,6 +5,67 @@ This file lists what each rcllf release contains. The format follows
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor release may change the
 command line, the generated code and the configuration files.
 
+## [0.2.0] - 2026-12-03
+
+Analyzer and runtime release. The analyzer reads node classes with a template base class,
+a timer's first tick comes one period after the start, as in plain ROS 2, and a
+`transient_local` sample published in a constructor reaches late subscribers. The timer
+change moves the first tick of every generated timer, so this is a minor release.
+
+### Added
+
+- Node classes with a template base class (`class Echo : public EchoBase<Int32>`): the
+  analyzer reads the base with the node's type arguments filled in. Forms it cannot read
+  (value or template template parameters, parameter packs, a template base of the base,
+  specialisations, members defined outside the class) stay refused with RCLLF-H015, and
+  the message names the reason.
+- `transient_local` publishers with depth 1 that publish in the node's constructor: the
+  sample is replayed to each subscriber at the start tag, once, as plain ROS 2 delivers
+  it once. Other depths are refused with the new hazard RCLLF-H018.
+- CI runs the commands on docs pages marked `<!-- doccheck run -->` and compares their
+  output with the output the page shows (`scripts/docs_check.py`).
+
+### Changed
+
+- The documentation is reorganized as a guided path in seven tabs: Getting Started, the
+  eleven examples in order, Convert Your System, Concepts, Features and Reference. Every
+  page was rewritten; new pages are How the Guarantees Are Checked, External Topics and
+  lf-eval Metrics. The README follows the new Home page.
+- A timer's first tick is one period after the start tag (before: at the start tag), as
+  in plain ROS 2. An `execution.yaml` period override moves the first tick with it;
+  `nodes.<node>.timers.<timer>.offset` still sets it explicitly.
+- `colcon lf-analyze` exits 3 when every system was written but one has an
+  unacknowledged error-class hazard; `colcon lf` and `docker/lf_build.sh` continue to
+  generate.
+- `colcon lf-analyze` refuses a launch file that failed to load (exit 1, no
+  `system.json`) instead of writing a system with no nodes; `docker/lf_build.sh` stops on
+  a system with 0 nodes.
+- `--format all` writes SVG and PDF.
+- Graph drawings and launch conditions in the analysis output are the same on every run
+  of the same tree (launch conditions are written as, for example,
+  `LaunchConfigurationEquals('sync_policy', 'approximate')`).
+
+### Fixed
+
+- `colcon lf-generate` reports an `execution.yaml` that fails to load (for example a
+  timer name the node does not have) as `Error: invalid execution config: ...` and exits 1.
+- Support Matrix L1: a cutoff between federates counts from the logical time of the
+  publish, as the Missing Messages page says.
+- A federate stopped by SIGINT or SIGTERM during its startup (for example when the RTI
+  could not bind its port) exits 1 with a line naming the RTI address, instead of
+  aborting with `terminate called after throwing`.
+- A federated run stopped by `--timeout` no longer fails its delivery accounting on a
+  `d = 0` link between federates.
+- Analyzer: lambda service handlers get RCLLF-H012, create calls inside callback lambdas
+  get RCLLF-H013, base classes defined in a header are read, `-D` flags in
+  `target_compile_options` and `add_compile_definitions` are read without
+  `compile_commands.json`, and a leftover `$(...)` in a launched node's name, namespace,
+  remap or parameter refuses the launch file.
+- `ros2 lf list` says `build failed` for a package whose build failed.
+- `system_bringup` depends on `parameter_example`; `parameter_node.launch.py` takes a
+  `params_file` argument.
+- Generator warnings name the counters the run summary prints.
+
 ## [0.1.4] - 2026-12-01
 
 Documentation release. Every public page is rewritten in the style of the 0.1.3

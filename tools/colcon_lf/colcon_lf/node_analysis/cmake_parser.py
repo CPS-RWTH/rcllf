@@ -10,6 +10,8 @@ Extracts:
 - rclcpp_components_register_nodes(target "pkg::Class")
 - rclcpp_components_register_node(target PLUGIN "pkg::Class" EXECUTABLE exec_name)
 - rosidl_generate_interfaces(... "msg/X.msg" ... DEPENDENCIES ...)
+- -D definitions: target_compile_definitions, target_compile_options,
+  add_compile_definitions, add_definitions, add_compile_options
 """
 
 from __future__ import annotations
@@ -180,6 +182,22 @@ def _resolve_variables(tokens: list[str], variables: dict[str, list[str]]) -> li
     return _resolve_var_refs_list(tokens, variables)
 
 
+def _define_words(tokens: list[str]) -> list[str]:
+    """The ``-DNAME[=VALUE]`` words of a compile-options list (``-D NAME`` too)."""
+    defs: list[str] = []
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok == "-D" and i + 1 < len(tokens):
+            defs.append(f"-D{tokens[i + 1]}")
+            i += 2
+            continue
+        if tok.startswith("-D") and len(tok) > 2:
+            defs.append(tok)
+        i += 1
+    return defs
+
+
 # ---------------------------------------------------------------------------
 # Main parser
 # ---------------------------------------------------------------------------
@@ -256,6 +274,38 @@ def parse(cmake_path: str | Path) -> CMakeInfo:
         if len(tokens) >= 2:
             defs = [f"-D{t}" for t in tokens[1:] if t not in scopes]
             info.target_definitions.setdefault(tokens[0], []).extend(defs)
+
+    # ------------------------------------------------------------------
+    # target_compile_options(target [BEFORE] [PRIVATE|PUBLIC|INTERFACE] -DX ...)
+    # The -D words select the #ifdef variant as target_compile_definitions
+    # does; other options do not matter to the analysis.
+    # ------------------------------------------------------------------
+    for args_text in _extract_call(text, "target_compile_options"):
+        tokens = _resolve_variables(_tokenize(args_text), variables)
+        if len(tokens) >= 2:
+            defs = _define_words(tokens[1:])
+            if defs:
+                info.target_definitions.setdefault(tokens[0], []).extend(defs)
+
+    # ------------------------------------------------------------------
+    # Directory-wide definitions: add_compile_definitions(X), and the -D
+    # words of add_definitions(...) and add_compile_options(...). They are
+    # applied to every target of this CMakeLists (add_compile_options only
+    # reaches targets created after it; the analysis does not order them).
+    # ------------------------------------------------------------------
+    directory_defs: list[str] = []
+    for args_text in _extract_call(text, "add_compile_definitions"):
+        tokens = _resolve_variables(_tokenize(args_text), variables)
+        directory_defs.extend(f"-D{t}" for t in tokens if not t.startswith("$<"))
+    for func in ("add_definitions", "add_compile_options"):
+        for args_text in _extract_call(text, func):
+            directory_defs.extend(
+                _define_words(_resolve_variables(_tokenize(args_text), variables)))
+    if directory_defs:
+        for target in [*info.executables, *info.libraries]:
+            own = info.target_definitions.get(target, [])
+            info.target_definitions[target] = directory_defs + [
+                d for d in own if d not in directory_defs]
 
     # ------------------------------------------------------------------
     # rclcpp_components_register_nodes(target "pkg::Class" ...)

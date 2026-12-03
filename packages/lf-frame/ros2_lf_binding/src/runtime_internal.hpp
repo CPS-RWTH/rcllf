@@ -103,6 +103,18 @@ void stop_progress();
 /// For tests: true once a stop bound above 0 is armed.
 bool stop_bound_armed();
 
+/// True while a SIGINT or SIGTERM that came during the pre-main startup
+/// waits for the startup's next step to end the process.
+bool startup_signal_pending();
+
+/// A startup step: ends the process like a startup refusal (exit code 1,
+/// context finalized) when a signal came during the startup, with a line
+/// naming the signal, `step` and, in a federate, the RTI address.
+void exit_if_signalled_in_startup(const char * step);
+
+/// The end of the startup: rclcpp's signal handlers from here on.
+void release_startup_signals();
+
 }  // namespace ros2_lf_binding
 
 /// Test only: a weak hook the startup watchdog calls after its

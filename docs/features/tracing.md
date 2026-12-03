@@ -1,158 +1,164 @@
-# Tracing
+# Record and Analyze a Trace
 
-This page records an LTTng trace of a running system, analyzes it with `lf-eval`, and
-defines the metrics `lf-eval` computes.
+An LTTng trace of a running system, analyzed with `lf-eval`, gives the latency,
+ordering, CPU use and drops of the run. Use it to measure what a run did, or to compare
+a run of the generated program with a stock ROS 2 run.
 
-Tracing has two parts:
+Tracing has two steps:
 
-- **Recording.** `docker/trace.sh` and LTTng capture the `ros2:*` tracepoints of every
-  container in a run and the `rcllf:*` events a generated LF program emits. No manual
-  instrumentation is needed.
-- **Analysis.** The `lf-eval` command, from `tools/lf_eval`, reads the recorded trace,
-  builds typed events and causal chains from `system.json`, computes the registered
-  metrics and draws plots in one call.
+- **Record.** The `tracer` Docker Compose service runs LTTng. It records the `ros2:*`
+  events of every process in the run and the `rcllf:*` events of the generated
+  program. The nodes need no change.
+- **Analyze.** `lf-eval analyze` reads the recorded trace and the analyzer's
+  `system.json`, and computes the metrics that
+  [lf-eval Metrics](../reference/lf-eval-metrics.md) defines.
 
-## Recording a trace
+## Record a trace { #recording-a-trace }
 
-Tracing runs as its own Docker Compose service, `tracer`. All core services share the
-host PID and IPC namespaces (`pid: host`, `ipc: host` in `docker-compose.yml`), so one
-LTTng session daemon sees every container.
+The `tracer` service and the `dev` service share the host's process and IPC
+namespaces, so one LTTng session sees every process. Use two terminals:
 
 ```bash
-# Terminal 1: start the shared LTTng session
+# Terminal 1: start the LTTng session
 docker compose up tracer
 
-# Terminal 2: run the traced workload
+# Terminal 2: run the system
 docker compose run --rm dev ros2 launch pubsub_example bringup.launch.py
 
-# Back in terminal 1: stop tracing (Ctrl+C, or from another shell)
+# Terminal 1, after the run: stop tracing (Ctrl-C, or from another shell)
 docker compose stop tracer
 ```
 
 The tracer log ends with `Trace saved to output/experiments/trace_<YYYYMMDD_HHMMSS>`.
-That line is the only pointer to the newest run.
+That line names the directory of this run.
 
-To trace the generated LF program instead of the stock nodes, build and launch it in
-terminal 2:
+To trace the generated program instead of the stock nodes, run this in terminal 2:
 
 ```bash
 docker compose run --rm dev bash -c \
   'colcon lf --package pubsub_example && ros2 lf launch pubsub_example bringup'
 ```
 
-A stock launch records the `ros2:*` events only. The generated program records the
-`rcllf:*` events as well. A trace taken by a plain `docker run` needs `--shm-size 1g`
-or `--ipc host`, or no `rcllf` events are recorded.
+!!! warning "A plain `docker run` needs shared memory for the `rcllf` events"
+    The Compose services share the host's IPC namespace. A container started with a
+    plain `docker run` needs `--shm-size 1g` or `--ipc host`. Without either, the
+    trace holds no `rcllf` events, and nothing reports an error.
 
-
-`docker/trace.sh` works in four steps:
-
-1. It creates an LTTng session (named by `LTTNG_SESSION_NAME`, default `ros2_trace`)
-   with the output directory `trace_<timestamp>/ust`.
-2. It creates two channels, `rcllf` and `ros2`, each with the contexts `vpid`, `vtid`
-   and `procname`, and enables `rcllf:*` and `ros2:*` on them.
-3. It starts the session and blocks until it receives `SIGTERM` or `SIGINT`.
-4. On shutdown it stops and destroys the session, which flushes the trace to disk, and
-   makes the trace world-readable.
-
-The providers `rcllf_stop` and `rcllf_dds` exist in the binding, but `trace.sh` does
-not enable them.
 
 ### Where the trace lands
 
-Each run gets a directory under `output/experiments/` (`$EXPERIMENT_TRACE_DIR`,
-default `trace_<YYYYMMDD_HHMMSS>`). It holds only the trace:
+Each run gets its own directory under `output/experiments/`. It holds the LTTng trace
+files, which `lf-eval` reads:
 
 ```text
 output/experiments/trace_<YYYYMMDD_HHMMSS>/
-└── ust/              # LTTng CTF trace files (what lf-eval reads)
+└── ust/
 ```
 
-`lf-eval analyze output/experiments/trace_<timestamp>` reads this directory as it is
-and reports `mode=unknown`. To label the run, add a `metadata.yaml` with plain
-key/value YAML:
+[`EXPERIMENT_TRACE_DIR`](../reference/environment-variables.md#experiment_trace_dir)
+sets another directory. A `metadata.yaml` in the run directory labels the run with a
+`mode`, which the `determinism` metric uses to group runs for comparison. Without the
+file, `lf-eval` reports the run as `mode=unknown`:
 
 ```yaml
-mode: "lfc"        # or "stock"
+mode: "lfc"        # "lfc" for the generated program, "stock" for stock ROS 2
 system: "pubsub_example"
 label: "pubsub_run1"
 ```
 
-The `determinism` metric uses `mode` to group runs into `lfc` and `stock` cohorts for
-the cross-run comparison. Runs of the benchmark harness add more files next to the
-trace (a manifest and the launch log). The harness is not part of this release.
+## Analyze a trace { #analyzing-a-trace }
 
-## Installing `lf-eval`
-
-In the dev container `lf-eval` is on the `PATH`. Outside it, `lf-eval` is the plain
-Python package at `tools/lf_eval`, which is not part of the ROS 2 colcon workspace.
-Install it with pip:
+`lf-eval` is on the `PATH` in the dev container; to install it on a host, see
+[Code Structure](../reference/code-structure.md#install-lf-eval). Run it on a run
+directory, with the `system.json` that `colcon lf` wrote for the launch file:
 
 ```bash
-pip install -e "tools/lf_eval[test]"
-```
-
-Extras, from `tools/lf_eval/pyproject.toml`:
-
-| Extra | Adds | Needed for |
-|---|---|---|
-| `test` | `pytest`, `pytest-cov` | running `tools/lf_eval`'s own test suite |
-| `stats` | `scipy` | the KS-test consistency check inside the `determinism` metric (falls back to a pure-numpy statistic with `NaN` p-value if omitted) |
-
-The runtime dependencies (`matplotlib`, `numpy`, `pyyaml`) are always installed. The
-CTF backend is **not** a pip dependency:
-
-- Preferred: the `bt2` Python bindings, a system package (`python3-bt2`), present in
-  the tracing-capable Docker images.
-- Fallback: the `babeltrace2` or `babeltrace` (v1) CLI, parsed as text.
-
-`lf-eval` picks whichever is available. Force one with `--backend {bt2,cli}`.
-
-## Analyzing a trace
-
-```bash
-lf-eval analyze <run-dir>... [--system system.json] [--chain A->B->C]
-                             [--metrics e2e_latency,cpu,...] [--out DIR]
-                             [--backend {bt2,cli}] [--max-gap-ms N]
-                             [--keep-raw] [--no-plots]
-```
-
-`analyze` reads one or more run directories, derives the causal chain or takes the one
-given with `--chain`, and computes the requested metrics. It writes
-`<out>/metrics.json` and `<out>/plots/*.png` and prints one summary table per metric.
-
-| Exit code | Meaning |
-|---|---|
-| `0` | success |
-| `1` | no runs readable |
-| `2` | usage error |
-| `3` | no CTF backend available |
-
-### Single run
-
-```bash
-lf-eval analyze output/experiments/trace_<timestamp> \
+docker compose run --rm dev lf-eval analyze output/experiments/trace_<timestamp> \
   --system packages/lf-analysis/pubsub_example/bringup/system.json
 ```
 
-### Multi-run determinism comparison
+`analyze` derives the chains from `system.json`, or takes one with `--chain A->B->C`. It
+writes `metrics.json` and `plots/*.png` to `--out` and prints one summary table per
+metric. For a 10 s run of the generated `pubsub_example`, recorded into
+`/tmp/out/trace_lfc` and labeled `mode: "lfc"`, part of the output reads:
 
-To compare `lfc` against stock ROS 2, or the runs of one mode against each other, pass
-more run directories to the same command:
+```text
+System: bringup (2 nodes) [/workspace/packages/lf-analysis/pubsub_example/bringup/system.json]
+Chain (derived): PublisherNode -> SubscriberNode
+Reading /tmp/out/trace_lfc ...
+  semantic: trace_lfc: FileNotFoundError: [Errno 2] No such file or directory: '/tmp/out/trace_lfc/semantic_events.jsonl'
+  mode=lfc nodes=2 callbacks=40 span=10.0s
+...
+== e2e_latency ==
+  run        mode  chain                          n   mean_ms  p95_ms  p99_ms  pairing           unresolved  startup  coverage  complete
+  ---------  ----  -----------------------------  --  -------  ------  ------  ----------------  ----------  -------  --------  --------
+  trace_lfc  lfc   PublisherNode->SubscriberNode  20  0.59     0.719   1.145   message_identity  0           0        1         True    
+...
+```
+
+The derived chain is `PublisherNode -> SubscriberNode`. The table gives the latency from
+the publisher's callback start to the subscriber's callback end: 20 samples, a mean of
+0.59 ms. `pairing` and `complete` say how each subscriber callback was tied to the
+publish it consumed, as defined under
+[End-to-end latency](../reference/lf-eval-metrics.md#end-to-end-latency). The
+`semantic:` line reports that `lf-eval` cannot find `semantic_events.jsonl`: it reads
+the `rcllf` events from a `tracing/` folder, and the `tracer` service writes them to
+`ust/`. The
+[identity metrics](#metrics) of the run are then `incomplete`, and the other metrics are
+computed as usual.
+
+`lf-eval analyze` takes these options:
+
+```text
+lf-eval analyze <run-dir>... [--system system.json] [--chain A->B->C]
+                             [--metrics e2e_latency,cpu,...] [--out DIR]
+                             [--backend {bt2,cli}] [--max-gap-ms N]
+                             [--warmup-s S] [--window-s S] [--keep-raw] [--no-plots]
+                             [--fail-on-missing-edge] [--include-infra-topics]
+```
+
+| Exit code | Meaning |
+|---|---|
+| `0` | Success. |
+| `1` | No run could be read. |
+| `2` | Usage error. |
+| `3` | No reader for the LTTng trace format is available. |
+
+
+### Compare runs
+
+Pass several run directories to one `analyze` call, for example a run of the generated
+program and a stock run, each labeled with its `metadata.yaml`:
 
 ```bash
-lf-eval analyze output/experiments/2026*_lfc_*_run{1,2} \
-                output/experiments/2026*_stock_*_run{1,2} \
+lf-eval analyze output/experiments/trace_<timestamp-1> \
+                output/experiments/trace_<timestamp-2> \
   --system packages/lf-analysis/pubsub_example/bringup/system.json \
   --metrics e2e_latency,determinism \
   --out output/analysis/lfc_vs_stock
 ```
 
-A benchmark harness runs full sweeps (stock single/multi/events-threaded against
-`lfc`, across repeatable scenarios, with a rendered report) through the same `analyze`
-and `report` code. It is not part of this release.
+For the run above and a 10 s stock run labeled `mode: "stock"`:
 
-### Listing available metrics
+```text
+== e2e_latency ==
+  run          mode   chain                          n   mean_ms  p95_ms  p99_ms  pairing           unresolved  startup  coverage  complete
+  -----------  -----  -----------------------------  --  -------  ------  ------  ----------------  ----------  -------  --------  --------
+  trace_lfc    lfc    PublisherNode->SubscriberNode  20  0.59     0.719   1.145   message_identity  0           0        1         True    
+  trace_stock  stock  PublisherNode->SubscriberNode  18  0.291    0.399   0.401   message_identity  5           0        0.782609  False   
+
+== determinism ==
+  run          mode   chain    ordering    violations  rate_pct  unresolved
+  -----------  -----  -------  ----------  ----------  --------  ----------
+  trace_lfc    lfc    primary  PASS        0/20        0         0         
+  trace_stock  stock  primary  INCOMPLETE  0/18        0         5         
+```
+
+In the stock run, 5 subscriber callbacks could not be tied to a publish
+(`unresolved`), so its ordering verdict is `INCOMPLETE` and not `PASS`.
+
+
+### List the metrics
 
 ```bash
 lf-eval list-metrics
@@ -173,320 +179,46 @@ Add your own: subclass lf_eval.metrics.registry.Metric, decorate with @register(
 and import it from lf_eval/metrics/__init__.py.
 ```
 
-### Cross-checking CPU with `sample-cpu`
+### Measure CPU from `/proc` { #measure-cpu-from-proc }
 
-The trace-derived CPU figure is callback wall time, not CPU time (see
-[CPU utilisation](#cpu-utilisation)). `lf-eval sample-cpu` takes an independent
-`/proc` measurement while the traced workload runs:
+The CPU figure from the trace is the time spent in callbacks, not CPU time.
+`lf-eval sample-cpu` measures CPU time from `/proc` while the system runs. Start it in a
+third terminal, next to the tracer and the run:
 
 ```bash
-# In a third terminal, alongside `docker compose up tracer` and the workload:
 lf-eval sample-cpu --patterns pubsub_publisher,pubsub_subscriber \
   --out output/experiments/trace_<timestamp>/cpu_proc.json \
   --warmup 5 --window 30
 ```
 
-`sample-cpu` reads fields 14/15 of `/proc/<pid>/stat` for each matching process, skips
-a warmup window, samples over a steady-state window, and writes `cpu_proc.json` into
-the run directory. The `cpu` metric of `lf-eval analyze` then reports both numbers
-side by side.
+It reads the CPU times of each process whose command line matches a pattern, skips the
+warmup, samples over the window and writes `cpu_proc.json` into the run directory. The
+`cpu` metric then reports both figures side by side.
 
-## Metrics
+## Metrics { #metrics }
 
-Four metrics read the trace and have a section each below: end-to-end latency,
-determinism, CPU utilisation and drops. Three more read other inputs:
+Each metric has its definition, its inputs and its plot in
+[lf-eval Metrics](../reference/lf-eval-metrics.md):
 
-| Metric | Input |
+| Metric | Definition |
 |---|---|
-| `output_count` | counts the published values per output topic in `outputs.jsonl` |
-| `reproducibility` | compares each node's callback sequence across runs |
-| `topology` | diffs the static pub/sub graph of `system.json` against the runtime one (the [Soundness Checker](soundness.md)) |
+| <a id="end-to-end-latency"></a>End-to-end latency | [`e2e_latency`](../reference/lf-eval-metrics.md#end-to-end-latency) |
+| <a id="determinism"></a>Determinism | [`determinism`](../reference/lf-eval-metrics.md#determinism) |
+| <a id="cpu-utilisation"></a>CPU utilisation | [`cpu`](../reference/lf-eval-metrics.md#cpu-utilisation) |
+| <a id="drops"></a>Drops | [`drops`](../reference/lf-eval-metrics.md#drops) |
+| <a id="extending-adding-a-metric-via-the-registry"></a>Adding a metric | [Adding a metric](../reference/lf-eval-metrics.md#extending-adding-a-metric-via-the-registry) |
 
-Every metric gets one or more `Run` objects (metadata, timeline, optional
-`cpu_proc.json`, drop counts) and returns a `MetricResult` with a summary table and
-plot data. When its required inputs are missing, it returns a result with
-`available=False` and a note, and `analyze` reports the metric as "skipped".
+The [`rcllf` events](../reference/trace-schema.md) of the generated program name each
+message, so `lf-eval` follows a message from its publish to the reaction that consumed
+it by identity, with no timestamp comparison. It reports these results as
+[identity metrics](../reference/lf-eval-metrics.md#identity-metrics), each with three
+[status codes](../reference/trace-schema.md#status-codes). `lf-eval` reads these events
+from a `tracing/` folder in the run directory; a run recorded with the `tracer` service
+has `ust/` instead, which leaves its identity metrics `incomplete`.
 
-### End-to-end latency
+## Next steps
 
-**What it measures.** Per-chain latency from the first node's `callback_start` to the
-last node's `callback_end`, plus a per-hop breakdown, across activations of a derived
-or explicit chain.
-
-**What it needs.** `callback_start`/`callback_end` events and, for automatic chain
-derivation, a `system.json`.
-
-**Pairing by message identity.** Where the trace also carries `rmw_publish`, `rmw_take`
-and the `vpid`/`vtid` contexts that `docker/trace.sh` adds, each hop pairs by message
-identity:
-
-- The source timestamp in `rmw_publish.timestamp` equals `rmw_take.source_timestamp`
-  for the same sample.
-- A take belongs to the next callback of that subscription on its thread.
-- A publish belongs to the callback running on its thread.
-
-The downstream invocation is paired with the upstream invocation that published the
-message it consumed, with no window. The chain latency follows the same keys through
-every hop. Takes that cannot be attributed (two takes before one callback, a take for
-another subscription) and keys published twice, also by a publish outside any traced
-callback, are left out and counted as `unresolved`, never guessed.
-
-The pairing basis is decided once per run, not per hop. A run whose ROS trace carries
-the identity events above, or an lfc run, pairs every hop of every chain by message
-identity. A hop of such a run whose message was never traced is `unresolved`. It is
-never paired by timestamps beside identity-paired hops.
-
-**lfc runs.** The rcllf runtime delivers messages by dispatch, not by an rclcpp take,
-so the ROS trace of an lfc run cannot tie a message to a callback. A run directory
-with `rcllf_trace_manifest.json` is paired from the `rcllf` dispatch trace: a
-`CORR_SUB` dispatch names the message it consumes by (gid, ordinal), and a
-`publication` event names the dispatch that produced it. The hop records carry
-`identity_source: lfc_dispatch` (`ros_trace` for a stock run). The pairing also needs
-the run's `system.json` to map runtime reactions to nodes. A manifest whose dispatch
-trace cannot be read gives no identity evidence, with the reason in the result note,
-and never falls back to the ROS trace.
-
-**Analysis window.** With `--warmup-s`/`--window-s`, pairs are formed on the whole
-trace and only the judged downstream (or chain sink) activations must start inside the
-window. A message published just before the window and consumed inside it is still
-paired, not `unresolved`.
-
-**Outcomes.** Every downstream activation of an identity-paired hop ends in exactly one
-counted outcome, and the hop record lists each count even when it has no sample:
-
-| Outcome | Meaning |
-|---|---|
-| `paired` | the trace names the upstream invocation whose message was used |
-| `unresolved` | the data may be the upstream's, but the trace does not name it (no attributed take, a key published twice, an untraced message, or two candidate inputs that overlap in time) |
-| `startup` | a timer tick before the node took any input: the run start, not a gap |
-| `other_input` | the activation used another node's message |
-| `not_chain_data` | the activation is a callback of a subscription that `system.json` does not declare for its node (`communication.topics`), such as `/parameter_events`. A node whose inputs the model cannot name has none of these |
-
-A channel is never treated as outside the chain because the trace shows nobody
-publishing on it. A declared input whose publications the trace lost is chain data of
-unknown origin, so its activations are `unresolved`.
-
-`coverage` is `paired / (paired + unresolved)`, and `complete` is true only when no
-activation is unresolved and at least one is paired. The chain carries `complete` too,
-true only when the chain and every hop are complete. `lf-eval` prints `unresolved` and
-`startup` next to each chain and hop. The hop pairing and the chain walk use one rule
-(`lf_eval.chain_latency.upstream_of`), so an activation is never unresolved in one and
-paired with an older message in the other.
-
-**Timestamp fallback.** A run with no identity evidence at all (intra-process delivery
-has no `rmw_publish`, older traces lack the thread contexts) falls back to **timestamp
-pairing** for every hop: an upstream `callback_end` with the first downstream
-`callback_start` after it. Its `complete` is `null` (unknown, the trace cannot tell a
-pair from a coincidence), so the claim gate refuses it and the ordering verdict is
-`INCOMPLETE`. The fallback has no default window. `--max-gap-ms N` drops pairs further
-apart than N ms, and the result reports how many it dropped as `excluded_by_window`.
-Each hop reports the method that ran in its `pairing` field (`message_identity` or
-`timestamp`), and the chain in `e2e_pairing`.
-
-!!! warning "The timestamp fallback has no error direction"
-    Under timestamp pairing a hop can pair with an invocation triggered by a
-    *different* message. An unrelated downstream callback that starts before the
-    causal one makes the reported latency too small, and a lost or late message
-    can make it too large. Such a hop is a heuristic profile, not a bound. Results
-    keep `evidence: heuristic_timestamp_pairing` and a clock label in both modes,
-    because the physical profile is not a correspondence claim. The identity-aware
-    `semantic_*` metrics below replace it wherever the `rcllf` provider traced
-    the edge.
-
-**Gated hops.** A node that owns both a timer and subscriptions re-times incoming data
-on its own schedule: only its timer callback publishes. `lf-eval` detects this from
-`system.json`, marks the hops that leave such a node as "gated", and pairs them from
-the node's *timer* invocations instead of its subscription callbacks. Under message
-identity a timer invocation is paired with the producer of the newest message the node
-took before it. The sample is `unresolved` when that newest input has no traced
-producer, when an earlier input was still running at the tick, or when two candidate
-inputs overlap in time. A tick before any input is `startup`.
-
-**What the plot shows.** A CDF/histogram of per-chain latency, clipped to the p99.5
-percentile. The plot title states the clipping, for example "Distribution (≤p99.5; 6
-outlier(s) clipped)". `--keep-raw` keeps the full per-sample data in `metrics.json`
-(off by default, since raw samples can be large). The plot always uses the
-full-resolution data.
-
-### Determinism
-
-**What it measures.** Two things:
-
-1. An **ordering invariant**: for each *ungated* hop, the paired downstream
-   `callback_start` must not precede the upstream `callback_end`. It is reported as a
-   violation rate.
-2. **Cross-run reproducibility**: for the same chain and hop, a pairwise
-   Kolmogorov-Smirnov test and the coefficient of variation across several runs of the
-   same mode.
-
-The KS test is defined for any sample size, so every run with at least one paired
-sample on a hop takes part. Each comparison lists both sample sizes (`n_a`, `n_b`)
-next to its p-value. A run without a sample on the hop is listed in `excluded_runs`. A
-hop with fewer than two sampled runs has no comparison, and its runs are listed under
-`hops_without_comparison`.
-
-The ordering verdict is one of:
-
-| Verdict | When |
-|---|---|
-| `FAIL` | any violation |
-| `INCOMPLETE` | the evidence does not cover the chain: an identity-paired hop with an unresolved activation, an ungated hop with no pair, or a timestamp-paired run. It never counts as a pass |
-| `PASS` | neither of the two above |
-| `N/A` | no hop could be paired and no activation was left unresolved |
-
-The violation rate and the KS test are measurements of ordering and reproducibility,
-not a formal proof of determinism.
-
-**What it needs.** The same event and chain inputs as end-to-end latency. The
-cross-run comparison needs more than one run directory in the same `analyze` call.
-Timer jitter also needs each timer's configured period, taken from `system.json` or,
-failing that, from the trace's `rcl_timer_init.period` event.
-
-**What the plot shows.** Per-hop violation rates as a bar chart and, when several runs
-of one mode are present, an overlay of the per-run hop-latency distributions.
-
-### CPU utilisation
-
-**What it measures.** CPU cores used by the traced system, as two independent
-estimates side by side with their relative gap `trace_vs_proc` (the trace estimate
-minus the `/proc` one, over the `/proc` one). The metric issues no verdict on the gap:
-the two figures measure different quantities, so no tolerance separates a broken
-measurement from a normal difference.
-
-**What it needs.** For the trace-derived estimate: `callback_start`/`callback_end`
-pairs (sum of in-callback time / trace wall-clock span). For the `/proc`-derived
-estimate: a `cpu_proc.json` produced by `lf-eval sample-cpu` *during* the same run,
-placed in the run directory.
-
-!!! warning "Trace-derived CPU is callback wall time"
-    Summing in-callback time counts only work that happens inside a traced callback.
-    It **excludes** executor spin time, DDS/RMW threads and any unattributed work,
-    and it **includes** time a callback spent preempted or blocked. The number is
-    callback wall time, not a lower or upper bound on CPU usage. `/proc` sampling,
-    when available, is the authoritative figure.
-
-**What the plot shows.** Estimated cores used, trace-derived and `/proc`-derived side
-by side, against the machine's core count (`os.cpu_count()`, override with `--cores`).
-
-### Drops
-
-**What it measures.** Message loss and queue-overflow indicators. ROS 2 has no
-tracepoint for a dropped message, so the metric infers drops from three counting
-signals. The result is an estimate, not an exact count.
-
-1. **Failed takes**: `rmw_take` events where `taken == 0` (the executor woke up but
-   found no message waiting).
-2. **Publish-vs-delivered shortfall**: publishes per topic (`rcl_publish` →
-   `rcl_publisher_init.topic_name`) times the expected subscriber count, compared with
-   the observed downstream callback invocations on that topic. A **shortfall** is
-   counted as a drop. A **surplus is not treated as a drop**: it can mean pre-trace
-   in-flight messages, or intra-process delivery bypassing `rcl_publish`. Both
-   directions are reported.
-3. **Startup/shutdown skew**: messages in flight at trace start or stop make edge
-   counts approximate. Raw counts are reported next to the derived deltas, and no
-   warmup trimming is applied.
-
-**What it needs.** `rmw_take`, `rcl_publish`, `rcl_publisher_init` and subscription
-callback events, plus (optionally) `system.json` for QoS depth context. Infrastructure
-topics (`/rosout`, `/parameter_events`, `/events/*`, `/clock`) are excluded by default.
-
-**What the plot shows.** Per-topic published and delivered counts and the failed-take
-rate.
-
-## Identity-aware semantic tracing (`rcllf`)
-
-The binding ships an LTTng UST provider `rcllf`. It records the identity of every
-tracked publication, the expectation it creates per admitted edge, the sample ingress
-retained for it and the LF dispatch that consumed that exact sample. The analyzer
-walks a chain by these keys and never compares timestamps to decide which events
-belong together. The schema is in the
-[semantic trace schema reference](../reference/trace-schema.md).
-
-**Recording.** A traced run records `rcllf:*` and `ros2:*` on two channels, `rcllf`
-and `ros2`, both with the `vpid`, `vtid` and `procname` contexts. A benchmark-harness
-run also writes a run manifest `trace_manifest.json` next to the trace. The manifest
-holds:
-
-- the enabled events with their filters;
-- the discard count per channel (`unknown` when lttng printed no counter);
-- the host's boot id;
-- the measured clock sync at run start and end (chrony, PTP or timesyncd, else
-  `unavailable`);
-- the launcher exit status and each node process's exit status as `ros2 launch`
-  reported it (its output is kept as `launch.log`).
-
-Federated systems get one static manifest for the whole federation, so every federate
-is an expected producer. A stock run has no provider, so its claims read
-`unsupported(provider_absent)`. `lf-eval analyze` needs `--system <run>/system.json`
-to resolve chains for the heuristic profiles. `lf-eval report` reads each run
-directory's `system.json` by itself. `docker/trace.sh` records the same channels but
-writes no run manifest, so its semantic claims are always
-`incomplete(no_run_manifest)`.
-
-**Three statuses per claim.** Every correspondence, chain and hop latency claim gets:
-
-- an event-stream integrity status (`complete` or `incomplete`);
-- a coverage status (`covered`, `uncovered` or `unsupported`);
-- a reconciliation status (`reconciled`, `unreconciled`, or `not_evaluated` when either
-  of the first two fails).
-
-A claim is `supported` only when all three pass. The codes are listed in the schema
-reference. A drop on the `ros2` channel fails only the claims that read `ros2`, a drop
-on `rcllf` only those that read `rcllf`.
-
-**Heuristic profiles.** `e2e_latency` and `determinism` pair by message identity where
-the stock trace allows it and by timestamp otherwise (see
-[End-to-end latency](#end-to-end-latency)). Their results carry
-`evidence: heuristic_timestamp_pairing` and a clock label (`same_host`, or `cross_host`
-with the measured clock-sync bound, or `uncertainty: unknown`). The report shows them
-under "Physical profiles (heuristic pairing)". Assigning such a result to a
-correspondence, chain or logical reproducibility claim raises `EvidenceRejected`.
-
-**Identity metrics.** They land in the `semantic` block of `metrics.json`
-(`rcllf.semantic_report/1`) and in the report's "Claims" table:
-
-| Metric | Content |
-|---|---|
-| `semantic_correspondence` | outcome table per edge |
-| `semantic_chain` | per source dispatch, the key walk to every sink with logical tag deltas |
-| `semantic_hop_latency` | publication event to the dispatch of the same key, a same-host physical profile |
-| `semantic_arrival_lag` | per key, the sample's arrival on the receiver's LF physical clock minus the release tag of its dispatch. It answers whether an after-delay held, without cross-host pairing |
-
-## Adding a metric { #extending-adding-a-metric-via-the-registry }
-
-A metric registers itself with `lf_eval.metrics.registry`. `--metrics` and
-`list-metrics` then pick it up without a CLI change.
-
-```python
-from lf_eval.metrics.registry import Metric, MetricResult, register
-
-
-@register("retries")
-class RetryMetric(Metric):
-    summary = "Message retry counts per topic"
-
-    def compute(self, runs, system=None, chains=(), **options):
-        # runs: all Run objects passed to `analyze` in this invocation
-        # return MetricResult(available=False, note="...") if inputs are missing
-        return MetricResult(name=self.name, data={...}, summary_rows=[...])
-
-    def plot(self, result, outdir):
-        return []  # list of written Paths
-```
-
-Import the module from `lf_eval/metrics/__init__.py` so the `@register` decorator runs
-at import time.
-
-- `compute` receives **all** runs of the invocation at once, so a cross-run metric
-  such as `determinism`'s KS test needs no special case in the CLI.
-- When required inputs are missing, return `MetricResult(available=False, note=...)`
-  and do not raise. `analyze` then reports the metric as "skipped" and goes on.
-- Raw per-sample data can be attached to the `MetricResult` as an ad-hoc attribute
-  (see `raw_samples_by_mode` in `e2e_latency.py`), so plots use full-resolution
-  distributions while `metrics.json` stays small.
-
-## Known constraints
-
-- **No process attribution.** The traces carry `procname`/`vpid`/`vtid`, but node
-  attribution does not use them. All node attribution goes through the handle chain (`rcl_node_init` → node name, etc.) or a
-  symbol-regex fallback, never by OS process.
+- [lf-eval Metrics](../reference/lf-eval-metrics.md): what each number in the summary
+  means.
+- [Check the Model Against a Real Run](soundness.md): compare the topics seen in a
+  trace with the analyzer's model.

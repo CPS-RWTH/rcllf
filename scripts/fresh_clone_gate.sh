@@ -6,7 +6,8 @@
 # directory and proves, from that clone alone, that the minimum slice builds and
 # tests, that the getting-started tutorial runs with the documented output, that the
 # Quickstart's fan-in example delivers in the documented order, and that
-# the support matrix matches the feature registry and every link in it resolves.
+# the support matrix matches the feature registry and every link in it resolves, and
+# that the marked docs pages print what they show (scripts/docs_check.py).
 # It pushes, tags and releases nothing.
 #
 # Usage:
@@ -175,7 +176,7 @@ fi
 # --- the steps of this tree ----------------------------------------------------
 STEPS="clone submodules reachable-submodules reachable-image colcon-build colcon-test \
 colcon-build-all pytest-colcon_lf pytest-lf_eval tutorial-run tutorial-output tutorial-fanin \
-doc-links support-matrix"
+docs-check doc-links support-matrix"
 PYTEST_TOOLS=(colcon_lf lf_eval)
 DOC_LINK_PAGES=(docs/features/support-matrix.md)
 EXTRA_STEPS=""
@@ -321,6 +322,18 @@ if want tutorial-fanin; then
         pass tutorial-fanin "$(echo "$out" | head -1) (log $LOGS/tutorial-fanin.log)"
     else
         fail tutorial-fanin "$(echo "$out" | tr '\n' ' ' | cut -c1-300)"
+    fi
+fi
+
+# --- the marked docs pages: each command block runs and prints what the page shows --
+# Needs the workspace that colcon-build-all built. Page logs stay in the clone.
+if want docs-check; then
+    if [ ! -f "$CLONE/scripts/docs_check.py" ]; then
+        fail docs-check "the clone has no scripts/docs_check.py"
+    elif in_dev "exec 2>&1; python3 scripts/docs_check.py" >"$LOGS/docs-check.log" 2>&1; then
+        pass docs-check "$(why "$LOGS/docs-check.log" '^SUMMARY:') (log $LOGS/docs-check.log)"
+    else
+        fail docs-check "$(why "$LOGS/docs-check.log" '^FAIL' '^SUMMARY:' 'Error|error') (log $LOGS/docs-check.log, pages $CLONE/output/docs-check/)"
     fi
 fi
 

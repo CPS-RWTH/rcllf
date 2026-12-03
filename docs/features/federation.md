@@ -1,45 +1,50 @@
-# Federation
+# Run as Several Processes (Federation)
 
-Federation splits one generated system across several processes, the federates,
-which can run on several hosts. This page generates and runs a federation, stops it,
-and lists what federation supports.
+A *federation* runs one generated system as several processes that share one logical
+time, on one host or on several. Each process is a *federate*, one LF program of the
+system. The *RTI* (Run-Time Infrastructure) is the LF process that coordinates logical
+time between them: it decides when each federate may advance its logical time. DDS
+carries every message, as in one process, so a stock ROS 2 node can subscribe to a
+topic a federate publishes.
 
-## Overview
-
-Each [federate](../design/glossary.md#federate-federation) is its own OS process. The
-LF [Run-Time Infrastructure (RTI)](../design/glossary.md#rti-run-time-infrastructure)
-keeps one logical clock across all of them. DDS still carries every message, so a
-plain ROS 2 node can subscribe to a topic a federate publishes. The RTI controls only
-when each federate may advance its [tag](../design/glossary.md#tag).
-
-- Federation is opt-in. `colcon lf-generate` without `--federate` builds one process.
-- The default is
-  [centralized coordination](../design/time-and-coordination.md#regime-2-federated-centralized):
-  the RTI grants every tag advance, and messages are never tardy.
-- Decentralized coordination is experimental. See
-  [Coordination mode](#coordination-mode).
+The RTI can coordinate in two ways. With *centralized* coordination, the default and
+the supported mode, a federate advances its logical time only when the RTI allows it,
+so no message arrives after the receiver has passed its logical time. With
+*decentralized* coordination, an experimental mode, federates advance on their own and
+wait a fixed offset for messages from other federates
+([Decentralized coordination](#coordination-mode)).
 
 **Federation is all-or-nothing.** A federation is one logical program that runs in
-several processes. Every federate it declares must be present for the program to
-make progress. If one federate stalls or dies, the others stall at their next
-cross-federate event.
+several processes. Every federate must be running for the program to make progress. If
+one federate stalls or dies, the others stop at their next message from another
+federate: they print nothing more and do not exit.
 
-## Quick start
+## Run your own package { #quick-start }
 
-All federation services are in the `federation` Compose profile. They need the `dev`
-image, which contains `lfc` (`docker compose build dev`). The `rti` service builds its
-own small image (target `lf-rti`) on first use.
+`colcon lf` takes `--federate` for any package. In the dev container, in
+`/workspace/packages`:
 
-### One-shot run
+```bash
+colcon lf --package my_robot --federate per-node
+source install/setup.bash
+ros2 lf list --package my_robot          # the system shows "ready (federated)"
+ros2 lf launch my_robot bringup
+```
+
+`--federate per-node` makes one federate per ROS 2 node. `ros2 lf launch` starts the
+RTI and every federate from the generated launch file. It runs what the last
+`colcon lf` produced for that launch file. To get the one-process program back, run
+`colcon lf --package my_robot` without `--federate`.
+
+For `pubsub_example`, two Compose services run these steps: one generates and builds
+the federation, the other runs the RTI and both federates for 30 s:
 
 ```bash
 docker compose --profile federation run --rm lf-build-federated     # generate and build
-docker compose --profile federation run --rm lf-pubsub-federated    # RTI and both federates
+docker compose --profile federation run --rm lf-pubsub-federated    # RTI and both federates, 30 s
 ```
 
-`lf-build-federated` builds `pubsub_example` as two federates. `lf-pubsub-federated`
-starts the orchestrator launch file `lf_bringup_federated.launch.py`, which starts the
-RTI and then both federates in one container, for 30 s:
+The log shows the RTI and the two federates, one per node:
 
 ```text
 [RTI-1] RTI: Number of federates: 2
@@ -55,87 +60,63 @@ RTI and then both federates in one container, for 30 s:
 ==> Federated smoke test complete
 ```
 
-Each federate is its own process. The `/sensor_data` edge is admitted on both sides,
-and every `Publishing` line is followed by an `I heard` line with the same values. The
-RTI prints the `Failed to accept the socket` warning once per 10 s in which no federate
-connects (see [Troubleshooting](#troubleshooting)).
+Each federate is its own process. The `/sensor_data` edge is admitted on both sides:
+`egress` on the publisher's side, `ingress` on the subscriber's. Every `Publishing`
+line is followed by an `I heard` line with the same values. The RTI prints the
+`Failed to accept the socket` warning once per 10 s in which no federate connects; it
+keeps waiting.
 
-### One service per federate
+## How a federation differs from stock ROS 2
 
-```bash
-docker compose --profile federation up -d rti                    # RTI in the background
-docker compose --profile federation run --rm lf-fed-publisher    # terminal 1
-docker compose --profile federation run --rm lf-fed-subscriber   # terminal 2
-docker compose --profile federation down rti                     # when done
-```
-
-Each `lf-fed-*` service starts one federate against the running RTI, so each terminal
-shows one federate's log. Start the second federate within 5 seconds of the first:
-before it connects to the RTI, each federate waits that long for its peer's topics and
-otherwise exits with code 3 (see [Endpoint match warm-up](#endpoint-match-warm-up)).
-
-A federate service runs for `FED_TIMEOUT` seconds (default 60) and then gets SIGINT,
-which stops the whole federation (see [Stopping a federation](#stopping-a-federation)).
-The end of a run with `FED_TIMEOUT=20` for the publisher and `30` for the subscriber:
-
-```text
-publisher:   [federate__publisher_node-1] [INFO] [...] [publisher_node]: Publishing: temp=51.0, humidity=71.0, pressure=1044.0
-subscriber:  [federate__subscriber_node-1] [INFO] [...] [subscriber_node]: I heard: temp=51.0, humidity=71.0, pressure=1044.0
-publisher:   [INFO] [federate__publisher_node-1]: process has finished cleanly [pid ...]
-subscriber:  [INFO] [federate__subscriber_node-1]: process has finished cleanly [pid ...]
-rti:         RTI: Federate 1 has resigned.
-rti:         RTI: Federate 0 has resigned.
-rti:         RTI is exiting.
-```
-
-The service whose timeout fired exits with code 124, the other with 0. Both federates
-print the same `Elapsed logical time`. For a longer run, raise the timeout:
-`FED_TIMEOUT=300 docker compose --profile federation run --rm lf-fed-publisher`.
-
-### Your own package
-
-`colcon lf` takes `--federate` for any package. In the dev container, in
-`/workspace/packages`:
-
-```bash
-colcon lf --package my_robot --federate per-node
-source install/setup.bash
-ros2 lf list --package my_robot          # the system shows "ready (federated)"
-ros2 lf launch my_robot bringup
-```
-
-`ros2 lf launch` starts the RTI and every federate from the generated orchestrator
-launch file. It runs what the last `colcon lf` produced for that launch file. Run
-`colcon lf --package my_robot` without `--federate` to get the one-process program
-back.
-
-## How federation differs from plain ROS 2
-
-| Property | ROS 2 | LF federation |
+| Property | Stock ROS 2 | rcllf federation |
 |---|---|---|
-| Failure isolation | Each node is independent | All-or-nothing: one stalled federate stalls the federation |
+| Failure isolation | Each node is independent. | All-or-nothing: one stalled federate stalls the federation. |
 | Time | Local clock (or `/clock`) | One logical time across all federates, kept by the RTI |
-| Ordering | No ordering across nodes | The same deterministic order as one process |
-| Late joiners | Nodes can come and go | No: every federate is fixed at generation |
+| Order | No order across nodes | The same order as one process |
+| Late joiners | Nodes can come and go. | None: every federate is fixed at generation. |
 | Coordinator | None | The RTI |
 
-## Partition modes
+Under centralized coordination, `--federate per-node` delivers the same messages in the
+same order, at the same logical times, as the one-process program. A federate waits at
+a logical time until the RTI allows it to go on, so the order across processes is the
+order of one process. One difference is visible in the tags: a cross-federate link
+without an `after` delay delivers one microstep after the publication. Inside one
+process, an admitted edge without a delay delivers at the publication's own tag. A
+callback sees the difference only if it compares microsteps.
 
-`--federate` selects how nodes are grouped into federates.
+An admitted link between federates waits for its sample up to the
+[cutoff](missing-messages.md#counting-the-cutoff-from-the-tag), publication time + d +
+T. The `maxwait_ms` T is therefore the slack that covers the network, and the delay d
+stays a logical delay.
 
-| Mode | Argument | Result |
-|---|---|---|
-| Per node | `--federate per-node` | One federate per ROS 2 node. |
-| Per process | `--federate per-process` | One federate per launch process: a component container, or one standalone node. Falls back to per node without launch information. Experimental. |
-| Custom | `--federate path/to/federation.yaml` | Your own grouping. Experimental. |
+| Connection | `after` delay |
+|---|---|
+| Inside one federate | `--after-delay` (0 by default, as in one process) |
+| Across federates | 0, or the `after_overrides` value |
 
-Per node under centralized coordination is supported. Per process, a custom YAML,
-several hosts and decentralized coordination are experimental (see the
-[Support Matrix](support-matrix.md)).
+When one publisher in federate A feeds several subscribers in federate B, the generator
+emits one connection between the federates and B passes the value on inside. Several
+publishers in other federates that write one subscription's topic form one fan-in group
+when every member is admitted (see
+[Several publishers into one subscription](correspondence.md#several-publishers-into-one-subscription)).
+A group with members both inside and outside the subscriber's federate is not admitted
+(`fan_in_mixed_locality`).
 
-### Custom YAML
+## Choose how nodes are grouped
 
-`--emit-federation-template` writes a starter file with one federate per node:
+`--federate` selects how nodes are grouped into federates. The Status column follows
+the [Support Matrix](support-matrix.md).
+
+| Mode | Argument | Result | Status |
+|---|---|---|---|
+| Per node | `--federate per-node` | One federate per ROS 2 node. | supported |
+| Per process | `--federate per-process` | One federate per launch process: a component container, or one standalone node. Without launch information it falls back to per node. | experimental |
+| Custom | `--federate path/to/federation.yaml` | Your own grouping. | experimental |
+
+### Your own grouping
+
+`--emit-federation-template` writes a starter file with one federate per node;
+`--force` overwrites an existing one:
 
 ```bash
 colcon lf-generate --emit-federation-template \
@@ -143,8 +124,7 @@ colcon lf-generate --emit-federation-template \
 # writes lf-analysis/pubsub_example/bringup/federation.yaml
 ```
 
-`--force` overwrites an existing template. Group nodes by moving them under fewer
-federate names:
+To group nodes, move them under fewer federate names:
 
 ```yaml
 system: bringup
@@ -165,13 +145,10 @@ after_overrides: []
 - Every federate has at least one node.
 - Federate names use only `a-z`, `A-Z`, `0-9` and `_`.
 
-### Per-link after-delay overrides
+### Delays on links between federates
 
-A cross-federate connection defaults to `after 0`. The receiver runs at the
-publisher's time, one microstep later, so a split into federates adds no logical
-latency. Inside one process an admitted d = 0 edge runs at the publication tag itself,
-so a cross-federate d = 0 link lands one microstep later than the same link in one
-process. To give a link a delay d > 0:
+A cross-federate link has no `after` delay by default, so splitting a system into
+federates adds no logical latency. To give a link a delay d > 0:
 
 ```yaml
 after_overrides:
@@ -180,24 +157,148 @@ after_overrides:
     after: 8ms   # or '8 msec'
 ```
 
-`after` takes the same time grammar as `--after-delay` and `execution.yaml`: `8ms`,
+`after` takes the same time format as `--after-delay` and `execution.yaml`: `8ms`,
 `500us`, `100ns`, `2s`, or `8 msec`, `500 usec`, `100 nsec`, `2 sec`. A unit is
 required except for `0`. `from` and `to` are the `<instance>.<port>` names of the two
-ends of a cross-federate link, as in the top-level federated `.lf` file. An entry that
-names no cross-federate link stops generation with an error that lists the valid keys.
+ends of a cross-federate link, as in the generated top-level `.lf` file. An entry that
+names no cross-federate link stops generation with an error that lists the valid names.
 
-## Coordination mode
+## Stop a federation { #stopping-a-federation }
 
-`--coordination {centralized,decentralized}` on `colcon lf-generate` (and `colcon lf`)
+- **Ctrl-C on `ros2 lf launch`** stops all processes cleanly. Every federate asks for an
+  LF stop, they all stop at one agreed tag and resign, and then the RTI ends.
+- **`--timeout`** at generation stops the federation at that logical time. Every
+  federate stops at the same tag and resigns, and the run exits with 0.
+
+```bash
+colcon lf --package pubsub_example --federate per-node --timeout "2 sec"
+ros2 lf launch pubsub_example bringup
+```
+
+```text
+[federate__publisher_node-2] [INFO] [...] [ros2_lf_binding.corr]: rcllf corr: complete_end sent edge 0 (global 0): 4 due of 4 sent
+[federate__subscriber_node-3] [INFO] [...] [ros2_lf_binding.corr]: rcllf corr: complete_end received edge 0 (global 0) from epoch ...: 4 due
+[RTI-1] RTI: Federate 0 has resigned.
+[federate__publisher_node-2] Fed 0 (publisher_node_main): ---- Elapsed logical time (in nsec): 2,000,000,000
+[RTI-1] RTI: Federate 1 has resigned.
+[INFO] [federate__publisher_node-2]: process has finished cleanly [pid ...]
+[INFO] [RTI-1]: process has finished cleanly [pid ...]
+[federate__subscriber_node-3] Fed 1 (subscriber_node_main): ---- Elapsed logical time (in nsec): 2,000,000,000
+[INFO] [federate__subscriber_node-3]: process has finished cleanly [pid ...]
+```
+
+The `complete_end` lines are the publisher's final count for the edge: it sent 4
+messages before the stop tag, and the subscriber received all 4.
+
+??? note "How the stop works, and SIGTERM"
+
+    The generated launch file starts the RTI through `rti_guard.py`. The RTI alone ends
+    with code 2 on SIGINT, before the federates could stop; the guard prevents that. An
+    RTI you start yourself (the `rti` Compose service) has no guard, so do not send it
+    Ctrl-C.
+
+    **SIGTERM** (from `timeout` or `kill`) also ends the run. The RTI guard gives the RTI
+    [`RCLLF_RTI_TERM_GRACE_S`](../reference/environment-variables.md#rcllf_rti_term_grace_s)
+    (3 s) to agree on the stop before it passes the SIGTERM on. The generated launch
+    files set
+    [`RCLLF_EXIT_WITH_PARENT`](../reference/environment-variables.md#rcllf_exit_with_parent),
+    so a federate ends when its launch process dies.
+
+    A signal ends any rcllf process even when its LF stop cannot complete. After
+    [`RCLLF_STOP_TIMEOUT_MS`](../reference/environment-variables.md#rcllf_stop_timeout_ms)
+    (3000) without progress, and at most
+    [`RCLLF_STOP_MAX_MS`](../reference/environment-variables.md#rcllf_stop_max_ms)
+    (12 s) after the signal, it exits with code 124. A script that stops a run should
+    wait that long before it kills the process.
+
+    The `lf-fed-publisher` and `lf-fed-subscriber` Compose services send SIGINT when
+    `FED_TIMEOUT` expires (60 s by default). The `lf-pubsub-federated` smoke service
+    ends its run with `timeout 30`, which sends SIGTERM, and ignores the exit code.
+
+## Several hosts
+
+Running a federation on several hosts is experimental. The RTI uses TCP, so a
+federation runs across hosts once the network allows it:
+
+```bash
+# on the RTI host
+RTI_NUM_FEDERATES=2 docker compose --profile federation up rti
+
+# on host A
+RTI_HOST=rti.host.example docker compose --profile federation run --rm lf-fed-publisher
+
+# on host B
+RTI_HOST=rti.host.example docker compose --profile federation run --rm lf-fed-subscriber
+```
+
+Each host needs:
+
+- The federate binaries, built in the dev image.
+- A route to the RTI host on `RTI_PORT`.
+- The same `ROS_DOMAIN_ID`, and DDS discovery that reaches the other host (a discovery
+  server where multicast is blocked).
+- Synchronized clocks when an admitted edge crosses hosts. Measure the largest offset
+  with chrony or PTP and set it on every host as
+  [`ROS2_LF_XFED_CLOCK_BOUND_NS`](../reference/environment-variables.md#ros2_lf_xfed_clock_bound_ns),
+  in decimal nanoseconds. Hosts that share one clock set
+  [`ROS2_LF_XFED_CLOCK_SYNCHRONIZED=1`](../reference/environment-variables.md#ros2_lf_xfed_clock_synchronized)
+  instead. Without either, the receiver refuses the other host's records.
+
+Start all hosts within the startup peer check window, `ROS2_LF_DISCOVERY_TIMEOUT_MS`
+(5 s by default).
+
+Set the `maxwait_ms` of an admitted cross-host edge above the worst network delay plus
+the subscriber's lag, with a margin for load. Under centralized coordination, a delay
+that is too small costs timing, never values: the values and their order stay the same,
+and the subscriber starts later in wall-clock time than its logical time. Under
+decentralized coordination the offset of each input (below) must cover the same delay.
+
+A federation recovers from a failure only as a whole. For a long-running deployment,
+run each federate under a supervisor (systemd, for example) that restarts the whole
+federation when one federate fails.
+
+## Limits { #known-limitations }
+
+- **No fast mode.** A federation must run in real time. In [fast mode](fast-mode.md) a
+  publisher federate runs ahead of its subscriber without bound, and its messages end
+  `TIMED_OUT` once the subscriber's buffer for the edge is full. With `pubsub_example`
+  and `--timeout "2 sec"`, the subscriber hears 2 of 4 messages.
+- **No recovery from a failed federate.** When one federate stalls or dies, the
+  federation stalls. Restart the whole federation.
+- **Long node names can break a federated build.** lfc cuts generated C names to 40
+  characters. When a federate's wrapper and its node end in the same long name, the C
+  compile fails (`_te__..._self was not declared`). Keep the namespace plus node name
+  short: `action_example/cancel_client` works, `action_example/action_cancel_client`
+  does not.
+- **No physical connections** (`~>`) between federates. Every cross-federate link is a
+  logical `->` with an `after` delay.
+- **A Reentrant callback group** does not run one callback in parallel with itself,
+  across federates as in one process (see
+  [Callback Groups](../design/callback-groups.md)).
+- **Actions.** Every action feedback publish and result send happens in an LF reaction,
+  and the receiving reaction takes exactly that many messages, each with a bounded
+  wait. A message that does not arrive is traced as `LOST`. Across federates every
+  action channel uses the link's delay. Action feedback is not an admitted edge,
+  because rcl returns no sequence number for feedback. A server that sends from its own
+  thread is refused with [RCLLF-H011](../reference/diagnostic-codes.md#rcllf-h011). An
+  action server with only outside clients runs at the tags at which requests arrive. A
+  server whose action has clients both inside and outside the system takes no goal from
+  the outside client.
+- **Tested systems:** `pubsub_example` (two federates, per node, centralized and
+  decentralized), `service_example` and `action_example` (two federates, per node).
+
+## Decentralized coordination (experimental) { #coordination-mode }
+
+`--coordination {centralized,decentralized}` on `colcon lf-generate` and `colcon lf`
 selects the LF coordination mode. `centralized` is the default. A custom
-`federation.yaml` may set `coordination:` itself, and the flag wins when both are
-given.
+`federation.yaml` may set `coordination:` itself; the flag wins when both are given.
 
-`decentralized` is experimental. It emits LF's
-`coordination: decentralized` target property
-([regime 3](../design/time-and-coordination.md#regime-3-federated-decentralized)):
-federates advance without asking the RTI, each input waits a safe-to-process (STP)
-offset, and a message can arrive tardy, after its tag was already processed.
+`decentralized` emits LF's `coordination: decentralized` target property
+([regime 3](../design/time-and-coordination.md#regime-3-federated-decentralized)).
+Federates advance without asking the RTI. Each input from another federate waits a
+*safe-to-process (STP) offset*, and a message can arrive *tardy*: after the receiver
+already processed its tag. The STP handler only logs a tardy message, and a stalled
+federate still stalls the whole federation.
 
 ### STP offset
 
@@ -213,20 +314,26 @@ after_overrides:
     stp_offset: 20ms
 ```
 
-Unset, `stp_offset` is 10 ms, a starting point to tune and not a measured value. Under
-centralized coordination it is ignored.
+`stp_offset` is 10 ms when unset, a starting point to tune rather than a measured
+value. Under centralized coordination the key has no effect.
 
-- **Only a federate with its own tag source can see a tardy message.** A federate whose
-  only trigger is the network input is never ahead of that input. The two-federate
-  `pubsub_example` has this shape, so it shows no tardy message whatever the offset.
+- **Only a federate with its own source of events can see a tardy message.** A federate
+  whose only trigger is the input from another federate is never ahead of that input.
+  The two-federate `pubsub_example` has this shape, so it shows no tardy message
+  whatever the offset.
 - **One message per logical time on a link that is not admitted.** The receiver has
-  already processed a time when a second message of that time arrives. Such a link
-  exits with code 3 when its publisher writes it twice at one time. Keep one write per
-  time, or put the publishers in the subscriber's federate.
-- **Admitted links stay admitted.** A tardy record is not fatal: each of its messages
-  ends LOST and runs the subscription's `message_lost` handler once, where
+  already processed a logical time when a second message of that time arrives. Such a
+  link exits with code 3 when its publisher writes it twice at one time. Keep one write
+  per time, or put the publishers in the subscriber's federate.
+- **Admitted links stay admitted.** A tardy record does not end the run. Each of its
+  messages ends `LOST` and runs the subscription's `message_lost` callback once, where
   `ros2_lf_message_lost_context()` reports `tardy = 1`. See
-  [Missing Messages](missing-messages.md).
+  [Missing Messages](missing-messages.md). In a fan-in group, a tardy record ends
+  `LOST`, and when the group already delivered a later message of that time, the run
+  exits with code 3.
+- **Two more edges stay legacy**: a cross-federate edge with `after 1 nsec` (its sender
+  needs at least 2 ns), and an edge that feeds a BoundedNearestToAnchor synchronizer
+  over a federation link.
 
 ### Budget check
 
@@ -235,21 +342,26 @@ the worst delivery:
 
     d + W >= L + eps + X + W_send
 
-`d` is the link's `after` and `W` its `stp_offset` (alias `absent_after`, 10 ms when
-unset). An `after_overrides` entry may declare `max_latency` (L, worst network
-latency), `clock_error` (eps, clock offset between the hosts) and `max_exec` (X, worst
-execution time of the sending reaction). `W_send` is the largest STP offset of the
-sending federate's own decentralized inputs. Generation refuses a link that breaks the
-inequality and names every number:
+| Symbol | Meaning | Where it is set |
+|---|---|---|
+| `d` | The link's `after` delay | `after` |
+| `W` | The link's STP offset (alias `absent_after`, 10 ms when unset) | `stp_offset` |
+| `L` | The worst network latency | `max_latency` |
+| `eps` | The clock offset between the hosts | `clock_error` |
+| `X` | The worst execution time of the sending reaction | `max_exec` |
+| `W_send` | The largest STP offset of the sending federate's own decentralized inputs | computed |
+
+`max_latency`, `clock_error` and `max_exec` are optional keys of an `after_overrides`
+entry. Generation refuses a link that breaks the inequality and names every number:
 
 ```text
 ERROR: budget check refused: link 'pub.data -> sub.data' violates d + W >= L + eps + X + W_send: ...
 short by 1000000 ns
 ```
 
-A link with some but not all three terms is refused too. A link with none is reported
-as `WARNING: ... declares no budget` and not checked. Under centralized coordination
-the terms are refused, because the RTI grants tags there.
+A link with some but not all three keys is refused too. A link with none is reported as
+`WARNING: ... declares no budget` and not checked. Under centralized coordination the
+three keys are refused, because the RTI grants tags there.
 
 ### Example
 
@@ -274,7 +386,7 @@ lf-generated/
 │   │   ├── Bringup_federated.lf             # top-level federated reactor
 │   │   ├── publisher_node/PublisherNodeSystem.lf
 │   │   └── subscriber_node/SubscriberNodeSystem.lf
-│   └── launch/lf_bringup_federated.launch.py   # orchestrator: RTI and all federates
+│   └── launch/lf_bringup_federated.launch.py   # starts the RTI and all federates
 ├── lf_generated_pubsub_example_bringup_federated_publisher_node/
 │   ├── system.json                          # only this federate's nodes
 │   └── launch/lf_publishernodesystem.launch.py
@@ -286,38 +398,11 @@ The coordinator package builds one binary per federate, named `federate__<name>`
 per-federate package holds the launch file and the configuration and starts the
 coordinator's binary.
 
-## Connection semantics
+## Docker Compose services
 
-| Connection | After delay |
-|---|---|
-| Inside one federate | `--after-delay` (0 by default, as in one process) |
-| Across federates | 0, or the `after_overrides` value |
-
-Under centralized coordination a federate waits at a tag until the RTI grants it, so
-the order across processes is the same as in one process. An admitted link waits for
-its samples up to the cutoff, publication tag + d + T, so the take timeout T
-(`maxwait_ms`), not d, is the slack that covers the network. See
-[Missing Messages](missing-messages.md#counting-the-cutoff-from-the-tag).
-
-When one publisher in federate A feeds several subscribers in federate B, the
-generator emits one boundary connection and B fans the value out inside. The same
-holds for fan-in. Several publishers in other federates that write one subscription's
-topic form one fan-in group when every member is admitted (see
-[Several publishers into one subscription](missing-messages.md#several-publishers-into-one-subscription)).
-The group is delivered in one order: release tag, then the rank of the publisher's
-instance name, then publication order. Under centralized coordination
-`--federate per-node` delivers the same sequence, at the same tags, as the one-process
-program. A group with members both inside and outside the subscriber's federate is
-not admitted (`fan_in_mixed_locality`). Under decentralized coordination a tardy record
-of a group ends LOST, and when the group already delivered a later message of that
-time the run exits with code 3.
-
-## RTI and services
-
-The RTI is built from reactor-c and is part of the `dev` image, so the orchestrator
-launch file can start it. The `rti` Compose service runs it alone.
-
-### Docker Compose services
+All federation services are in the `federation` Compose profile. They need the `dev`
+image, which contains `lfc` and the RTI. The `rti` service runs the RTI alone, from its
+own small image (target `lf-rti`).
 
 | Service | Purpose |
 |---|---|
@@ -329,6 +414,9 @@ launch file can start it. The `rti` Compose service runs it alone.
 | `lf-fed-publisher` | Run only the publisher federate against a running RTI. |
 | `lf-fed-subscriber` | Run only the subscriber federate against a running RTI. |
 
+The services read these variables;
+[Environment Variables](../reference/environment-variables.md) lists every other one:
+
 | Variable | Default | Used by | Meaning |
 |---|---|---|---|
 | `RTI_PORT` | `15045` | RTI, federates | TCP port of the RTI. |
@@ -337,77 +425,67 @@ launch file can start it. The `rti` Compose service runs it alone.
 | `FED_TIMEOUT` | `60` | `lf-fed-*` | Seconds before the federate gets SIGINT. |
 | `FEDERATION_ID` | empty (the lfc default) | `lf-fed-*` | Federation ID. Both sides must match. |
 
-Every other variable is in [Environment Variables](../reference/environment-variables.md).
+### One service per federate
 
-### Endpoint match warm-up
+```bash
+docker compose --profile federation up -d rti                    # RTI in the background
+docker compose --profile federation run --rm lf-fed-publisher    # terminal 1
+docker compose --profile federation run --rm lf-fed-subscriber   # terminal 2
+docker compose --profile federation down rti                     # when done
+```
 
-A best-effort DDS sample that a writer publishes before it matched the reader is lost.
-Federates started on two hosts can begin while their cross-federate endpoints are
-still unmatched. So each federate waits, before the RTI handshake, until every local
-writer of a cross-federate topic has matched its readers and every local reader its
-writers. `colcon lf-generate` writes the expected counts into each federate's
+Each `lf-fed-*` service starts one federate against the running RTI, so each terminal
+shows one federate's log. Start the second federate within 5 seconds of the first.
+Before it connects to the RTI, each federate waits that long for its peer's topics and
+otherwise exits with code 3 ([Endpoint match warm-up](#endpoint-match-warm-up)).
+
+A federate service runs for `FED_TIMEOUT` seconds and then gets SIGINT, which stops the
+whole federation. The end of a run with `FED_TIMEOUT=20` for the publisher and `30` for
+the subscriber:
+
+```text
+publisher:   [federate__publisher_node-1] [INFO] [...] [publisher_node]: Publishing: temp=51.0, humidity=71.0, pressure=1044.0
+subscriber:  [federate__subscriber_node-1] [INFO] [...] [subscriber_node]: I heard: temp=51.0, humidity=71.0, pressure=1044.0
+publisher:   [INFO] [federate__publisher_node-1]: process has finished cleanly [pid ...]
+subscriber:  [INFO] [federate__subscriber_node-1]: process has finished cleanly [pid ...]
+rti:         RTI: Federate 1 has resigned.
+rti:         RTI: Federate 0 has resigned.
+rti:         RTI is exiting.
+```
+
+The service whose timeout fired exits with code 124, the other with 0. Both federates
+print the same `Elapsed logical time`. For a longer run, raise the timeout:
+`FED_TIMEOUT=300 docker compose --profile federation run --rm lf-fed-publisher`.
+
+## Endpoint match warm-up
+
+DDS drops a best-effort sample that a writer publishes before it has matched the
+reader. Federates started on two hosts can begin while their cross-federate endpoints
+are still unmatched. So, before it connects to the RTI, each federate waits until every
+local writer of a cross-federate topic has matched its readers and every local reader
+its writers. `colcon lf-generate` writes the expected counts into each federate's
 `system.json` as `cross_federate_topics`. An endpoint that a lifecycle node creates in
-a hook is left out, since it does not exist before tag 0. Each federate logs one line
-per endpoint and a summary:
+a lifecycle callback is left out, because it does not exist before logical time 0.
+Each federate logs one line per endpoint and a summary:
 
 ```text
 ros2_lf_match_warmup: stage=startup topic=/sensor_data side=writer have=1 want=1 matched=1 match_us=1079 lost=0
 ros2_lf_match_warmup: stage=startup targets=1 matched=1 timed_out=0 longest_match_us=1079 timeout_ms=5000
 ```
 
-The wait is bounded by
-[`ROS2_LF_MATCH_WARMUP_MS`](../reference/environment-variables.md#ros2_lf_match_warmup_ms),
-by default the discovery budget `ROS2_LF_DISCOVERY_TIMEOUT_MS` (5000). On a timeout
-the federate logs a FATAL line that names the topic and the counts and exits with
-code 3.
-
-## Stopping a federation
-
-A federation stops cleanly on SIGINT:
-
-- **Ctrl-C on `ros2 lf launch`** (or `ros2 launch` of the orchestrator). Every
-  federate asks for an LF stop, they all stop at one agreed tag and resign, and the
-  RTI then ends. The orchestrator starts the RTI through `rti_guard.py`, because the
-  RTI alone ends with code 2 on SIGINT, before the federates could stop.
-- **The `lf-fed-publisher` and `lf-fed-subscriber` Compose services**, which send
-  SIGINT when `FED_TIMEOUT` expires (default 60 s).
-
-The `lf-pubsub-federated` smoke service is different: it ends its run with
-`timeout 30`, which sends SIGTERM, and ignores the exit code.
-
-An RTI you start yourself (the `rti` service) is not guarded, so do not send it the
-Ctrl-C.
-
-**A federation that stops at an LF timeout currently fails.** With `--timeout` the
-subscriber federate exits with code 3:
-
-```text
-[federate__subscriber_node-3] [ERROR] [...] [ros2_lf_binding.corr]: rcllf corr: reconcile: complete_accounting edge 0: receiver's last COMPLETE 5 above the 4 the sender says landed by the stop tag
-[ERROR] [launch]: Caught exception in launch (see debug for traceback): rcllf: federate subscriber_node exited 3, the run failed
-```
-
-Stop a federation with SIGINT instead.
-
-**SIGTERM** (from `timeout` or `kill`) also ends the run. The RTI guard gives the RTI
-[`RCLLF_RTI_TERM_GRACE_S`](../reference/environment-variables.md#rcllf_rti_term_grace_s)
-(3 s) to grant the stop before it passes the SIGTERM on. The generated launch files
-set [`RCLLF_EXIT_WITH_PARENT`](../reference/environment-variables.md#rcllf_exit_with_parent),
-so a federate ends when its launch process dies. A signal ends any rcllf process even
-when its LF stop cannot complete: after
-[`RCLLF_STOP_TIMEOUT_MS`](../reference/environment-variables.md#rcllf_stop_timeout_ms)
-(3000) without progress, and at most
-[`RCLLF_STOP_MAX_MS`](../reference/environment-variables.md#rcllf_stop_max_ms)
-(12 s) after the signal, it exits with code 124. A harness that stops a run should
-wait that long before it kills.
+[`ROS2_LF_MATCH_WARMUP_MS`](../reference/environment-variables.md#ros2_lf_match_warmup_ms)
+bounds the wait. Its default is the discovery budget `ROS2_LF_DISCOVERY_TIMEOUT_MS`
+(5000). On a timeout, the federate logs a FATAL line that names the topic and the
+counts, and exits with code 3.
 
 ## Exit codes
 
 | Code | Process | Meaning |
 |---|---|---|
 | 0 | federate, RTI | Clean end. |
-| 1 | federate | A fatal error, for example a reader QoS the binding refuses. |
+| 1 | federate | A fatal error, for example a reader QoS that rcllf refuses. |
 | 1 | RTI | A federate reported an error. |
-| 2 | RTI | The RTI got SIGINT itself. The orchestrator's guard prevents this. |
+| 2 | RTI | The RTI got SIGINT itself. The guard in the generated launch file prevents this. |
 | 3 | federate | rcllf refused to start or found a broken run: an endpoint match warm-up or peer check timed out, a peer was lost, or the end-of-run check failed (`burst_exceeded`, `worker_lag_exceeded`, `complete_accounting`, `local_undelivered`). A refused external input, stamp anchor or synchronizer input exits 3 too. |
 | 4 | RTI guard | A federate's connection closed before it resigned, although the RTI ended with 0. |
 | 124 | federate | The startup bound ([`RCLLF_STARTUP_TIMEOUT_MS`](../reference/environment-variables.md#rcllf_startup_timeout_ms)) or the stop bound expired. A Compose federate service whose `FED_TIMEOUT` fired exits 124 too. |
@@ -416,47 +494,6 @@ wait that long before it kills.
 `ros2 lf launch` reports a federate that exited with a code other than 0 as
 `rcllf: federate <name> exited <code>, the run failed`.
 
-## Several hosts
-
-The RTI uses TCP, so a federation runs across hosts once the network allows it:
-
-```bash
-# on the RTI host
-RTI_NUM_FEDERATES=2 docker compose --profile federation up rti
-
-# on host A
-RTI_HOST=rti.host.example docker compose --profile federation run --rm lf-fed-publisher
-
-# on host B
-RTI_HOST=rti.host.example docker compose --profile federation run --rm lf-fed-subscriber
-```
-
-Each host needs:
-
-- The federate binaries, built in the dev image.
-- A route to the RTI host on `RTI_PORT`.
-- The same `ROS_DOMAIN_ID`, and DDS discovery that reaches the other host (a
-  discovery server where multicast is blocked).
-- Synchronized clocks when an admitted edge crosses hosts. Measure the largest offset
-  with chrony or PTP and set it on every host as
-  [`ROS2_LF_XFED_CLOCK_BOUND_NS`](../reference/environment-variables.md#ros2_lf_xfed_clock_bound_ns),
-  in decimal nanoseconds. Hosts that share one clock set
-  [`ROS2_LF_XFED_CLOCK_SYNCHRONIZED=1`](../reference/environment-variables.md#ros2_lf_xfed_clock_synchronized)
-  instead. Without either, the receiver refuses the other host's records.
-
-Start all hosts within the startup peer check window, `ROS2_LF_DISCOVERY_TIMEOUT_MS`
-(5 s by default).
-
-Pick the take timeout of an admitted cross-host edge above the worst network hop plus
-the subscriber's lag, with margin for load. Under centralized coordination a link
-delay that is too small costs timing, not correctness: the values and their logical
-order stay the same, but the subscriber starts later than its tag. Under
-decentralized coordination the STP offset must cover the same hop.
-
-For a long-running deployment, run each federate under a supervisor (systemd, for
-example) that restarts the whole federation on failure. Restarting one federate does
-not work.
-
 ## Troubleshooting
 
 **A federate prints `Connected to localhost:15045` and then nothing happens.**
@@ -464,29 +501,30 @@ The RTI waits for the other federates. Start them. A federate service without an
 ends after `FED_TIMEOUT` seconds.
 
 **A federate repeats `Writing to socket ... failed. Broken pipe`.**
-Its connection to the RTI broke, usually because the RTI exited. Restart the RTI
-before the next run.
+Its connection to the RTI broke, usually because the RTI exited. Restart the RTI before
+the next run.
 
 **The RTI logs `WARNING: Failed to accept the socket. Resource temporarily unavailable. Trying again.`**
 The RTI's listening socket has a 10 s receive timeout, so the warning appears once per
 10 s in which no federate connects, also while the federation runs. The RTI keeps
-waiting for a federate that starts late. No action is needed.
+waiting for a federate that starts late.
 
 **A federate exits 3 with `startup refused ... check peer_check ... after 5000 ms`.**
 A cross-federate edge did not see its peer federate within
 `ROS2_LF_DISCOVERY_TIMEOUT_MS`. Start the federates within that window, or raise the
-variable for a launch with many federates. A publisher or subscription that a
-lifecycle node creates in a hook does not exist before tag 0, so the check skips its
-edge and logs `skips its peer check`.
+variable for a launch with many federates. A publisher or subscription that a lifecycle
+node creates in a lifecycle callback does not exist before logical time 0, so the check
+skips its edge and logs `skips its peer check`.
 
 **A federate exits 3 with `match warm-up (startup): startup refused: topic '...': the local publisher matched 0 of 1 readers within 5000 ms`.**
 DDS did not match a cross-federate endpoint in time (see
 [Endpoint match warm-up](#endpoint-match-warm-up)). Check that the peer federate runs
-with the same `ROS_DOMAIN_ID` and discovery range, or raise
-`ROS2_LF_MATCH_WARMUP_MS` when the federates start far apart.
+with the same `ROS_DOMAIN_ID` and discovery range, or raise `ROS2_LF_MATCH_WARMUP_MS`
+when the federates start far apart.
 
 **The subscriber exits 3 with `complete_accounting` after an LF timeout.**
-See [Stopping a federation](#stopping-a-federation). Stop the federation with SIGINT.
+The federation was generated by a `colcon lf` older than this release, whose publisher
+counted a message sent at the stop tag as dropped. Generate it again.
 
 **Ctrl-C does not stop a federate service.**
 The federate services use `init: true` and `timeout --foreground`, so Ctrl-C reaches
@@ -498,35 +536,8 @@ Restart it before each run
 (`docker compose --profile federation down rti && docker compose --profile federation up -d rti`),
 or use `lf-pubsub-federated`, which starts its own RTI.
 
-## Known Limitations
+## Next steps
 
-- **Fast mode (`--fast`) is not supported for federations in this release.** Run
-  federations in real time.
-- **A federation that stops at an LF timeout fails** with exit code 3. Stop it with
-  SIGINT (see [Stopping a federation](#stopping-a-federation)).
-- **No recovery from a failed federate.** When one federate stalls or dies, the
-  federation stalls. Restart the whole federation.
-- **Self-concurrency of a [Reentrant callback group](../design/callback-groups.md)** is
-  not kept across federates, as in one process.
-- **Action channels are counted ports.** Every feedback publish and result send happens
-  in an LF reaction, and the receiving reaction takes exactly that many samples, each
-  with a bounded wait. A sample that does not arrive is traced as `LOST`. Across
-  federates every action channel uses the link's cross-federate delay. A server that
-  sends from its own thread is refused with
-  [RCLLF-H011](../reference/diagnostic-codes.md#rcllf-h011).
-- **Action feedback is not a correspondence edge.** rcl returns no sequence number for
-  feedback, so it relies on the counted port and its bounded wait.
-- **An action server with only external clients runs at arrival time.** Its reactions
-  run at tags set by when requests arrive. A server whose action has clients both
-  inside and outside the system takes no goal from the outside client.
-- **Long node names can break a federated build.** lfc cuts generated C names to 40
-  characters. When a federate's wrapper and its node end in the same long name, the C
-  compile fails (`_te__..._self was not declared`). Keep the namespace plus node name
-  short (`action_example/cancel_client` works, `action_example/action_cancel_client`
-  does not).
-- **No physical (`~>`) connections** across federates. Every cross-federate link is a
-  logical `->` with an after delay.
-- **Decentralized coordination is experimental.** The STP handler only logs a tardy
-  message. A stalled federate still stalls the whole federation.
-- **Tested systems:** `pubsub_example` (two federates, per node, centralized and
-  decentralized), `service_example` and `action_example` (two federates, per node).
+- [Record and Analyze a Trace](tracing.md): measure the latency of a federated run.
+- [Missing Messages](missing-messages.md): what a federate's callbacks see when a
+  message from another federate is late.

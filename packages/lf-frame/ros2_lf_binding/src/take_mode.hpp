@@ -241,6 +241,15 @@ TagTake take_by_tag(
 /// nothing and returns 0.
 uint64_t tag_pass(int rid, int remaining);
 
+/// The start-tag invoke of subscription reaction `rid` on a transient_local
+/// edge whose publisher publishes in its constructor (generator
+/// `CorrEdge.replay`). Delivers every sample the reader holds that no
+/// reaction published, the history the writers replayed when the reader
+/// matched, waiting up to `timeout_ms` for the first. A sample a reaction
+/// published is kept for its trigger's take.
+TagTake take_replay(
+  int rid, rclcpp::SubscriptionBase & sub, int64_t timeout_ms, const std::string & topic);
+
 /// Deserialize `sample` into `message`, a message of `sub`'s type.
 bool deserialize_taken(
   rclcpp::SubscriptionBase & sub, const TakenSample & sample, void * message);

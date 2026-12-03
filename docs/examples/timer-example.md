@@ -1,22 +1,29 @@
-# timer_example
+# Timers
 
-One node with one wall timer that fires once per second. The example shows how a ROS 2
-timer becomes a Lingua Franca (LF) timer.
+<!-- doccheck page cwd=/workspace -->
 
-## What it shows
+`timer_example` is one node with one wall timer. Under rcllf the wall timer becomes an
+LF timer with the same period and the same first tick. The `offset` setting in
+`execution.yaml` moves the first tick to the start of the program.
 
-- **Node:** `TimerNode` extends `rclcpp::Node`.
-- **Timer:** 1 s period, created with `create_wall_timer`.
+## What the package holds
+
+`timer_example` has one node, `TimerNode`, and no topics, services or actions.
+
+- **Timer:** created with `create_wall_timer`, period 1 s.
 - **Callback:** `timer_callback()`, which logs a counter.
-- No publishers, subscribers, services or actions.
 
 ## Run with stock ROS 2
 
 The first start of the dev container builds this package:
 
+<!-- doccheck run via=dev stop=5 -->
+
 ```bash
 docker compose run --rm dev ros2 launch timer_example timer_node.launch.py
 ```
+
+<!-- doccheck expect -->
 
 ```text
 [timer_node-1] [INFO] [...] [timer_node]: Timer node started.
@@ -25,18 +32,22 @@ docker compose run --rm dev ros2 launch timer_example timer_node.launch.py
 [timer_node-1] [INFO] [...] [timer_node]: Timer tick: 2
 ```
 
-The first tick comes one period after the node starts, then one per second. Stop the
-run with Ctrl+C.
+Tick 0 comes one period after the node starts. The next ticks follow once per second.
+Stop the run with Ctrl+C.
 
 ## Run under rcllf
 
 Inside the dev container (`docker compose run --rm dev`):
+
+<!-- doccheck run stop=5 -->
 
 ```bash
 cd packages
 colcon lf --package timer_example && source install/setup.bash
 ros2 lf launch timer_example timer_node
 ```
+
+<!-- doccheck expect -->
 
 ```text
 Launching LF-controlled system: timer_example/timer_node
@@ -49,37 +60,49 @@ Launching LF-controlled system: timer_example/timer_node
 [TimerNodeSystem-1] [INFO] [...] [timer_node]: Timer tick: 2
 ```
 
-`ros2 lf launch` names the generated package it starts. The launch stem `timer_node`
-becomes `timernode`, which equals the node class name, so `system` is appended
-([Generated package names](../reference/cli.md#generated-package-names)).
-
-`Bound timer RID 0` means the timer callback is now LF reaction 0
-([RID](../design/glossary.md#rid-reaction-id)): the LF scheduler, not the ROS 2
-executor, decides when it runs.
+The first lines name the generated package, which rcllf names after the package and
+the launch file by the
+[naming rule for generated packages](../reference/cli.md#generated-package-names).
+The `Bound timer RID 0` line says that the timer callback is reaction 0 (RID, the
+reaction ID) of the generated program. From this line on, the LF runtime decides when
+the callback runs.
 
 ## What to look at
 
-- **The first tick.** Under rcllf tick 0 comes at once, at the program's start tag.
-  Under stock ROS 2 it comes one period after the node starts. To get the stock
-  timing, give the timer a start offset equal to its period in
-  `lf-analysis/timer_example/timer_node/config/execution.yaml` and run
-  `colcon lf --package timer_example` again:
+- **The LF timer.** The generated file
+  `lf-analysis/timer_example/timer_node/lf/TimerNodeSystem.lf` declares
+  `timer t_timer_callback(1000 msec, 1000 msec)`. The first value is the start offset,
+  the second is the period.
+- **The first tick.** Tick 0 comes one second after the `Bound timer RID 0` line. This
+  is the start offset. It equals the period, so the first tick comes at the same time
+  as in the stock run.
+- **What the analyzer read.** `lf-analysis/timer_example/timer_node/system.json` holds
+  one node, `timer_node`. Its `timers` list has one entry with `period_ms` 1000.0 and
+  `callback` `timer_callback`.
 
-    ```yaml
-    schema_version: 1
-    nodes:
-      timer_node:
-        timers:
-          timer_callback:
-            offset: "1 sec"
-    ```
+## Fire the first tick at the start
 
-    The generated `.lf` file then declares `timer t_timer_callback(1000 msec, 1000 msec)`,
-    and tick 0 comes one second after the `Bound timer RID 0` line. The node key is the
-    key of the node in `system.json`, the timer key is its callback name. See
-    [Timer start offsets](../features/execution-config.md#timer-start-offsets-and-periods).
+To fire tick 0 at the start of the program, set the start offset of the timer to 0 in
+`lf-analysis/timer_example/timer_node/config/execution.yaml`:
 
-- **What the analyzer read.** `lf-analysis/timer_example/timer_node/system.json`
-  holds one node, `timer_node`, with `class_name` `TimerNode` and one entry under
-  `timers`: `period_ms` 1000.0 and `callback` `timer_callback`. Its publisher,
-  subscriber, service and action lists are empty.
+```yaml
+schema_version: 1
+nodes:
+  timer_node:
+    timers:
+      timer_callback:
+        offset: 0
+```
+
+`timer_node` is the key of the node in `system.json`, and `timer_callback` is the name
+of the timer's callback. Run `colcon lf --package timer_example` again. The timer now
+reads `timer t_timer_callback(0, 1000 msec)`, and tick 0 follows the
+`Bound timer RID 0` line at once.
+
+## Next
+
+- Next: [Publish and Subscribe](pubsub-example.md) adds a second node and a topic
+  between the two.
+- Going deeper:
+  [Timer start offsets and periods](../features/execution-config.md#timer-start-offsets-and-periods)
+  in the `execution.yaml` reference has every timer setting.

@@ -1,12 +1,13 @@
 # Fast Mode
 
-Fast mode runs a generated program faster than physical time, for a simulation or a
-regression check that should not wait for the clock.
+Fast mode runs a generated program faster than wall-clock time and ends it at a fixed
+logical time. Use it for a simulation or a regression check that should not wait for
+the clock.
 
-The reactor-c runtime normally waits until the physical clock reaches a tag before it
-runs the reactions of that tag. In fast mode it does not wait: logical time moves on as
-soon as the reactions of the current tag are done. The reactions, their order and the
-values they see stay the same as in a real-time run.
+The reactor-c runtime normally waits until the wall clock reaches a tag before it runs
+the reactions of that tag. In fast mode, logical time moves on as soon as the reactions
+of the current tag are done. The reactions, their order and the values
+they see stay the same as in a real-time run.
 
 ## Turn it on
 
@@ -20,16 +21,16 @@ ros2 lf launch pubsub_example bringup
 [Bringup-1] ---- Elapsed physical time (in nsec): 3,595,091
 ```
 
-The program covers 2 s of logical time in under 4 ms of wall time, and the subscriber
-hears all five messages the publisher sends in those 2 s.
+`Elapsed physical time` is how long this run took on the wall clock. The program
+covers 2 s of logical time in under 4 ms. The publisher's 500 ms timer fires four times
+in those 2 s, and the subscriber hears all four messages.
 
 Always give a timeout with `--fast`. Without one the program runs until it is stopped,
-as fast as the host allows.
-
-`--fast` adds the reactor-c option `-f true` to the generated launch file.
-`--timeout` writes the LF `timeout` target property into the generated `.lf`
-(`timeout: 2 sec,`). Both options exist on `colcon lf` and on `colcon lf-generate`.
-`--timeout` takes any LF time literal (`2 sec`, `2000 msec`).
+as fast as the host allows. `--timeout` takes any LF time literal (`2 sec`,
+`2000 msec`). `colcon lf` and `colcon lf-generate` both take the two options and write
+them into the
+[generated files](../reference/cli.md#fast-mode-and-logical-timeout). The build keeps
+fast mode until `colcon lf` runs again without `--fast`.
 
 ## Change it at launch
 
@@ -58,8 +59,6 @@ RCLLF_LF_ARGS="-f true -o 1 sec" ros2 lf launch pubsub_example bringup
 [Bringup-1] ---- Elapsed physical time (in nsec): 3,266,462
 ```
 
-To turn fast mode off in the build, run `colcon lf` again without `--fast`.
-
 ## What changes in a fast run
 
 - **Timers fire without waiting.** A 1 ms timer fires 1000 times per logical second,
@@ -67,26 +66,29 @@ To turn fast mode off in the build, run `colcon lf` again without `--fast`.
   node does not see the wall clock fall behind.
 - **Order and values stay the same.** Inputs from inside the program arrive at their
   logical delays, which do not depend on the wall clock.
-- **Inputs from outside the program keep their arrival time.** A subscription on an
-  [`external_topics`](execution-config.md#external_topics) topic gets the physical
-  time of arrival as its tag. In fast mode logical time is usually far ahead of the
-  wall clock, so such a message lands at the next free tag. Feed external topics only
-  to a program that runs in real time.
-- **A topic anchored at `header.stamp` needs real time.**
-  `colcon lf-generate --fast` refuses a system with one, and a launch-time `-f true`
-  makes the program exit with code 3. See
-  [Anchoring a topic at `header.stamp`](execution-config.md#anchoring-a-topic-at-headerstamp).
-- **No publish is late.** Logical time runs ahead of physical time, so the
-  [output deadline](execution-config.md#publishers-output-deadline) never reports one.
-- **reactor-c's physical time line is not a wall-time measure.** It counts from the
-  start time and shows how long the run took, not how long the system would take.
+- **Messages from outside the program land at the next free tag.** An
+  [external topic](external-topics.md) is a topic that a node outside the converted
+  system publishes. Its messages get the wall-clock time of arrival as their tag. In
+  fast mode logical time is usually far ahead of the wall clock, so such a message
+  lands at the next free tag instead. Feed external topics only to a program that runs
+  in real time.
+- **A topic [anchored at `header.stamp`](external-topics.md#anchoring-a-topic-at-headerstamp)
+  needs real time.** `colcon lf-generate --fast` refuses a system with one, and a
+  launch-time `-f true` makes the program exit with code 3.
+- **Output deadlines stay silent.** An
+  [output deadline](execution-config.md#publishers-output-deadline) is a bound on the
+  wall-clock time between a tag and the publishes of its reactions. Logical time runs
+  ahead of the wall clock, so no publish is reported late.
 
 ## Limits
 
-- **Federations are not supported in fast mode in this release.** Generate and run a
-  [federation](federation.md) in real time.
-- **A federation that stops at a logical timeout currently fails.** This holds in real
-  time too. See [Stopping a federation](federation.md#stopping-a-federation).
-- Fast mode is a reactor-c run-time option, not the LF `fast` target property. lfc
-  refuses that property in a program with physical actions, and every generated node
-  reactor has one.
+- **A federation must run in real time.** In a fast run, a publisher process runs
+  ahead of its subscriber, and the subscriber reports messages as timed out. In a
+  fast 2 s run of `pubsub_example` as two processes, the subscriber hears 2 of the 4
+  messages.
+  Generate and run a [federation](federation.md) without `--fast`.
+
+## Next steps
+
+- [Record and Analyze a Trace](tracing.md): record a fast run and measure it.
+- [execution.yaml](execution-config.md): every key, including the output deadline.

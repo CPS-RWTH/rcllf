@@ -134,6 +134,7 @@ class SystemEntry:
     federated: bool = False  # last lf-generate wrote a federated artifact
     generate_status: str = ""  # "generated" | "refused" | "failed" | "" (no record)
     refusal_code: str = ""  # RCLLF-H... of a refused system
+    build_failed: bool = False  # the last colcon build of generated_package failed
 
 
 def find_workspace(workspace_arg: str | None = None) -> Path | None:
@@ -272,6 +273,13 @@ def _load_entry(pkg: str, stem: str, sj_path: Path) -> SystemEntry | None:
     ).is_file()
     layout = "lfc" if (has_launch or wrapper_built) else None
     status, code = _generate_status(sj_path.parent)
+    # colcon writes the return code of a package's last build next to its
+    # build tree; a failed build leaves no usable install.
+    try:
+        build_rc = (workspace_root / "build" / pkg_name / "colcon_build.rc").read_text().strip()
+    except OSError:
+        build_rc = ""
+    build_failed = has_launch and build_rc not in ("", "0")
 
     return SystemEntry(
         package=pkg,
@@ -288,6 +296,7 @@ def _load_entry(pkg: str, stem: str, sj_path: Path) -> SystemEntry | None:
         federated=federated,
         generate_status=status,
         refusal_code=code,
+        build_failed=build_failed,
     )
 
 

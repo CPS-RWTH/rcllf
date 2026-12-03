@@ -1,136 +1,73 @@
 # Callback Groups
 
-ROS 2 callback groups tell the executor which callbacks may run in parallel.
-rcllf has no executor: LF runs every callback as a reaction. This page gives
-the mapping from each group type to reactors and the ROS 2 behavior LF cannot
-reproduce.
+A ROS 2 callback group tells the executor which callbacks may run at the same time.
+Under rcllf the LF scheduler runs every callback as a reaction, and the generator turns
+each callback group into LF reactors, so that the callbacks that may overlap under a
+`MultiThreadedExecutor` may overlap under rcllf too. One rule differs by design: a callback runs at
+most once at a time, also in a Reentrant group.
 
-## Mapping table
+## How a group maps to reactors
 
-| ROS 2 group | LF shape |
-|---|---|
-| `MutuallyExclusive` | **One sub-reactor per group.** All callbacks of the group are reactions of one reactor. LF never runs two reactions of one reactor at the same time, so the group's mutual exclusion holds without locks. |
-| `Reentrant` | **One sub-reactor per callback** of the group, so callbacks of one Reentrant group can run in parallel with each other. Service and action callbacks of the group share one extra sub-reactor (see [below](#service-and-action-callbacks-in-groups)). |
-| Default (no group given) | Same as `MutuallyExclusive`. Every timer, subscription, service and action endpoint without an explicit group goes into one sub-reactor, `<Class>_DefaultGroup`, like rclcpp's default callback group. |
+Every node becomes a [node reactor](lf-generation.md#node-structure), and each callback
+group becomes one or more reactors inside it.
 
-Every node becomes an outer **shell reactor**. The shell:
+| ROS 2 group | Reactors | Effect |
+|---|---|---|
+| `MutuallyExclusive` | One reactor for the group. All callbacks of the group are reactions of this reactor. | LF never runs two reactions of one reactor at the same time, so the callbacks of the group never overlap. At a shared tag they run in the order of declaration. |
+| `Reentrant` | One reactor for each timer and each subscription callback of the group. | The callbacks of the group can run in parallel with each other. |
+| No group given | One reactor, `<Class>_DefaultGroup`, for every timer, subscription, service and action without an explicit group. | The same as `MutuallyExclusive`, like the default callback group of rclcpp. |
 
-- holds the node's external ports and forwards them to its sub-reactors;
-- holds a `startup` reaction that calls `ros2_lf_bind_node` and then sets the
-  `rcllf_bound` input of every sub-reactor;
-- holds no callback reactions. All callbacks live in the sub-reactors.
+Service and action callbacks go into reactors by a rule of their own:
 
-## Parallelism
-
-Callbacks in different sub-reactors **may** run in parallel. They do when two
-things hold:
-
-- the program has two or more LF worker threads. The number is the
-  [`workers`](../features/execution-config.md#workers) setting. Unset, reactor-c
-  picks it from the host's core count and the shape of the reaction graph;
-- no connection orders the two reactions at that tag. A reaction that depends
-  on another one's output always runs after it.
-
-Two sub-reactors behave like two groups under a `MultiThreadedExecutor`, but
-what each callback observes stays fixed by the program, not by thread timing.
-
-## The callback group example
-
-`callback_group_example` creates one MutuallyExclusive group with two timers,
-two Reentrant groups with three timers between them, and a timer and a
-subscription without a group:
-
-```cpp
-exclusive_group_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
-reentrant_group_1_ = create_callback_group(rclcpp::CallbackGroupType::Reentrant);
-reentrant_group_2_ = create_callback_group(rclcpp::CallbackGroupType::Reentrant);
-```
-
-Generate it inside the dev container:
-
-```bash
-colcon lf-analyze --package callback_group_example
-colcon lf-generate --package callback_group_example
-```
-
-The generated shell in `CallbackGroupNodeSystem.lf` has one sub-reactor for the
-MutuallyExclusive group, one per Reentrant timer, and the default group (`...`
-marks omitted lines):
-
-```lf
-reactor CallbackGroupNode {
-    exclusive_group = new CallbackGroupNode_ExclusiveGroup()
-    timer_reentrant1a_callback = new CallbackGroupNode_TimerReentrant1aCallback()
-    timer_reentrant1b_callback = new CallbackGroupNode_TimerReentrant1bCallback()
-    timer_reentrant2_callback = new CallbackGroupNode_TimerReentrant2Callback()
-    default_group = new CallbackGroupNode_DefaultGroup()
-    ...
-}
-
-reactor CallbackGroupNode_ExclusiveGroup {
-    ...
-    timer t_timer_exclusive1_callback(0, 500 msec)
-    timer t_timer_exclusive2_callback(0, 500 msec)
-
-    reaction(t_timer_exclusive1_callback) rcllf_bound {=
-    ...
-    reaction(t_timer_exclusive2_callback) rcllf_bound {=
-    ...
-}
-
-reactor CallbackGroupNode_TimerReentrant1aCallback {
-    ...
-    timer t_timer_reentrant1a_callback(0, 500 msec)
-
-    reaction(t_timer_reentrant1a_callback) rcllf_bound {=
-    ...
-}
-```
-
-The two exclusive timers are reactions of one reactor, so they never overlap.
-At a shared tag they run in declaration order. Each reentrant timer has its own
-reactor and may run in parallel with the others.
-
-## Service and action callbacks in groups
-
-| Group type | Where service and action reactions go |
+| Group | Where service and action reactions go |
 |------------|--------------------------------------|
-| `MutuallyExclusive` or default | Into the group's sub-reactor, next to its timers and subscriptions. |
-| `Reentrant` | Into one extra sub-reactor per group, `<Class>_<Group>Sa`, which acts as a MutuallyExclusive group. A service or action callback cannot get a sub-reactor of its own, because its request, response, goal, feedback and result reactions share state. |
+| `MutuallyExclusive`, or no group given | Into the reactor of the group, next to its timers and subscriptions. |
+| `Reentrant` | Into one extra reactor per group, `<Class>_<Group>Sa`. Its reactions never overlap. The request, response, goal, feedback and result reactions of a service or an action share state, so they stay in one reactor. |
 
-A service or action client without an explicit group goes into the default
-group, like any other endpoint.
+## One run of a callback at a time { #the-self-concurrency-restriction }
 
-## The self-concurrency restriction
+A Reentrant group in ROS 2 also lets one callback run twice at the same time, for
+example the same subscription callback on two threads with two messages. In LF a
+reaction runs at most once per tag, and a reactor runs one of its reactions at a time.
+Each callback is one reaction in one reactor, so it runs at most once at a time, and a
+callback with two messages handles them one after the other.
 
-A ROS 2 Reentrant group also lets **one callback run twice at once**, for
-example the same subscription callback on two threads with two messages.
-
-**LF does not support this.** A reaction runs at most once per tag, and a
-reactor never runs two of its reactions at once. Two parallel runs of one
-callback would need two reactor instances.
-
-The generator prints a `UserWarning` for every reentrant callback. From the
-generate step above:
+The generator prints a warning for every callback of a Reentrant group:
 
 ```text
-UserWarning: Node 'CallbackGroupNode': reentrant callback 'timer_reentrant1a_callback' cannot be invoked concurrently with itself under LF (reactor instances are singletons). If parallel self-invocation is required, declare a reactor bank in your .lf source. See docs/callback-groups.md#reactor-bank-escape-hatch.
+UserWarning: Node 'CallbackGroupNode': reentrant callback 'timer_reentrant1a_callback' cannot be invoked concurrently with itself under LF (reactor instances are singletons). If parallel self-invocation is required, declare a reactor bank in your .lf source. See docs/design/callback-groups.md#reactor-bank-escape-hatch.
 ```
 
-The warning refers to the next section.
+### Several copies of one callback { #reactor-bank-escape-hatch }
 
-## Reactor bank escape hatch {#reactor-bank-escape-hatch}
+To run several copies of one callback in parallel, LF offers a reactor bank:
+`workers = new[4] Worker()` creates four instances of one reactor, and different
+instances can run in parallel at one tag. rcllf generates one instance per reactor, so
+a bank means editing the generated `.lf` file by hand, and every `colcon lf-generate`
+run overwrites that file. The callback must then also work as one of several instances
+and keep no member variable that all instances share.
 
-If you need *N* parallel instances of the **same** callback, for example a
-pool of workers that each serve one queue, LF offers a **reactor bank**: a
-declaration such as `workers = new[4] Worker()` creates four instances of one
-reactor, and different instances can run at the same tag in parallel.
+## When callbacks run in parallel
 
-rcllf does not generate banks:
+Two callbacks in different reactors run in parallel when both of these hold.
 
-- The generator never infers a bank from a ROS 2 callback group.
-- A bank means editing the generated `.lf` file by hand, and every
-  `colcon lf-generate` run overwrites that file. Keep such an edit outside the
-  generated output and apply it again after each generation.
-- Your code must tolerate being one of *N* instances. It must not rely on
-  shared state such as one counter or member variable for all instances.
+- The program has two or more LF worker threads. The key
+  [`workers`](../features/execution-config.md#workers) sets the number. When it is
+  unset, the LF runtime picks the number from the cores of the host and the shape of
+  the program.
+- No connection orders the two reactions at that tag. A reaction that reads what
+  another one writes always runs after it.
+
+Two reactors behave like two callback groups under a `MultiThreadedExecutor`. The
+order of two callbacks that run in parallel is not fixed, and it can differ between
+two runs. Member variables that both callbacks use need the same protection as under a
+`MultiThreadedExecutor`. The tag of each callback is fixed, and so is the order of two
+callbacks that a connection links, by the
+[rule for ties at one tag](architecture.md#ties-at-the-same-logical-tag).
+
+## Next
+
+- [Example 8, Callback Groups](../examples/callback-group-example.md) generates and
+  runs a node with one MutuallyExclusive group and two Reentrant groups.
+- [The Generated Program](lf-generation.md) describes the reactions inside the
+  reactors.

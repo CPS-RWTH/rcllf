@@ -218,8 +218,8 @@ class TestQosExtraction:
     def _extract(self, token_str: str):
         from colcon_lf.node_analysis.clang_parser import _extract_qos_attrs
 
-        # Patch _cursor_tokens to return split tokens from the child
-        import colcon_lf.node_analysis.clang_parser as m
+        # Patch _cursor_tokens where _extract_qos_attrs looks it up (clang_call_args)
+        import colcon_lf.node_analysis.clang_call_args as m
         orig = m._cursor_tokens
 
         def patched(c):

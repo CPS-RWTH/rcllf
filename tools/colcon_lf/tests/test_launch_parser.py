@@ -708,6 +708,34 @@ class TestLaunchConditionDropsNodes:
         assert [n.condition_result for n in graph.all_nodes] == [True, True, True]
         assert errors == []
 
+    def test_condition_text_names_the_operands(self, tmp_path):
+        """A condition is written as its class and operands, never as repr().
+
+        str() of a LaunchConfigurationEquals is
+        ``<launch.conditions...LaunchConfigurationEquals object at 0x...>``,
+        so system.json changed on every run.
+        """
+        graph, _, errors = self._graph(tmp_path, """[
+            DeclareLaunchArgument('use', default_value='true'),
+            DeclareLaunchArgument('off', default_value='false'),
+            node('if_true', 1, condition=IfCondition(LaunchConfiguration('use'))),
+            node('unless_false', 1, condition=UnlessCondition(LaunchConfiguration('off'))),
+            node('equals', 1, condition=LaunchConfigurationEquals('use', 'true')),
+            node('not_equals', 1, condition=LaunchConfigurationNotEquals('use', 'false')),
+            GroupAction([node('in_group', 1)],
+                        condition=LaunchConfigurationEquals('use', 'true')),
+        ]""")
+        assert errors == []
+        assert {n.name: n.condition for n in graph.all_nodes} == {
+            "if_true": "IfCondition(use)",
+            "unless_false": "UnlessCondition(off)",
+            "equals": "LaunchConfigurationEquals('use', 'true')",
+            "not_equals": "LaunchConfigurationNotEquals('use', 'false')",
+            "in_group": None,
+        }
+        groups = [g.condition for g in graph.root.groups]
+        assert groups == ["LaunchConfigurationEquals('use', 'true')"]
+
     def test_false_group_and_include_drop_everything_inside(self, tmp_path):
         grand = tmp_path / "grand.launch.py"
         grand.write_text(

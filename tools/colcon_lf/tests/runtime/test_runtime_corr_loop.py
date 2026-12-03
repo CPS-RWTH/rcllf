@@ -11,7 +11,8 @@ loops as long as there is no causality loop."
 after the timer (``timers_first``, the default), so it reaches no output at
 its tag: no causality loop. Both links are d = 0 in one process, so both
 deliver at the publication tag, no microstep. Expected per tick
-N, at T = (N - 1) * 200 ms of elapsed logical time::
+N, at T = N * 200 ms of elapsed logical time (the timer fires first one period
+after start, as in rclcpp)::
 
     ping sent  payload=ping<N>        (T, 0)   timer, emit on edge /corr/ping
     ping heard payload=ping<N>        (T, 0)   corr_pong, emit on /corr/pong
@@ -159,11 +160,11 @@ def check_loop_log(log: str) -> list[str]:
     for e, evs in dispatched.items():
         if len(evs) < 5:
             problems.append(f"edge {e}: only {len(evs)} dispatches")
-        for ev in evs:  # ordinal N is tick N, published by the timer at ((N - 1) * 200 ms, 0)
-            if (ev["elapsed"], ev["microstep"]) != ((ev["ordinal"] - 1) * TICK_NS, 0):
+        for ev in evs:  # ordinal N is tick N, published by the timer at (N * 200 ms, 0)
+            if (ev["elapsed"], ev["microstep"]) != (ev["ordinal"] * TICK_NS, 0):
                 problems.append(f"edge {e} ordinal {ev['ordinal']} at "
                                 f"{(ev['elapsed'], ev['microstep'])}, expected "
-                                f"{((ev['ordinal'] - 1) * TICK_NS, 0)}")
+                                f"{(ev['ordinal'] * TICK_NS, 0)}")
     problems += check_ticks(log, [("ping sent", "", 0), ("ping heard", "", 0),
                                   ("pong heard", "", 0)])
     return problems + check_reconcile(log)

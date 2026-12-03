@@ -77,7 +77,26 @@ for pkg in "${PACKAGES[@]}"; do
   system_json="$WORKSPACE/packages/lf-analysis/$pkg/$launch/system.json"
 
   echo "==> [$pkg] analyze"
-  colcon lf-analyze --package "$pkg"
+  # Exit 3: every launch file was analyzed, and one of them has an error
+  # hazard that generation refuses (another launch file of the package, or
+  # this one with LF_EXEC_CONFIG acknowledging it). lf-generate decides.
+  analyze_rc=0
+  colcon lf-analyze --package "$pkg" || analyze_rc=$?
+  [ "$analyze_rc" -eq 0 ] || [ "$analyze_rc" -eq 3 ] || exit "$analyze_rc"
+
+  # A system with no node generates an LF program with no reactions, whose
+  # smoke run stops at once with exit 0 and would pass. Stop here.
+  if ! n_nodes=$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["nodes"]))' \
+      "$system_json" 2>/dev/null); then
+    echo "==> [$pkg] analysis FAILED: no readable $system_json for launch/$launch.launch.py" >&2
+    exit 1
+  fi
+  if [ "$n_nodes" -eq 0 ]; then
+    echo "==> [$pkg] analysis FAILED: launch/$launch.launch.py has 0 nodes, so the generated" \
+      "program would have no reactions. Build the package first:" \
+      "docker compose --profile lf run --rm -e ENTRYPOINT_PACKAGES=\"$pkg\" lf-build $pkg" >&2
+    exit 1
+  fi
 
   # Package-qualified guess: the actual name may still differ
   # (e.g. the generator appends "System" to de-conflict with a node class

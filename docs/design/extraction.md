@@ -1,88 +1,79 @@
-# Extraction
+# What the Analyzer Reads
 
-`colcon lf-analyze` reads a ROS 2 package without running it: its launch
-files, the C++ source of its nodes and its CMake files. From these it builds
-`system.json`, the model of nodes, callbacks and connections that
-[LF code generation](lf-generation.md) consumes. This page lists what the
-analyzer extracts from each layer and what it cannot see. The
-[CLI reference](../reference/cli.md#colcon-lf-analyze) has the options, and
-[Architecture](architecture.md) shows where the step sits in the pipeline.
+[`colcon lf-analyze`](../reference/cli.md#colcon-lf-analyze) reads a ROS 2 package
+without running it: the launch files, the C++ source of the nodes and the CMake files.
+From them it writes `system.json`, the model of nodes, callbacks and connections that
+the later steps use. What the analyzer records from each source decides which code
+converts, and each pattern it cannot see has a hazard code.
 
-## Run the analyzer { #a-first-look }
+## What it writes
 
-Inside the dev container (see
-[First LF Run](../getting-started/first-lf-run.md)), `colcon lf` runs the
-analyzer as its first step:
+Each launch file gets its own folder under `packages/lf-analysis/<package>/`. The
+folder holds these files.
 
-```bash
-colcon lf --package pubsub_example
-```
+- `system.json`, the model of the whole system, with the fields listed in the
+  [Data Model reference](../reference/data-model.md).
+- One JSON file per node under `nodes/`.
+- The launch graph as `launch/launch_graph.json` and `launch/launch_graph.svg`.
+- The [graphs of the system](../features/visualizations.md) under `viz/`, as SVG and as
+  PDF, or in one format with `--format svg` or `--format pdf`. `colcon lf-analyze` run
+  on its own draws them; `colcon lf` skips them and writes the launch graph alone.
 
-```text
-Step 1/4: colcon lf-analyze
-============================================================
-==> Found 4 launch file(s) to analyze
+## What it reads
 
---- pubsub_example/bringup.launch.py ---
-  2 nodes, 1 topics, 0 services, 0 actions
-  -> /workspace/packages/lf-analysis/pubsub_example/bringup/
-```
+### Launch files
 
-Each launch file gets its own analysis folder. It holds `system.json`, one
-JSON file per node under `nodes/`, and the launch graph as
-`launch/launch_graph.json` and `launch/launch_graph.svg`. The graph is drawn as
-SVG by default; `--format pdf` writes PDF instead.
+The analyzer reads Python, XML and YAML launch files through the ROS 2 launch library.
+The library gives the same launch description for all three formats. The analyzer
+walks this description and records the following.
 
-## What it extracts
+- Node declarations with package, executable, namespace and parameters.
+- Included launch files, resolved recursively.
+- Launch arguments with their defaults and choices.
+- Group actions with `PushRosNamespace`, and the conditions `IfCondition` and
+  `UnlessCondition`.
+- Remappings and references to parameter files.
+- Containers for composable nodes with the components they load.
 
-### Launch layer
+### Node sources
 
-The analyzer reads Python, XML and YAML launch files through the ROS 2 launch
-library, which gives the same launch description for all three formats, and
-walks that description. It records:
+The analyzer parses the C++ source with libclang, using the `compile_commands.json` of
+the package. From each node class it records the following.
 
-- node declarations with package, executable, namespace and parameters;
-- included launch files, resolved recursively;
-- launch arguments with their defaults and choices;
-- group actions with `PushRosNamespace`, and `IfCondition` and
-  `UnlessCondition` conditions;
-- remappings and parameter file references;
-- composable node containers with their loaded components.
+- The triggers: wall timers, subscriptions, service servers and action servers.
+- The resources: publishers, service clients and action clients.
+- The callbacks behind them, with function name, parameter types and the member
+  variables each callback reads and writes.
+- The callback group of each callback (`MutuallyExclusive` or `Reentrant`), also when
+  the group is passed through `SubscriptionOptions`.
+- Declared parameters with type and default, and a registered
+  `on_set_parameters_callback`.
+- `rclcpp_lifecycle::LifecycleNode` classes with their transition callbacks.
+- Component registration through `RCLCPP_COMPONENTS_REGISTER_NODE`.
 
-### Node layer
+### Connections
 
-The analyzer parses the C++ source with libclang against
-`compile_commands.json`. From each node class it records:
-
-- the triggers (wall timers, subscriptions, service servers, action servers)
-  and the resources (publishers, service clients, action clients);
-- the callbacks behind them: function names, parameter types, and the member
-  variables each callback reads and writes;
-- the callback groups they belong to (`MutuallyExclusive` and `Reentrant`),
-  also when a group is passed through `SubscriptionOptions`;
-- declared parameters with types and defaults, and
-  `on_set_parameters_callback` registration;
-- `rclcpp_lifecycle::LifecycleNode` classes with their transition callbacks;
-- component registration through `RCLCPP_COMPONENTS_REGISTER_NODE`.
-
-### Communication layer
-
-The analyzer matches publishers to subscribers, service servers to clients,
-and action servers to clients across all nodes. It resolves namespaces
-(absolute and relative names) and launch-level remappings, and reports
+The analyzer matches publishers to subscriptions, service servers to clients and
+action servers to clients across all nodes. It resolves absolute and relative names
+with their namespaces, applies the remappings of the launch file, and reports
 endpoints that have no partner.
 
-### CMake layer
+### CMake files
 
-The analyzer reads `CMakeLists.txt` to map executable and library targets to
-their source files, and to find `ament_target_dependencies`, component
-registration and `rosidl_generate_interfaces` definitions.
+The analyzer reads `CMakeLists.txt` to find the source files of each executable and
+library target. It also reads `ament_target_dependencies`, component registration and
+`rosidl_generate_interfaces`.
 
 ## What the analyzer cannot see
 
-Static analysis sees only what the source states. Each pattern it cannot see
-has a diagnostic code. A warning is printed at analyze time; an error stops
-generation unless it is acknowledged.
+The analyzer sees only what the source states. Each pattern it cannot see has a hazard
+code, listed with its full message in
+[Diagnostic Codes](../reference/diagnostic-codes.md) and with its fix in
+[What to Change in Your Code](../guides/porting-guide.md). A warning is printed when
+the analyzer runs, and generation goes on. An error
+stops `colcon lf-generate` until you change the code or list the hazard code under
+[`acknowledged_hazards`](../features/execution-config.md#acknowledged_hazards) in
+`execution.yaml`.
 
 | Pattern | Code |
 |---------|------|
@@ -91,49 +82,13 @@ generation unless it is acknowledged.
 | A callback that is neither `std::bind(&Node::method, this)` nor an inline lambda | [RCLLF-H007](../reference/diagnostic-codes.md#rcllf-h007) (error) |
 | A subscription, service, client or publisher created outside the constructor | [RCLLF-H013](../reference/diagnostic-codes.md#rcllf-h013) (error) |
 | Work in `main()` outside callbacks, such as a `spin_some` loop that publishes | [RCLLF-H014](../reference/diagnostic-codes.md#rcllf-h014) (error) |
-| Endpoints created in the constructor of a template base class | [RCLLF-H015](../reference/diagnostic-codes.md#rcllf-h015) (error) |
+| Endpoints created in the constructor of a template base class that has more than plain type parameters | [RCLLF-H015](../reference/diagnostic-codes.md#rcllf-h015) (error) |
 | One source file built into several executables with different compile definitions | [RCLLF-H016](../reference/diagnostic-codes.md#rcllf-h016) (error) |
 
-[Diagnostic Codes](../reference/diagnostic-codes.md) has the full list and what
-to do about each code. The
-[Support Matrix](../features/support-matrix.md) lists which ROS 2 features
-convert.
+## Next
 
-## Module layout
-
-How the analyzer's modules feed each other. All paths are under
-`tools/colcon_lf/colcon_lf/`.
-
-```text
-Launch files (.py/.xml/.yaml)   C++ source (.cpp/.hpp)     CMakeLists.txt
-       |                           |                          |
-  launch_analysis/            node_analysis/            node_analysis/
-    parser.py                  clang_parser.py           cmake_parser.py
-       |                           |                          |
-       v                           v                          v
-  LaunchGraph               NodeInfo (per node)          CMakeInfo
-       |                           |                          |
-       +---------------------------+--------------------------+
-                                   |
-                            comm_analysis/
-                             topic_mapper.py
-                                   |
-                                   v
-                          SystemCommunication
-                                   |
-                                graph/
-                            hierarchical.py
-                                   |
-                                   v
-                             SystemGraph
-                              /        \
-                        output/       visualization/
-                       JSON files     SVG (default) or PDF
-```
-
-## Further reading
-
-- [Data Model Reference](../reference/data-model.md): the fields of
-  `system.json`.
-- [Examples](../examples/index.md): the example packages and the pattern each
-  one shows.
+- [The Generated Program](lf-generation.md) shows what `colcon lf-generate` makes
+  from `system.json`.
+- [Support Matrix](../features/support-matrix.md) lists which ROS 2 features convert.
+- [Code Structure](../reference/code-structure.md#module-layout) lists the modules of
+  the analyzer.

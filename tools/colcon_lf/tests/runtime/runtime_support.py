@@ -110,7 +110,7 @@ CASES = {
         gen_pkg="lf_generated_parameter_example_headerlessparams",
         launch_file="lf_headerlessparams.launch.py",
     ),
-    # Stress: five group sub-reactors, every timer at offset 0.
+    # Stress: five group sub-reactors, every timer at offset 0 (bind_order_execution.yaml).
     "bind_order": RuntimeCase(
         source_pkg="callback_group_example",
         launch_stem="callback_group_node",
@@ -234,6 +234,20 @@ CASES = {
         launch_file="lf_twinsub.launch.py",
     ),
     # Take mode skip on a late or lost sample, one writer and a fan-in.
+    # A transient_local sample published in a constructor, replayed at the start tag.
+    "tl_latch": RuntimeCase(
+        source_pkg="transient_local_fixture",
+        launch_stem="tl_latch",
+        gen_pkg="lf_generated_transient_local_fixture_tllatch",
+        launch_file="lf_tllatch.launch.py",
+    ),
+    # Every endpoint of tb_echo lives in the template base EchoBase<Int32>.
+    "tb_inherit": RuntimeCase(
+        source_pkg="template_base_fixture",
+        launch_stem="tb_inherit",
+        gen_pkg="lf_generated_template_base_fixture_tbinherit",
+        launch_file="lf_tbinherit.launch.py",
+    ),
     "take_one": RuntimeCase(
         source_pkg="take_skip_fixture",
         launch_stem="take_one",

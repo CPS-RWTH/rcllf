@@ -1,5 +1,5 @@
 {
-  "_comment": "Recorded from a real colcon lf-analyze + lf-generate run on this fixture in the dev container (2026-10-10; re-recorded 2026-10-13 for the topic_param key). Do not hand-edit, re-record instead.",
+  "_comment": "Recorded from a real colcon lf-analyze + lf-generate run on this fixture in the dev container (2026-10-10; re-recorded 2026-10-13 for the topic_param key; re-recorded 2026-12-01 for the published_in_constructor key). Do not hand-edit, re-record instead.",
   "resolved_model_topic_record": {
     "compatibility_mode": "preserved",
     "contract_id": "pub:param_topic_node/fixture_cmd#topic",
@@ -19,6 +19,7 @@
     "is_lifecycle": false,
     "member_variable": "pub_",
     "message_type": "std_msgs::msg::Float64",
+    "published_in_constructor": false,
     "qos_deadline_ms": null,
     "qos_depth": 10,
     "qos_durability": "volatile",

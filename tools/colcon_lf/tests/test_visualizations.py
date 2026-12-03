@@ -378,6 +378,55 @@ class TestLifecycleViz:
         assert "Inactive" in src
         assert "Active" in src
 
+    def test_states_in_state_machine_order_for_every_hash_seed(self, lifecycle_node_json, tmp_path):
+        """State nodes follow the state machine, not set order.
+
+        The states came from a set, so their order in the drawing changed
+        with PYTHONHASHSEED.
+        """
+        import os
+        import subprocess
+        import sys
+
+        import colcon_lf
+
+        node_path = tmp_path / "node.json"
+        node_path.write_text(json.dumps(lifecycle_node_json))
+        code = ("import sys, json, pathlib\n"
+                "from colcon_lf.visualization.node_internals_viz import node_internals_viz\n"
+                "from colcon_lf.visualization.system_graph_viz import (\n"
+                "    _render_lifecycle_sm_in_cluster)\n"
+                "import graphviz\n"
+                "node = json.loads(pathlib.Path(sys.argv[1]).read_text())\n"
+                "print(node_internals_viz(node).source)\n"
+                "dot = graphviz.Digraph()\n"
+                "_render_lifecycle_sm_in_cluster(dot, 'n', set(node['lifecycle_callbacks']),\n"
+                "                                node['callbacks'])\n"
+                "print(dot.source)\n")
+        pythonpath = os.pathsep.join(
+            [str(Path(colcon_lf.__file__).resolve().parents[1]), os.environ.get("PYTHONPATH", "")])
+        for seed in range(8):
+            src = subprocess.run(
+                [sys.executable, "-c", code, str(node_path)],
+                env={**os.environ, "PYTHONHASHSEED": str(seed), "PYTHONPATH": pythonpath},
+                capture_output=True, text=True, check=True, timeout=60).stdout
+            order = [line.split()[0] for line in src.splitlines()
+                     if "lc_state_" in line and "->" not in line]
+            assert order == ["lc_state_Unconfigured", "lc_state_Inactive", "lc_state_Active",
+                             "n_lc_state_Unconfigured", "n_lc_state_Inactive",
+                             "n_lc_state_Active"], f"PYTHONHASHSEED={seed}: {order}"
+
+    def test_transition_edges_drawn(self, lifecycle_node_json):
+        """Each lifecycle method links its from-state and its to-state."""
+        src = node_internals_viz(lifecycle_node_json).source
+        for edge in ["lc_state_Unconfigured -> cb_on_configure",
+                     "cb_on_configure -> lc_state_Inactive",
+                     "lc_state_Inactive -> cb_on_activate",
+                     "cb_on_activate -> lc_state_Active",
+                     "lc_state_Active -> cb_on_deactivate",
+                     "cb_on_cleanup -> lc_state_Unconfigured"]:
+            assert edge in src, f"missing lifecycle edge {edge}"
+
     def test_lifecycle_method_boxes_present(self, lifecycle_node_json):
         """on_configure, on_activate, on_deactivate, on_cleanup appear as nodes."""
         dot = node_internals_viz(lifecycle_node_json)

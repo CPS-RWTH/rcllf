@@ -11,7 +11,7 @@ No ROS install is needed: a fake ``ros2`` on ``PATH`` prints what
 ``ros2 launch`` prints (the binding's compiled-out line, launch's
 ``process has died`` / ``process has finished cleanly`` lines) and exits the
 way the scenario asks. The binding line is the exact text of
-``announce_test_hooks`` in ``corr_runtime.cpp``.
+``announce_test_hooks`` in ``corr_runtime_epoch.cpp``.
 """
 
 from __future__ import annotations

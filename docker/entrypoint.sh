@@ -46,7 +46,7 @@ export PATH="$HOME/.local/bin:$PATH"
 # is sourced. Overrides:
 #   ENTRYPOINT_PACKAGES=all   build every package in the workspace. The
 #                             default ("examples") builds the runtime, the
-#                             learning-path examples and their dependencies,
+#                             packages in EXAMPLE_PACKAGES below and their dependencies,
 #                             plus any generated lf_generated_* package.
 #   ENTRYPOINT_PACKAGES="a b" build these packages and their dependencies.
 #   ENTRYPOINT_SKIP_BUILD=1   never build (even without a stamp)

@@ -1,16 +1,21 @@
-# Semantic trace schema (`rcllf.events/1`)
+# Semantic Trace Schema
 
-The `rcllf` LTTng UST provider in `libros2_lf_binding.so` records the identity of
-every tracked publication and follows it through expectation, sample and LF
-dispatch. The source of truth is
+The `rcllf` LTTng provider (schema `rcllf.events/1`) records the events of the
+generated program: the identity of every tracked publication, followed through
+expectation, sample and LF dispatch. The provider lives in `libros2_lf_binding.so`. A
+stock ROS 2 run records no `rcllf` events. `lf-eval` reads the events and gives each of
+its claims three [status codes](#status-codes).
+
+The source of truth is
 `packages/lf-frame/ros2_lf_binding/include/ros2_lf_binding/rcllf_trace_schema.h`.
 `tools/lf_eval/lf_eval/semantic/schema.py` mirrors it, and
 `tools/lf_eval/tests/semantic/test_schema_parity.py` fails when the two drift.
 
 ## Read the events of a run { #produce-one }
 
-Trace a generated LF program (see [Tracing](../features/tracing.md#recording-a-trace)),
-then dump the `rcllf` events of the run with `babeltrace2`:
+Trace the generated program (see
+[Record a trace](../features/tracing.md#recording-a-trace)), then print the `rcllf`
+events of the run with `babeltrace2`:
 
 ```bash
 babeltrace2 output/experiments/trace_<timestamp>/ust | grep rcllf:dispatch_end
@@ -22,34 +27,18 @@ One line of a run of the generated `pubsub_example` program:
 [10:40:44.418221772] (+0.000004220) enzo rcllf:dispatch_end: { cpu_id = 21 }, { vpid = 2030779, vtid = 2030813, procname = "Bringup" }, { epoch = 15818350373098743036, cat = 4, seq = 2, dispatch_id = 1, outcome = 255, retained_id = 0, join_wait_ns = 0, callback_ran = 1, cutoff = -1, missing_hook = 0 }
 ```
 
-The first brace holds the CPU, the second the contexts `docker/trace.sh` adds. The
-third holds the event fields: the three common fields (`epoch`, `cat`, `seq`) and the
-fields of `dispatch_end` from the [event table](#events). A stock ROS 2 run records no
-`rcllf` events. The provider has two more groups, `rcllf_stop` and `rcllf_dds`, which
-`docker/trace.sh` does not record.
-
-## Changes by version
-
-| Schema | Adds |
-|---|---|
-| 1.0 | the lifecycle, publication, delivery, sample, dispatch and cleanup events |
-| 1.1 | `lf_start`, [external arrivals](#fields-added-in-11-external-arrivals) |
-| 1.2 | [`cutoff` and `missing_hook`](#fields-added-in-12-cutoff-and-missing-hook) on `dispatch_end`, [`ingress_callback_start`](#fields-added-in-12-ingress-callback-starts) |
-| 1.3 | [process ancestry](#fields-added-in-13-process-ancestry) |
-| 1.4 | [run token](#fields-added-in-14-run-token) |
-| 1.5 | [stamp-anchored arrivals](#fields-added-in-15-stamp-anchored-arrivals) |
-| 1.6 | [`actuation_late`](#fields-added-in-16-actuation-lateness) |
-| 1.7 | [`tf2_request`, `tf2_outcome`](#fields-added-in-17-tf2-acquisition-lookups) |
-| 1.8 | [tf2 adapter and available interval fields](#fields-added-in-18-tf2-adapter-and-available-interval) |
+The first brace holds the CPU, the second the contexts that `docker/trace.sh` adds. The
+third holds the event fields: the three [common fields](#common-fields) (`epoch`,
+`cat`, `seq`) and the fields of [`dispatch_end`](#events).
 
 ## Common fields
 
-Every event starts with `epoch` (u64, the run epoch), `cat` (u8, category)
-and `seq` (u64). `seq` counts per (epoch, category), starting at 1. It is taken
-only when the event is enabled in the session and the trace is not closed yet.
-The `run_end` group (`run_end_publisher`, `run_end_edge`, `run_end`) is emitted
-after trace close with `seq` 0. `run_end.totals[c]` is the number of category `c`
-events that took a seq, `run_end.attempts[c]` the number the producers offered.
+Every event starts with `epoch` (u64, the run epoch), `cat` (u8, the category) and
+`seq` (u64). `seq` counts per epoch and category, from 1. An event takes a `seq` only
+when it is enabled in the session and the trace is not closed yet. The `run_end` group
+(`run_end_publisher`, `run_end_edge`, `run_end`) is emitted after the trace closes,
+with `seq` 0. `run_end.totals[c]` is the number of category `c` events that took a
+`seq`, and `run_end.attempts[c]` the number that the producers offered.
 
 ## Categories
 
@@ -66,202 +55,183 @@ events that took a seq, `run_end.attempts[c]` the number the producers offered.
 
 ## Events
 
-Field kinds: `int` (CTF integer), `text` (CTF string), `gid` (16 bytes), `totals` (one u64 per category).
+Field kinds: `int` (CTF integer), `text` (CTF string), `gid` (16 bytes), `totals` (one
+u64 per category). "Since" is the schema minor version that added the event; a field
+added later names its version in brackets. A reader treats a field that an older trace
+lacks as absent.
 
-| Event | Category | Fields beyond the common three |
-|---|---|---|
-| `run_begin` | `lifecycle` | `schema_major` (int), `schema_minor` (int), `binding_version` (text), `static_manifest_hash` (text), `generated_source_hash` (text), `model_hash` (text), `build_id` (text), `executable` (text), `pid` (int), `boot_id` (text), `host` (text), `clock_monotonic_ns` (int), `clock_realtime_ns` (int), `clock_lf_physical_ns` (int), `clock_read_gap_ns` (int), `res_monotonic_ns` (int), `res_realtime_ns` (int), `lf_start_time_ns` (int), `lf_clock_sync` (int), `ancestry` (text), `run_token` (text) |
-| `provider` | `lifecycle` | `category` (int), `provider_version` (int), `compiled_in` (int) |
-| `backlog` | `lifecycle` | `gid` (gid), `first_ordinal` (int), `last_ordinal` (int), `refused` (int) |
-| `lf_start` | `lifecycle` | `lf_start_time_ns` (int), `lf_start_microstep` (int) |
-| `publication` | `publication` | `gid` (gid), `ordinal` (int), `result` (int), `api` (int), `origin` (int), `rid` (int), `dispatch_id` (int), `tag_time` (int), `tag_microstep` (int) |
-| `expectation` | `delivery` | `gid` (gid), `ordinal` (int), `edge` (int), `instance` (int), `generation` (int) |
-| `carrier` | `delivery` | `edge` (int), `op` (int), `count` (int), `release_tag_time` (int) |
-| `terminal` | `delivery` | `gid` (gid), `ordinal` (int), `edge` (int), `outcome` (int) |
-| `sample` | `sample` | `edge` (int), `gid` (gid), `ordinal` (int), `outcome` (int), `retained_id` (int), `arrival_physical_ns` (int) |
-| `dispatch_begin` | `dispatch` | `dispatch_id` (int), `rid` (int), `entry_kind` (int), `edge` (int), `gid` (gid), `ordinal` (int), `tag_time` (int), `tag_microstep` (int) |
-| `dispatch_end` | `dispatch` | `dispatch_id` (int), `outcome` (int), `retained_id` (int), `join_wait_ns` (int), `callback_ran` (int), `cutoff` (int), `missing_hook` (int) |
-| `cleanup` | `cleanup` | `released_retained` (int), `carrier_records_closed` (int), `reason` (int) |
-| `external_arrival` | `sample` | `rid` (int), `gid` (gid), `ordinal` (int), `record_id` (int), `arrival_physical_ns` (int), `stamp_ns` (int), `tag_ns` (int), `insert_ns` (int), `disposition` (int) |
-| `ingress_callback_start` | `dispatch` | `entry` (text), `rid` (int), `node` (text), `callback` (text), `lf_thread_id` (int), `gettid` (int), `tag_time` (int), `tag_microstep` (int), `ingress_record_id` (int) |
-| `actuation_late` | `publication` | `rid` (int), `topic` (text), `tag_time` (int), `tag_microstep` (int), `physical_ns` (int), `lateness_ns` (int), `bound_ns` (int) |
-| `tf2_request` | `sample` | `node` (text), `id` (int), `target` (text), `source` (text), `stamp_ns` (int), `tag_time` (int), `tag_microstep` (int), `wait_bound_ns` (int), `on_timeout` (text), `adapter` (int), `oldest_common_ns` (int), `latest_common_ns` (int) |
-| `tf2_outcome` | `sample` | `node` (text), `id` (int), `outcome` (text), `stamp_ns` (int), `tag_time` (int), `tag_microstep` (int), `wait_logical_ns` (int), `wait_physical_ns` (int), `latest_common_ns` (int), `adapter` (int), `oldest_common_ns` (int) |
-| `run_end_publisher` | `lifecycle` | `gid` (gid), `tracked` (int), `accepted` (int), `failed` (int), `refused_no_context` (int), `refused_undeclared_effect` (int), `refused_edge_not_admitted` (int), `nested` (int), `unsupported_api` (int), `first_traced_ordinal` (int), `untracked` (int) |
-| `run_end_edge` | `lifecycle` | `edge` (int), `expectations` (int), `matched` (int), `terminal_other` (int), `samples_taken` (int), `samples_retained` (int), `orphan_dispatches` (int), `count_mismatch` (int) |
-| `run_end` | `lifecycle` | `totals` (totals), `attempts` (totals), `n_publishers` (int), `n_edges` (int), `untracked_publishes` (int), `identity_faults` (int), `reconciled` (int), `clock_monotonic_ns` (int), `clock_realtime_ns` (int), `clock_lf_physical_ns` (int), `clock_read_gap_ns` (int) |
+| Event | Category | Since | Fields beyond the common three |
+|---|---|---|---|
+| [`run_begin`](#run_begin) | `lifecycle` | 1.0 | `schema_major`, `schema_minor`, `binding_version` (text), `static_manifest_hash` (text), `generated_source_hash` (text), `model_hash` (text), `build_id` (text), `executable` (text), `pid`, `boot_id` (text), `host` (text), `clock_monotonic_ns`, `clock_realtime_ns`, `clock_lf_physical_ns`, `clock_read_gap_ns`, `res_monotonic_ns`, `res_realtime_ns`, `lf_start_time_ns`, `lf_clock_sync`, `ancestry` (text, 1.3), `run_token` (text, 1.4) |
+| `provider` | `lifecycle` | 1.0 | `category`, `provider_version`, `compiled_in` |
+| `backlog` | `lifecycle` | 1.0 | `gid` (gid), `first_ordinal`, `last_ordinal`, `refused` |
+| [`lf_start`](#run_begin) | `lifecycle` | 1.1 | `lf_start_time_ns`, `lf_start_microstep` |
+| `publication` | `publication` | 1.0 | `gid` (gid), `ordinal`, `result`, `api`, `origin`, `rid`, `dispatch_id`, `tag_time`, `tag_microstep` |
+| [`actuation_late`](#actuation_late) | `publication` | 1.6 | `rid`, `topic` (text), `tag_time`, `tag_microstep`, `physical_ns`, `lateness_ns`, `bound_ns` |
+| `expectation` | `delivery` | 1.0 | `gid` (gid), `ordinal`, `edge`, `instance`, `generation` |
+| `carrier` | `delivery` | 1.0 | `edge`, `op`, `count`, `release_tag_time` |
+| `terminal` | `delivery` | 1.0 | `gid` (gid), `ordinal`, `edge`, `outcome` |
+| `sample` | `sample` | 1.0 | `edge`, `gid` (gid), `ordinal`, `outcome`, `retained_id`, `arrival_physical_ns` |
+| [`external_arrival`](#external_arrival) | `sample` | 1.1 | `rid`, `gid` (gid), `ordinal`, `record_id`, `arrival_physical_ns`, `stamp_ns` (1.5), `tag_ns` (1.5), `insert_ns` (1.5), `disposition` (1.5) |
+| [`tf2_request`](#tf2_request-and-tf2_outcome) | `sample` | 1.7 | `node` (text), `id`, `target` (text), `source` (text), `stamp_ns`, `tag_time`, `tag_microstep`, `wait_bound_ns`, `on_timeout` (text), `adapter` (1.8), `oldest_common_ns` (1.8), `latest_common_ns` (1.8) |
+| [`tf2_outcome`](#tf2_request-and-tf2_outcome) | `sample` | 1.7 | `node` (text), `id`, `outcome` (text), `stamp_ns`, `tag_time`, `tag_microstep`, `wait_logical_ns`, `wait_physical_ns`, `latest_common_ns`, `adapter` (1.8), `oldest_common_ns` (1.8) |
+| `dispatch_begin` | `dispatch` | 1.0 | `dispatch_id`, `rid`, `entry_kind`, `edge`, `gid` (gid), `ordinal`, `tag_time`, `tag_microstep` |
+| [`dispatch_end`](#dispatch_end) | `dispatch` | 1.0 | `dispatch_id`, `outcome`, `retained_id`, `join_wait_ns`, `callback_ran`, `cutoff` (1.2), `missing_hook` (1.2) |
+| [`ingress_callback_start`](#ingress_callback_start) | `dispatch` | 1.2 | `entry` (text), `rid`, `node` (text), `callback` (text), `lf_thread_id`, `gettid`, `tag_time`, `tag_microstep`, `ingress_record_id` |
+| `cleanup` | `cleanup` | 1.0 | `released_retained`, `carrier_records_closed`, `reason` |
+| `run_end_publisher` | `lifecycle` | 1.0 | `gid` (gid), `tracked`, `accepted`, `failed`, `refused_no_context`, `refused_undeclared_effect`, `refused_edge_not_admitted`, `nested`, `unsupported_api`, `first_traced_ordinal`, `untracked` |
+| `run_end_edge` | `lifecycle` | 1.0 | `edge`, `expectations`, `matched`, `terminal_other`, `samples_taken`, `samples_retained`, `orphan_dispatches`, `count_mismatch` |
+| `run_end` | `lifecycle` | 1.0 | `totals` (totals), `attempts` (totals), `n_publishers`, `n_edges`, `untracked_publishes`, `identity_faults`, `reconciled`, `clock_monotonic_ns`, `clock_realtime_ns`, `clock_lf_physical_ns`, `clock_read_gap_ns` |
+
+Fields without a kind are `int`.
+
+### `run_begin` and `lf_start` { #run_begin }
 
 `run_begin` is emitted before reactor-c picks its start time, so its
-`lf_start_time_ns` is 0 (not yet known). `lf_start` (schema 1.1) is emitted once
-per epoch at the first startup dispatch and carries reactor-c's start tag. In a
-federation that is the start tag negotiated with the RTI, the same in every
-federate. Tags are measured from it. A schema 1.0 trace has no `lf_start`, so a reader falls back
-to the earliest observed tag and says so.
+`lf_start_time_ns` is 0. `lf_start` is emitted once per epoch at the first startup
+dispatch and carries reactor-c's start tag. In a federation that is the start tag
+negotiated with the RTI, the same in every federate. Tags are measured from it. A
+schema 1.0 trace has no `lf_start`; a reader then takes the earliest observed tag and
+says so.
 
-## Fields added in 1.1: External arrivals
+- `ancestry` (1.3) is the process's chain of parent PIDs, read from `/proc` when
+  `run_begin` is emitted: space separated, parent first, up to PID 1. LTTng user-space
+  tracing has no parent PID context, so this field links a publishing process to the
+  launcher of its run, also through a shell or wrapper that is not traced and has
+  exited.
+- `run_token` (1.4) is the value of
+  [`RCLLF_RUN_TOKEN`](environment-variables.md#rcllf_run_token), read once per process,
+  or the empty string. `ros2 launch` passes the variable on to every node process. A
+  fresh token per launch tells the processes of one run apart from another program in
+  the same trace session, where a PID can be reused. The ancestry then only
+  cross-checks a process without a token.
 
-Schema 1.1 also adds the event `external_arrival` and the entry kind
-`EXTERNAL_SUB`. A subscription on a topic declared in `external_topics` of
-`execution.yaml` has no in-system publisher. The ingress thread takes each of its
-messages and emits one `external_arrival`. `record_id` is a process-wide counter
-and is also the payload of the LF physical action the binding schedules at that
-moment, so `arrival_physical_ns` is the physical time the message's tag derives
-from. `gid` and `ordinal` are the sender's publisher GID and publication sequence
-number as DDS reports them.
+### `dispatch_end`
 
-The callback run that consumes the message emits `dispatch_begin` with
-`entry_kind` `EXTERNAL_SUB` and `rid`, `gid`, `ordinal` copied from the arrival,
-and a `dispatch_end` whose `retained_id` is the same `record_id`. Joining on
-`record_id` pairs every arrival with its callback run. The binding schedules the
-action first and emits `external_arrival` right after, so a slow trace sink cannot
-delay the tag. Its trace timestamp can therefore come after the `dispatch_begin`
-it caused. Order by `arrival_physical_ns`, not by the event timestamp. An arrival without a
-dispatch was refused by LF (the program was stopping) or was still queued at the
-end of the run.
+`cutoff` (1.2) is the absolute cutoff tag in ns of the expectation that the dispatch
+joined: its publish tag plus the edge's delay `d` plus its timeout `T` (see
+[Missing Messages](../features/missing-messages.md)). It is -1 when the expectation has
+no cutoff:
 
-A lifecycle node can destroy its external subscription (cleanup) after the ingress
-thread took a message from it and before the callback ran. Stock ROS 2 destroys that
-message with the subscription, so the binding runs no callback for it. Its
-`dispatch_end` has `callback_ran` 0 and `outcome` `LOST`, and with
-`RCLLF_TRACE_CALLBACKS=1` the JSON log carries an `external_lifecycle_drop` event
-with the `rid` and `record_id`.
+- on a `local_now` edge, where writer and reader are in one process and the outcome is
+  decided when the publish returns, so a missing message is `LOST` at once;
+- on an edge without a timeout;
+- for every dispatch that is not a correspondence drain.
 
-## Fields added in 1.2: Cutoff and missing hook
+A local edge that rebinds its subscription or is deferred is not `local_now`, and it
+carries a cutoff when it has a timeout. The trace manifest marks a `local_now` edge with
+`"local_now": true, "cutoff": "none"`. Subtract `lf_start_time_ns` of `lf_start` from a
+cutoff of 0 or more to get the elapsed value of the JSON record; -1 stays -1
+(`lf_eval.semantic.schema.cutoff_elapsed` returns `None` for it).
 
-Schema 1.2 adds two fields to `dispatch_end`, the LTTng copies of
-the `cutoff_elapsed` and `missing_hook` fields of the `trace_corr` JSON dispatch
-record. `cutoff` is the absolute cutoff tag time in ns of the expectation the
-dispatch joined, its publish tag plus `d_e` plus `T_e`. It is -1 when the
-expectation has no cutoff: on a `local_now` edge (writer and reader in one
-process, decided when the publish returns, so a missing sample is `LOST` at once
-and `T_e` only sizes the lag bound), on an edge without a timeout, and for every
-dispatch that is not a correspondence drain. A local edge that rebinds its
-subscription or is deferred is not `local_now` and carries a cutoff when it has
-a timeout. The trace manifest marks a `local_now` edge with
-`"local_now": true, "cutoff": "none"`. Subtract `lf_start_time_ns` of
-`lf_start` from a cutoff of 0 or more to get the JSON's elapsed value; -1 stays
--1 there (`lf_eval.semantic.schema.cutoff_elapsed` returns `None` for it).
-`missing_hook` says which handler delivered a missing message: `NA` when the
-dispatch delivered no missing message, `NONE` when the subscription registered
-no deadline or message lost handler, `SHUTDOWN` when shutdown had begun, and
-otherwise the first handler that ran, `DEADLINE` before `MESSAGE_LOST`. A schema
-1.1 trace has neither field, so a reader treats them as absent.
+`missing_hook` (1.2) says which callback delivered a missing message: `NA` when the
+dispatch delivered no missing message, `NONE` when the subscription registered neither
+a deadline nor a message lost callback, `SHUTDOWN` when shutdown had begun, and
+otherwise the first callback that ran, `DEADLINE` before `MESSAGE_LOST`. Both fields are
+the LTTng copies of `cutoff_elapsed` and `missing_hook` in the
+[JSON dispatch record](#correspondence-json-records).
 
-## Fields added in 1.2: Ingress callback starts
+### `external_arrival`
 
-Schema 1.2 also adds the event `ingress_callback_start`. The ingress
-drain emits it each time it hands an infrastructure service request, such as
-`get_parameters` or `change_state`, to its rclcpp service. Its fields are those
-of the `callback_start` JSON line that `RCLLF_TRACE_CALLBACKS=1` prints for the
-same call, but the event needs no environment variable. `node` is the ingress key,
+<a id="fields-added-in-11-external-arrivals"></a>
+A subscription on an [external topic](../features/external-topics.md) has no publisher
+inside the system. The ingress thread takes each of its messages and emits one
+`external_arrival`. `record_id` is a counter per process and also the payload of the LF
+physical action that the binding schedules at that moment, so `arrival_physical_ns` is
+the wall-clock time that the message's tag derives from. `gid` and `ordinal` are the
+sender's publisher GID and publication sequence number as DDS reports them.
+
+The callback run that consumes the message emits `dispatch_begin` with `entry_kind`
+`EXTERNAL_SUB` (1.1) and with `rid`, `gid` and `ordinal` copied from the arrival, and a
+`dispatch_end` whose `retained_id` is the same `record_id`. Join on `record_id` to pair
+every arrival with its callback run. The binding schedules the action first and emits
+`external_arrival` right after, so the event's trace timestamp can come after the
+`dispatch_begin` it caused. Order arrivals by `arrival_physical_ns`. An arrival without
+a dispatch was refused by LF because the program was stopping, or was still queued at
+the end of the run.
+
+A lifecycle node can destroy its external subscription after the ingress thread took a
+message and before the callback ran. Stock ROS 2 destroys that message with the
+subscription, so the binding runs no callback for it either. Its `dispatch_end` has
+`callback_ran` 0 and `outcome` `LOST`. With `RCLLF_TRACE_CALLBACKS=1` the JSON log
+also carries an `external_lifecycle_drop` record with the `rid` and `record_id`.
+
+<a id="fields-added-in-15-stamp-anchored-arrivals"></a>
+A topic declared with `anchor: stamp` (see
+[Anchoring a topic at `header.stamp`](../features/external-topics.md#anchoring-a-topic-at-headerstamp))
+is inserted at a tag derived from the message's `header.stamp`. Each of its messages
+emits one `external_arrival` whose `disposition` (1.5) says what became of it:
+
+- `stamp_ns` is `header.stamp` in ns.
+- `tag_ns` is the tag the message was inserted at, in ns after the start tag. For
+  `OVERRUN`, `COLLISION` and `AFTER_STOP` it is the tag it would have had. A `LATE`
+  message is decided before a tag is computed and carries -1.
+- `insert_ns` is the wall-clock time right after the insert for `ADMITTED`, and 0
+  otherwise.
+
+A topic anchored at its arrival emits `ARRIVAL` with `stamp_ns` 0, `tag_ns` -1 and
+`insert_ns` 0. A collision reports both messages of the tag: the one already queued
+gets a second `external_arrival` with `COLLISION` when its event is removed, with its
+own `arrival_physical_ns` and `stamp_ns`. A stamp-anchored `/tf` or `/tf_static`
+message whose transforms do not all carry one `header.stamp` is not admitted and gets
+`TF_MIXED_STAMPS` (1.7). A trace older than 1.5 has none of these fields; a reader
+treats every arrival as `ARRIVAL`.
+
+### `ingress_callback_start`
+
+The ingress drain emits this event each time it hands an infrastructure service
+request, such as `get_parameters` or `change_state`, to its rclcpp service. Its fields
+are those of the `callback_start` JSON line that `RCLLF_TRACE_CALLBACKS=1` prints for
+the same call; the event needs no environment variable. `node` is the ingress key,
 `callback` the service suffix and `ingress_record_id` the ingress record of the
-request, the `record` of the `ingress` JSON lines. `rid` is -1 because the drain
-is not a reaction of the user node.
+request (the `record` of the `ingress` JSON lines). `rid` is -1, because the drain is
+not a reaction of the user node.
 
-## Fields added in 1.3: Process ancestry
+### `actuation_late`
 
-Schema 1.3 adds the field `ancestry` to `run_begin`: the process's
-parent PID chain, read from `/proc` when `run_begin` is emitted, space separated,
-parent first, up to PID 1. LTTng user-space tracing has no parent PID context, so
-this is how a trace reader links a publishing process to the launcher
-of its run, even when an intermediate shell or wrapper is not traced and has
-exited. A schema 1.2 trace has no `ancestry`, so a reader treats it as absent.
-
-## Fields added in 1.4: Run token
-
-Schema 1.4 adds the field `run_token` to `run_begin`: the value of
-the environment variable `RCLLF_RUN_TOKEN`, read once per process, or the empty
-string when it is unset. A benchmark runner can export a fresh random token for every launch
-(recorded as `launch.run_token` in `run.json`) and `ros2 launch` passes it on to
-every node process, so a process of the run is told apart from another program
-in the same trace session by its token, not by its PID, which the kernel reuses.
-The ancestry is then only a cross-check for a process without a token. A schema
-1.2 or 1.3 trace has no `run_token`; a reader treats it as absent.
-
-## Fields added in 1.5: Stamp-anchored arrivals
-
-Schema 1.5 adds four fields to `external_arrival` and the code set
-`rcllf_trace_ext_disposition`. A topic declared with `anchor: stamp` in
-`execution.yaml` is inserted at an absolute tag derived from the message's
-`header.stamp`; every message of it emits one `external_arrival` whose
-`disposition` says what became of it. `stamp_ns` is `header.stamp` in
-nanoseconds, `tag_ns` the tag the message was inserted at (or would have been,
-for `OVERRUN`, `COLLISION` and `AFTER_STOP`) as nanoseconds after the start tag,
-and `insert_ns` the physical time right after the insert for `ADMITTED` (0
-otherwise). An arrival-anchored topic emits `ARRIVAL` with `stamp_ns` 0,
-`tag_ns` -1 and `insert_ns` 0, and a `LATE` message, decided before any tag was
-computed, carries `tag_ns` -1. A collision reports both records of the cell: the
-one already queued gets a second `external_arrival` with `COLLISION` at the time
-its event is removed, with its own `arrival_physical_ns` and `stamp_ns`. A
-schema 1.1 to 1.4 trace has none of these fields; a reader treats every arrival
-as `ARRIVAL`.
-
-## Fields added in 1.6: Actuation lateness
-
-Schema 1.6 adds the event `actuation_late`. A topic with
-`publishers.<node>.<topic>.output_deadline_ns` in `execution.yaml` is checked in the
-publication gate immediately before the real publish; a publish whose
+A topic with `publishers.<node>.<topic>.output_deadline_ns` in `execution.yaml` (see
+[output deadline](../features/execution-config.md#publishers-output-deadline)) is
+checked in the publication gate right before the real publish. A publish whose
 `lateness_ns = physical_ns - tag_time` exceeds `bound_ns` emits one `actuation_late`
 and is published anyway. `rid` is the publishing reaction, `topic` the resolved topic,
-`tag_time` and `tag_microstep` the reaction's tag (absolute), `physical_ns` the
-`lf_time_physical()` reading of the check. A schema 1.1 to 1.5 trace has no such event.
+`tag_time` and `tag_microstep` the reaction's absolute tag, and `physical_ns` the
+`lf_time_physical()` reading of the check.
 
-## Fields added in 1.7: tf2 acquisition lookups
+### `tf2_request` and `tf2_outcome`
 
-Schema 1.7 adds the events `tf2_request` and `tf2_outcome`, the LTTng
-copies of the `RCLLF_TF2` `tf_request` and `tf_outcome` JSON lines that an
-`rcllf_tf2::AcquisitionLookup` writes (see [tf2 Lookups](../features/tf2.md)).
-`node` is the adapter's node name and `id` the request id, unique per adapter; since
-schema 1.8, `(node, adapter, id)` pairs a request with its single outcome (below). `stamp_ns` is the requested
-stamp; `tag_time` and `tag_microstep` are the absolute tag of the request
-(`tf2_request`) or of the decision (`tf2_outcome`). `on_timeout` and `outcome` use the
-`execution.yaml` spelling: `reject`, `failure`, `fallback:<name>`, and `ok` for an
-outcome. `wait_logical_ns` is the decision tag minus the request tag,
-`wait_physical_ns` the steady-clock time between them (traced, never claimed), and
-`latest_common_ns` the Buffer's latest common time of the frame pair at the decision,
--1 if it has none. The transform itself is only in the JSON line.
+These are the LTTng copies of the `RCLLF_TF2` `tf_request` and `tf_outcome` JSON lines
+that an [`rcllf_tf2::AcquisitionLookup`](../features/tf2.md) writes.
+The transform itself is only in the JSON line.
 
-The same minor adds the `external_arrival` disposition `TF_MIXED_STAMPS` = 7: a
-stamp-anchored `/tf` or `/tf_static` message whose transforms do not all carry one
-`header.stamp` is not admitted (it is never split or anchored at a guessed stamp). A
-schema 1.1 to 1.6 trace has none of these.
+- `node` is the lookup's node name, `adapter` (1.8) the lookup's construction ordinal
+  on its node (0 for the first `AcquisitionLookup` the node makes), and `id` the
+  request id, which counts per adapter. `(node, adapter, id)` pairs a request with its
+  single outcome. In a 1.7 trace, two lookups of one node can share a `(node, id)`.
+- `stamp_ns` is the requested stamp. `tag_time` and `tag_microstep` are the absolute tag
+  of the request or of the decision.
+- `on_timeout` and `outcome` use the `execution.yaml` spelling: `reject`, `failure`,
+  `fallback:<name>`, and `ok` for an outcome.
+- `wait_logical_ns` is the decision tag minus the request tag. `wait_physical_ns` is the
+  steady-clock time between them; it is recorded, and rcllf makes no promise about it.
+- `oldest_common_ns` (1.8) and `latest_common_ns` are the Buffer's available interval
+  for the frame pair when the request is made or decided. `latest_common_ns` is tf2's
+  latest common time. `oldest_common_ns` is the latest of the oldest stamps of the
+  links along the path between the two frames, static links left out.
 
-## Fields added in 1.8: tf2 adapter and available interval
+The interval values:
 
-Schema 1.8 appends three fields to `tf2_request` and two to `tf2_outcome`,
-and the JSON lines carry the same values (`adapter`, `oldest_common`, `latest_common`):
+| Value | Meaning |
+|---|---|
+| a time in ns | The available interval. When `oldest_common_ns > latest_common_ns`, the links hold stamps that do not overlap, so no stamp can be transformed. |
+| 0 and 0 | Every link on the path is static; tf2 answers for any stamp. |
+| -1 | tf2 cannot connect the two frames. |
+| -2 (JSON `"unavailable"`) | The path's interval is not one exact range: a child frame had another parent within the samples the Buffer holds for it, or a dynamic link holds only samples stamped 0. |
 
-- `adapter` is the adapter's construction ordinal on its node (0 for the first
-  `rcllf_tf2::AcquisitionLookup` the node makes, 1 for the second, ...). Request ids
-  count per adapter, so `(node, adapter, id)` pairs a request with its outcome; in a
-  1.7 trace two adapters of one node can share a `(node, id)`.
-- `oldest_common_ns` and `latest_common_ns` are the Buffer's available interval for
-  the frame pair when the request is made (`tf2_request`) or decided (`tf2_outcome`).
-  `latest_common_ns` is tf2's latest common time. `oldest_common_ns` is the latest of
-  the per-link oldest stamps along the path between the two frames, static links
-  excluded. Both are 0 when every link on the path is static (tf2 answers for any
-  stamp) and -1 when tf2 cannot connect the two frames. `oldest_common_ns >
-  latest_common_ns` means the links hold stamps that do not overlap, so no stamp is
-  transformable.
-  One edge is not exact: a dynamic link whose oldest stamp is 0 ns reports 1 ns, since
-  tf2 reads time 0 as "the latest transform", not as stamp 0.
-- Both are -2 (JSON `"unavailable"`) when the path's interval is not one exact range:
-  a link whose child had another parent within the samples the Buffer holds for it
-  (tf2 allows reparenting; a child under A at 10 ms, under B at 20 ms and under A
-  again at 100 ms is answerable from A at 10..20 ms and from 100 ms on), or a dynamic
-  link whose only samples are stamped 0 (tf2 answers it at no positive stamp, while
-  0 and 0 mean an all-static path). The adapter finds each link's range by bisection
-  over tf2's public `_getParent(child, t)`: the child's first stored sample, then the
-  oldest time from which its parent is the link's at every probe; the link is exact
-  only when the two agree. tf2's public API does not list a link's samples, so a
-  reparent episode that starts and ends between two probes is not seen.
-
-tf2 has no public call that returns a link's oldest stamp in nanoseconds
-(`BufferCore::getFrame` is private, and `allFramesAsYAML` prints `oldest_transform`
-as text in microseconds). The adapter therefore finds each dynamic link's oldest stamp
-by bisection over the public `canTransform(parent, child, t)`, which is true exactly
-on that link's `[oldest, newest]`. The result is exact to the nanosecond. A 1.7 trace
-has none of these fields; a reader treats them as absent.
+A dynamic link whose oldest stamp is 0 ns reports 1 ns, because tf2 reads time 0 as
+"the latest transform". The lookup finds each link's range by bisection over tf2's
+public API (`canTransform` and `_getParent`), exact to the nanosecond. tf2 does not list
+a link's samples, so a change of parent that starts and ends between two probes is not
+seen.
 
 ## Codes
 
@@ -277,68 +247,115 @@ has none of these fields; a reader treats them as absent.
 - `rcllf_trace_ext_disposition` (schema 1.5): `ARRIVAL` = 0, `ADMITTED` = 1, `LATE` = 2, `OVERRUN` = 3, `COLLISION` = 4, `AFTER_STOP` = 5, `REFUSED` = 6, `TF_MIXED_STAMPS` = 7 (schema 1.7)
 
 Outcome, sample outcome and origin codes are the ordinals of the correspondence enums in
-`src/correspondence.hpp`. `NONE` (255) marks the `dispatch_end` of a timer or
-legacy entry, which has no expectation. Wire codes are appended, never renumbered.
+`src/correspondence.hpp`; the outcomes are defined under
+[Publication Correspondence](../features/correspondence.md#outcomes). `NONE` (255)
+marks the `dispatch_end` of a timer or legacy entry, which has no expectation. New codes
+are appended; existing codes keep their numbers.
 
 ## Walking a chain
 
-Keys, never timestamps, connect the events of one chain:
-`dispatch_begin(dispatch_id)` produces `publication(gid, ordinal, dispatch_id)`,
-which creates one `expectation` per admitted edge. Ingress takes the sample and
-emits `sample(edge, gid, ordinal, retained_id)`. The subscriber dispatch emits
-`dispatch_begin(edge, gid, ordinal)` and `dispatch_end(retained_id)` consuming it.
-Every expectation ends in exactly one `terminal`.
+Keys connect the events of one chain, with no timestamp comparison.
+`dispatch_begin(dispatch_id)` produces `publication(gid, ordinal, dispatch_id)`, which
+creates one `expectation` per admitted edge. Ingress takes the message and emits
+`sample(edge, gid, ordinal, retained_id)`. The subscriber's dispatch emits
+`dispatch_begin(edge, gid, ordinal)` and `dispatch_end(retained_id)` when it consumes
+it. Every expectation ends in exactly one `terminal`.
 
-## Status codes
+## Status codes { #status-codes }
 
-Integrity, per epoch and channel: `no_run_manifest`, `discarded:<channel>`,
+`lf-eval` gives every correspondence, chain and hop latency claim three statuses (see
+[identity metrics](lf-eval-metrics.md#identity-metrics)):
+
+| Status | Values | Fails when |
+|---|---|---|
+| Integrity, per epoch and channel | `complete`, `incomplete` | The event stream of the run has a gap. |
+| Coverage, per claim | `covered`, `uncovered`, `unsupported` | The provider did not record what the claim needs. |
+| Reconciliation, per admitted edge | `reconciled`, `unreconciled`, `not_evaluated` | The events of an edge do not add up. `not_evaluated` when either of the first two fails. |
+
+A claim is `supported` only when all three pass. Every epoch of a run feeds every claim
+of that run. A drop on the `ros2` channel fails only the claims that read `ros2`, and a
+drop on `rcllf` only those that read `rcllf`. Each failure names its reason in
+brackets, for example `incomplete(no_run_manifest)`.
+
+`lf-eval` reads the `rcllf` events from a `tracing/` folder in the run directory. A run
+recorded with `docker/trace.sh` (the `tracer` service) has `ust/` instead, so its
+analysis ends with one claim of kind `analysis` that is
+`incomplete(analyzer_error:FileNotFoundError)`. A run without a run manifest is
+`incomplete(no_run_manifest)`. A stock run has no provider, so its claims are
+`unsupported(provider_absent)`.
+
+**Integrity reasons:** `no_run_manifest`, `discarded:<channel>`,
 `discards_unknown:<channel>`, `crosscheck_discard`, `missing_producer:<executable>`,
 `no_begin`, `no_end`, `seq_gap:<category>:<first missing seq>`, `seq_duplicate`,
 `schema_version`, `manifest_mismatch`, `read_error`, `missing_close:publisher` and
-`missing_close:edge` (a close-record count that differs from `run_end`),
+`missing_close:edge` (a count of close records that differs from `run_end`),
 `duplicate_publisher_gid` (two tracked publishers share a GID), and
-`analyzer_error:<exception>` (the analysis of the run raised, so it has one claim of
-kind `analysis`). Every epoch of a run feeds every claim of that run.
+`analyzer_error:<exception>` (the analysis of the run raised, so the run has one claim
+of kind `analysis`).
 
-Coverage, per claim: `provider_absent`, `legacy:<reason>`, `clock_domain` and
-`multi_epoch` (unsupported, since edges are reconciled inside one process), `provider_disabled:<event>`, `provider_filtered:<event>`,
-`provider_silent:<category>`, `uninstrumented_api`, `path_bypass`,
-`ros2_provider_missing` (uncovered).
+**Coverage reasons:** `unsupported` with `provider_absent`, `legacy:<reason>`,
+`clock_domain` and `multi_epoch` (edges are reconciled inside one process);
+`uncovered` with `provider_disabled:<event>`, `provider_filtered:<event>`,
+`provider_silent:<category>`, `uninstrumented_api`, `path_bypass` and
+`ros2_provider_missing`.
 
-Reconciliation, per admitted edge: `missing_terminal`, `duplicate_terminal`,
+**Reconciliation reasons:** `missing_terminal`, `duplicate_terminal`,
 `terminal_without_expectation`, `orphan_dispatch`, `dispatch_without_end`,
 `sample_key_mismatch`, `missing_publication`, `missing_expectation`,
-`summary_mismatch`, `in_process`, `producer_orphan_dispatch` and
-`producer_count_mismatch` (the runtime's own per-edge fault counters in `run_end_edge`).
+`summary_mismatch`, `in_process`, and `producer_orphan_dispatch` and
+`producer_count_mismatch` (the runtime's own fault counters per edge in
+`run_end_edge`).
 
 ## Correspondence JSON records
 
-Besides the LTTng provider, the correspondence runtime prints one JSON line per
-event on the `RCLLF_TRACE_CALLBACKS` channel, each with `"event":"corr"` and a
-`kind`. The fields for [missing messages](../features/missing-messages.md):
+Besides the LTTng provider, the correspondence runtime prints one JSON line per event
+when [`RCLLF_TRACE_CALLBACKS`](environment-variables.md#rcllf_trace_callbacks) is set,
+each with `"event":"corr"` and a `kind`. The fields for
+[missing messages](../features/missing-messages.md):
 
 | `kind` | Field | Meaning |
 |---|---|---|
-| `dispatch` | `missing_hook` | For a missing outcome, the first event callback that ran: `deadline`, `message_lost`, `none` (neither registered) or `shutdown` (shutdown had begun). `n/a` for every other outcome |
-| `dispatch` | `missing_hooks` | List of every event callback that ran, in call order, for example `["deadline","message_lost"]`. Empty when none ran. Added after `missing_hook`, which keeps its meaning |
-| `dispatch` | `cutoff_elapsed` | Admission cutoff of the expectation, elapsed ns, or -1 when it has none (a `local_now` edge, an edge without a timeout) |
-| `missing_hook` | `edge`, `gid`, `ordinal` | The missing message |
-| `missing_hook` | `total` | The logical count passed to every callback as `total_count` |
-| `missing_hook` | `hooks` | Same list as `missing_hooks`. One record per missing message whose callbacks ran |
-| `silence_deadline` | `edge` | The drain edge of the subscription whose [deadline window](../features/missing-messages.md#a-producer-that-falls-silent) ended with no message |
-| `silence_deadline` | `window_start_elapsed`, `window_end_elapsed` | The window, elapsed ns; the record's tag is its end |
-| `silence_deadline` | `period_ns`, `total` | The QoS deadline D, and the `total_count` passed to `deadline_callback` |
-| `silence_deadline` | `hook` | `deadline` (the callback ran), `inactive` (node not active) or `shutdown` (shutdown had begun) |
+| `dispatch` | `missing_hook` | For a missing outcome, the first event callback that ran: `deadline`, `message_lost`, `none` (neither registered) or `shutdown` (shutdown had begun). `n/a` for every other outcome. |
+| `dispatch` | `missing_hooks` | Every event callback that ran, in call order, for example `["deadline","message_lost"]`. Empty when none ran. |
+| `dispatch` | `cutoff_elapsed` | The cutoff of the expectation, elapsed ns, or -1 when it has none (a `local_now` edge, an edge without a timeout). |
+| `missing_hook` | `edge`, `gid`, `ordinal` | The missing message. |
+| `missing_hook` | `total` | The logical count passed to every callback as `total_count`. |
+| `missing_hook` | `hooks` | The same list as `missing_hooks`. One record per missing message whose callbacks ran. |
+| `silence_deadline` | `edge` | The drain edge of the subscription whose [deadline window](../features/missing-messages.md#a-producer-that-falls-silent) ended with no message. |
+| `silence_deadline` | `window_start_elapsed`, `window_end_elapsed` | The window, elapsed ns; the record's tag is its end. |
+| `silence_deadline` | `period_ns`, `total` | The QoS deadline D, and the `total_count` passed to `deadline_callback`. |
+| `silence_deadline` | `hook` | `deadline` (the callback ran), `inactive` (the node was not active) or `shutdown` (shutdown had begun). |
 
-## Test hooks
+## Changes by version
 
-Three variables exist for the output checks:
-
-| Variable | Effect |
+| Schema | Adds |
 |---|---|
-| `RCLLF_TEST_TRACE_DROP_SEQ=<category>:<n>` | takes seq `n` without emitting it |
-| `RCLLF_TEST_TRACE_SKIP_RUN_END=1` | suppresses `run_end` |
-| `RCLLF_TEST_TRACE_BURST=<n>` | emits `n` extra `provider` events after `run_begin` to overflow a small buffer |
+| 1.0 | the lifecycle, publication, delivery, sample, dispatch and cleanup events |
+| 1.1 | [`lf_start`](#run_begin), [`external_arrival`](#external_arrival) and the entry kind `EXTERNAL_SUB` |
+| 1.2 | [`cutoff` and `missing_hook`](#dispatch_end) on `dispatch_end`, [`ingress_callback_start`](#ingress_callback_start) |
+| 1.3 | [`ancestry`](#run_begin) on `run_begin` |
+| 1.4 | [`run_token`](#run_begin) on `run_begin` |
+| 1.5 | [stamp-anchored arrival fields](#external_arrival) on `external_arrival` |
+| 1.6 | [`actuation_late`](#actuation_late) |
+| 1.7 | [`tf2_request`, `tf2_outcome`](#tf2_request-and-tf2_outcome), the disposition `TF_MIXED_STAMPS` |
+| 1.8 | [`adapter` and the available interval](#tf2_request-and-tf2_outcome) on the tf2 events |
 
-The traced output checks (`tools/colcon_lf/tests/runtime/test_runtime_semantic_trace.py`)
-run only with `RCLLF_RUN_SEMANTIC_TRACE=1`, since they start their own `lttng-sessiond`.
+??? note "Test hooks for contributors"
+
+    Three variables exist for the output checks:
+
+    | Variable | Effect |
+    |---|---|
+    | `RCLLF_TEST_TRACE_DROP_SEQ=<category>:<n>` | takes seq `n` without emitting it |
+    | `RCLLF_TEST_TRACE_SKIP_RUN_END=1` | suppresses `run_end` |
+    | `RCLLF_TEST_TRACE_BURST=<n>` | emits `n` extra `provider` events after `run_begin` to overflow a small buffer |
+
+    The traced output checks (`tools/colcon_lf/tests/runtime/test_runtime_semantic_trace.py`)
+    run only with `RCLLF_RUN_SEMANTIC_TRACE=1`, since they start their own
+    `lttng-sessiond`.
+
+## Next steps
+
+- [lf-eval Metrics](lf-eval-metrics.md): the metrics computed from these events.
+- [Publication Correspondence](../features/correspondence.md): what the outcomes mean
+  for a running program.

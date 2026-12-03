@@ -1,379 +1,285 @@
-# Porting Your ROS 2 System
+# What to Change in Your Code
 
-This page takes four parts of a ROS 2 system (timers, publishers and subscriptions,
-components, launch files) and shows for each one what the analyzer records, what the
-generated Lingua Franca program contains and which limits apply.
+rcllf converts most ROS 2 node code as it is. Each ROS 2 construct has a few forms that
+rcllf refuses or runs differently. For each such form rcllf prints a code, and a small
+change to your code removes it. Look up the construct when `colcon lf` ended with a
+warning or a refusal, or check the constructs your nodes use before you convert a
+larger system.
 
-Run the commands in the dev container (`docker compose run --rm dev`, see
-[Installation](../getting-started/installation.md)). Its first start builds only the runtime
-and the learning-path examples; a section that needs more packages says so. A generated
-package is named `lf_generated_<package>_<system>`, for example
-`lf_generated_timer_example_timernodesystem`. The exact names are the directories under
-`packages/lf-generated/`, and the rule is in the [CLI reference](../reference/cli.md).
+## Hazards and their codes { #hazards }
 
-Related pages:
+A *hazard* is a construct rcllf cannot run with its guarantees. Each kind of hazard
+has a code of the form `RCLLF-Hnnn`, listed with its full message in
+[Diagnostic Codes](../reference/diagnostic-codes.md). `colcon lf-analyze` finds the hazards, prints
+them and stores them in `system.json` under `diagnostics`. `ros2 lf scan` lists them
+without writing any file.
 
-- [Support Matrix](../features/support-matrix.md) lists what is supported, what warns
-  and what is refused. [Diagnostic Codes](../reference/diagnostic-codes.md) explains
-  each code.
-- [Example Packages](../examples/index.md) has one page per package with the full
-  `system.json` of every pattern below.
-- [Your First LF Run](../getting-started/first-lf-run.md) and
-  [Bring Your Own ROS 2 Code](bring-your-own-code.md) run the whole pipeline, the first
-  on a bundled example and the second on your own package.
+A hazard has one of three severities:
 
-## Timers
+| Severity | What happens |
+|---|---|
+| error | `colcon lf-generate` refuses the system. |
+| warning | The system generates. The message says what will behave differently. |
+| info | The system generates. The message states a fact about the system. |
 
-`packages/src/timer_example/src/timer_node.cpp` creates a wall timer with a literal
-chrono duration:
+A refusal names the code, the node and the construct. This one comes from a node that
+stores its timer callback in a local variable:
+
+```text
+  Error: generation refused — error-severity hazard diagnostics present:
+    ! RCLLF-H007 (2 occurrence(s))
+      node 'talker' creates timer 'timer_' (period 1000 ms) with callback argument `publish_message`, which is neither form the analyzer can model. ...
+```
+
+Most errors can be acknowledged. Listing the code under
+[`acknowledged_hazards`](../features/execution-config.md#acknowledged_hazards) in
+`execution.yaml` lets generation go on:
+
+```yaml
+acknowledged_hazards:
+  - RCLLF-H007
+```
+
+An acknowledgement skips the check and leaves the construct as it is. For several
+codes the affected callback then never runs; each table row below states what an
+acknowledgement leaves you with.
+
+## Node classes and executables { #node-classes }
+
+rcllf reads the C++ source and the `CMakeLists.txt` of each node the launch file
+starts. The generated program replaces your `main()`: it constructs every node itself,
+and the LF scheduler calls the callbacks in place of an executor.
+
+| Your code | What rcllf does | Change |
+|---|---|---|
+| The node target is created inside a CMake function or macro of your own | Analysis fails: `the executable does not resolve to a source file in the package's CMakeLists.txt`. | Write `add_executable()`, or `add_library()` with `rclcpp_components_register_node()`, directly in `CMakeLists.txt`. |
+| The node class has no constructor that takes `rclcpp::NodeOptions` | The program runs and warns `does not accept NodeOptions`. The node keeps the name and namespace from its constructor, so launch-file names and remappings do not reach it. | Add `const rclcpp::NodeOptions & options = rclcpp::NodeOptions()` to the constructor and pass it to `Node`. |
+| `main()` does work outside callbacks, such as a `spin_some` loop that publishes | Error [RCLLF-H014](../reference/diagnostic-codes.md#rcllf-h014). That code never runs, because rcllf replaces `main()`. | Move the work into a timer callback. |
+| One source file is built into several executables with different compile definitions | Error [RCLLF-H016](../reference/diagnostic-codes.md#rcllf-h016). rcllf cannot tell which variant belongs to the executable. | Declare the definition with `target_compile_definitions(<exe> PRIVATE NAME)` on that executable's target. |
+| The node inherits its timers or subscriptions from a template base class that has more than plain type parameters | Error [RCLLF-H015](../reference/diagnostic-codes.md#rcllf-h015). A template base with type parameters only converts. | Give the template type parameters only and define its members in the class body, or create the endpoints in the node class itself. |
+| The package was built without `compile_commands.json` | Analysis fails with `Unresolved include`, because the analyzer cannot find the headers the node includes. | Build with `--cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`. |
+
+## Timers { #timers }
+
+A wall timer with a literal period converts as it is.
+`create_wall_timer(1000ms, std::bind(&TimerNode::timer_callback, this))` in
+[Example 1, Timers](../examples/timer-example.md) becomes the LF timer
+`timer t_timer_callback(1000 msec, 1000 msec)` and a reaction that calls your
+`timer_callback`. The first tick comes one period after the start, as under stock
+ROS 2.
+
+| Your code | What rcllf does | Change |
+|---|---|---|
+| The period is computed from a parameter or another run-time value | The analyzer cannot read the period. `system.json` holds `period_ms: null`, and generation refuses with [RCLLF-R001](../reference/diagnostic-codes.md#rcllf-r001). This code cannot be acknowledged. | State the period in `execution.yaml`, as in [Timer period from a parameter](#timer-period-from-a-parameter). |
+| The timer is created in an ordinary method or in a callback | Warning [RCLLF-H006](../reference/diagnostic-codes.md#rcllf-h006). The timer is left out of the program and its callback never runs. | Create the timer in the constructor or in a lifecycle hook. |
+| The callback is first stored in a local variable and then passed | Error [RCLLF-H007](../reference/diagnostic-codes.md#rcllf-h007). With an acknowledgement the timer gets no reaction and never runs. | Pass `std::bind(&Class::method, this)` or an inline lambda as the whole argument. |
+
+### Timer period from a parameter { #timer-period-from-a-parameter }
+
+A node that reads its rate from a parameter creates its timer with a period the
+source does not state:
 
 ```cpp
-TimerNode::TimerNode(const rclcpp::NodeOptions & options):
-Node("timer_node", options), count_(0)
-{
-  timer_ = this->create_wall_timer(1000ms, std::bind(&TimerNode::timer_callback, this));
-  RCLCPP_INFO(this->get_logger(), "Timer node started.");
-}
+const double rate_hz = declare_parameter("rate_hz", 200.0);
+timer_ = create_wall_timer(
+  std::chrono::duration<double>(1.0 / rate_hz), std::bind(&MyNode::on_timer, this));
 ```
 
-### What the analyzer records
+State the period the node will use in `execution.yaml`, with the
+[`timers`](../features/execution-config.md#timer-start-offsets-and-periods) key under the
+node and the name of the timer's callback:
 
-`colcon lf-analyze` records the node, its timer and the timer's period in
-`system.json`. `1000ms` is a literal, so the timer entry holds the period as a
-millisecond value. Wall timers have no diagnostic codes (see the
-[Support Matrix](../features/support-matrix.md)).
-
-### The generated program
-
-The timer becomes an LF `timer` and a `reaction` that it triggers. Both sit in the
-node's default-group sub-reactor, which the generator creates when the node has no
-explicit [callback groups](../design/callback-groups.md):
-
-```lf
-reactor TimerNode_DefaultGroup {
-    input rcllf_bound: stub_t
-    timer t_timer_callback(0, 1000 msec)
-    ...
-    reaction(t_timer_callback) rcllf_bound {=
-        ros2_lf_invoke_timer(self, RID_TimerNode_timer_callback);
-    =}
-    ...
-}
+```yaml
+nodes:
+  my_node:
+    timers:
+      on_timer:
+        period: "5 msec"
 ```
 
-This is an excerpt of the generated `TimerNodeSystem.lf`. `...` marks lines left out,
-the startup and ingress reactions every node gets. The reaction body does not copy your
-callback into the LF program. It asks the runtime binding to call your original
-`timer_callback`. See [LF Code Generation](../design/lf-generation.md#node-structure).
-The file is gitignored; the commands below write it.
-
-### Limits
-
-!!! warning "A timer period read from a parameter is not resolved"
-    If the period comes from a ROS parameter (`declare_parameter("rate_hz", 200.0)`,
-    then a duration built from that value), the analyzer cannot resolve it: static
-    source analysis does not see a parameter's run-time value. The timer entry lands in
-    `system.json` with `period_ms: null`, and `colcon lf-generate` has no period to
-    emit.
-
-    The workaround is a script step between `lf-analyze` and `lf-generate` that writes
-    the period (from your parameter file, for example) into the null `period_ms` of a
-    **copy** of `system.json`, and generates from that copy with `--system-json`. Patch
-    the copy, not the analysis output, so the next `lf-analyze` does not undo it.
-
-### Try it
-
-```bash
-cd packages
-colcon lf-analyze --package timer_example --launch-file timer_node.launch.py --format json
-```
-
-`lf-analysis/timer_example/timer_node/system.json` has a timer entry with a non-null
-`period_ms`. Then:
-
-```bash
-colcon lf-configure --system-json lf-analysis/timer_example/timer_node/system.json
-colcon lf-generate --system-json lf-analysis/timer_example/timer_node/system.json
-```
-
-This writes two things:
-
-- The LF program `lf-analysis/timer_example/timer_node/lf/TimerNodeSystem.lf`, with
-  the `timer t_timer_callback(0, 1000 msec)` declaration shown above.
-- The generated colcon package
-  `lf-generated/lf_generated_timer_example_timernodesystem/` (`CMakeLists.txt`,
-  `package.xml`, `src/`, `launch/`). Its name ends in `timernodesystem` because the
-  launch file stem `timer_node`, without underscores, equals the name of the node
-  class `TimerNode`; then `system` is appended.
+The value must equal the period the node creates the timer with at run time. At
+startup rcllf finds the timer by its exact period and refuses to start if no timer of
+the node has it. When you change the parameter, change this value too and regenerate.
 
 ## Publishers and subscriptions { #publishers-subscriptions }
 
-`packages/src/pubsub_example/src/` has a publisher and a subscriber on one topic. The
-publisher (`publisher_node.cpp`):
+A publisher and a subscription on one topic convert as they are, as in
+[Example 2, Publish and Subscribe](../examples/pubsub-example.md). The subscription
+callback becomes a reaction, and an LF connection from the publisher's reactor to the
+subscriber's reactor fixes the order of the two callbacks. The message travels over
+DDS as before.
 
-```cpp
-publisher_ = this->create_publisher<custom_interfaces::msg::SensorData>("sensor_data", 10);
-timer_ = this->create_wall_timer(500ms, std::bind(&PublisherNode::timer_callback, this));
-```
+The subscriber's callback receives exactly the message that a publish produced when
+two conditions hold:
 
-The subscriber (`subscriber_node.cpp`):
+1. The publish is called from a timer or subscription callback.
+2. rcllf can tell how many messages that callback publishes.
 
-```cpp
-subscription_ = this->create_subscription<custom_interfaces::msg::SensorData>(
-  "sensor_data", 10, std::bind(&SubscriberNode::topic_callback, this, std::placeholders::_1));
-```
+The topic connection is then an *admitted edge* of
+[publication correspondence](../features/correspondence.md#when-it-applies). On a topic
+whose publish breaks one of the two conditions, for example a publish from a thread the
+node starts, the subscriber's callback takes the message that DDS has delivered by the
+time it runs.
 
-`packages/src/pubsub_example/launch/bringup.launch.py` includes the launch files of
-both nodes.
+A connection has a logical delay of 0 unless you set one. With a delay of 5 ms the
+subscriber's callback runs at the publisher's logical time plus 5 ms. You set the delay
+with `colcon lf-generate --after-delay` or with the
+[`after_delay` and `connections` keys](../features/execution-config.md#the-after-delay-default)
+of `execution.yaml`.
 
-### What the analyzer records
+| Your code | What rcllf does | Change |
+|---|---|---|
+| The subscription callback is first stored in a local variable and then passed | Error [RCLLF-H007](../reference/diagnostic-codes.md#rcllf-h007). With an acknowledgement the subscription gets no reaction and its callback never runs. | Pass `std::bind(&Class::method, this, _1)` or an inline lambda as the whole argument. |
+| A publisher or subscription is created in an ordinary method or in a callback | Error [RCLLF-H013](../reference/diagnostic-codes.md#rcllf-h013). With an acknowledgement the endpoint delivers nothing. | Create it in the constructor. |
+| The topic name is built at run time from a member, a parameter or a concatenation | Warning [RCLLF-H004](../reference/diagnostic-codes.md#rcllf-h004). The connection may be missing from the program. | Use a string literal or a `constexpr` constant. |
+| The node subscribes to a topic that no node of the system publishes | Generation refuses, because the callback would never run. The error prints the lines to add. | If the messages come from outside the system, list the topic under `external_topics`, see [External Topics](../features/external-topics.md). |
+| The subscription uses `best_effort` reliability | Warning [RCLLF-H001](../reference/diagnostic-codes.md#rcllf-h001). DDS may drop a message. On an admitted edge the code is info, because the log then reports the missing message. | Use `reliable`, or accept the risk. |
+| The subscription has queue depth 1 and its publisher is in the system | Warning [RCLLF-H002](../reference/diagnostic-codes.md#rcllf-h002). A burst of publishes keeps only the newest message. On an admitted edge rcllf keeps 8 messages in the reader. | Raise the depth if you need every message. |
+| The QoS is an expression the analyzer cannot read | Info [RCLLF-H000](../reference/diagnostic-codes.md#rcllf-h000). The two QoS checks above cannot run at analysis and are repeated at startup. | Write the QoS as a literal or a named profile. |
+| The node publishes in its constructor on a `transient_local` publisher with a depth above 1 | Error [RCLLF-H018](../reference/diagnostic-codes.md#rcllf-h018). With depth 1 the message is delivered at the start of the run. | Give the publisher a depth of 1, or publish the first value from a timer. |
+| A launch file or the source turns on `use_intra_process_comms` | Error [RCLLF-H017](../reference/diagnostic-codes.md#rcllf-h017). | Remove the option. Nodes of one process exchange their messages through DDS. |
 
-`colcon lf-analyze --package pubsub_example --launch-file bringup.launch.py`
-writes a `system.json` with two node entries and one entry under
-`communication.topics` for the topic `sensor_data`. The entry lists the publisher and
-the subscriber, matched by resolved topic name. See
-[Example Packages: Pubsub Example](../examples/pubsub-example.md) for the full
-`system.json`.
+## Services { #services }
 
-### The generated program
+A client that calls `async_send_request` with a response callback converts as it is,
+as in [Example 4, Services](../examples/service-example.md). The request, the server's
+handler and the response callback become three reactions. With no delay set they run
+in this order at one logical time.
 
-A subscription callback becomes an LF `reaction` triggered by an input port. A
-connection in the main reactor feeds that port from the publisher's output port:
+| Your code | What rcllf does | Change |
+|---|---|---|
+| The client waits for the response inside a callback (`spin_until_future_complete`, `future.get()`, `future.wait_for()`, or a loop until a flag is set) | Error [RCLLF-H009](../reference/diagnostic-codes.md#rcllf-h009). The response is a later event, so the wait never sees it. With an acknowledgement every call times out. | Use `async_send_request` with a response callback. |
+| A service handler or a response callback sends a request or an action goal | Error [RCLLF-H012](../reference/diagnostic-codes.md#rcllf-h012). With an acknowledgement the request is dropped at run time with a warning. | Send the request from a timer or subscription callback. |
+| A service or client is created in an ordinary method or in a callback | Error [RCLLF-H013](../reference/diagnostic-codes.md#rcllf-h013). | Create it in the constructor. |
+| A server outside the system serves the same service as a server inside it | The run is refused with [RCLLF-R004](../reference/diagnostic-codes.md#rcllf-r004). Clients outside the system are served. | Stop the other server or rename the service. |
 
-```lf
-main reactor Bringup {
-    publisher_node = new PublisherNode()
-    subscriber_node = new SubscriberNode()
+## Actions { #actions }
 
-    publisher_node.corr_e0 -> subscriber_node.corr_e0
-}
-```
+An action server that advances its goals from callbacks converts, as in
+[Example 5, Actions](../examples/action-example.md). Feedback and results then reach
+the client at the same logical times in every run.
 
-This is the main reactor of the generated `Bringup.lf`. `corr_e0` is the port that
-carries the connection's publish counts
-([publication correspondence](../design/time-and-coordination.md#publication-correspondence-topic-edges)).
-The connection has no `after` delay unless you configure one. An `after` delay is a
-declared logical-time offset, not a latency measurement; see
-[LF Code Generation: Main Reactor](../design/lf-generation.md#main-reactor).
+| Your code | What rcllf does | Change |
+|---|---|---|
+| The server sends feedback or the result from a thread it starts, such as an `execute()` thread started in `handle_accepted` | Error [RCLLF-H011](../reference/diagnostic-codes.md#rcllf-h011). With an acknowledgement the program generates and the thread's sends are refused at run time. | Queue the goal in `handle_accepted` and advance it from a timer callback. |
+| A goal is sent from a service handler or a response callback | Error [RCLLF-H012](../reference/diagnostic-codes.md#rcllf-h012). | Send the goal from a timer or subscription callback. |
+| The only clients of the server are outside the system | The server runs. Its goals arrive from outside, so the logical times of its callbacks follow the arrival and differ between runs. | Move the client into the launch file if the run must repeat. |
 
-### Limits
+## Lifecycle nodes { #lifecycle-nodes }
 
-Publish and subscribe have no hazard of their own. The QoS settings and topic names of
-a subscription can have one:
+A managed lifecycle node converts; [Example 6, Lifecycle Nodes](../examples/lifecycle-example.md)
+runs one with transitions. A lifecycle node usually creates its publishers in
+`on_configure` and its timers in `on_activate`, so rcllf configures and activates the
+node at startup, before it looks for the node's timers and subscriptions.
 
-!!! warning "QoS and topic-name hazards"
-    `colcon lf-generate` checks each subscription's diagnostics before it emits code.
-    Each hazard has a code, `RCLLF-H` and a number.
-    [Diagnostic Codes](../reference/diagnostic-codes.md) gives the severity, the meaning
-    and the fix of each one. The ones a subscription is likely to hit:
+| Your code | What rcllf does | Change |
+|---|---|---|
+| `on_activate()` or `on_deactivate()` is overridden without a call to the base class | Warning [RCLLF-H005](../reference/diagnostic-codes.md#rcllf-h005). The publishers are never activated, so every publish is dropped. | End the hook with `return rclcpp_lifecycle::LifecycleNode::on_activate(state);`. |
+| Another node or `ros2 lifecycle set` activates the node | rcllf has already activated the node at startup, because `auto_transition` is `true` by default. | Set `auto_transition: false` for the node, see [Lifecycle auto-transition](../features/execution-config.md#lifecycle-auto-transition). Its callbacks do not run until it is active. |
 
-    - [`RCLLF-H000`](../reference/diagnostic-codes.md#rcllf-h000) (unknown QoS reliability)
-      is information only.
-    - [`RCLLF-H001`](../reference/diagnostic-codes.md#rcllf-h001) (`best_effort` input),
-      [`H002`](../reference/diagnostic-codes.md#rcllf-h002) (depth-1 queue with a publisher in
-      the system) and [`H004`](../reference/diagnostic-codes.md#rcllf-h004) (topic name computed
-      at run time) warn: the system still generates. H001 and H002 print as information when
-      the connection is admitted for correspondence.
-    - [`RCLLF-H003`](../reference/diagnostic-codes.md#rcllf-h003) (`message_filters` outside the
-      admitted two-input form) is an error: generation refuses.
+## Components { #components }
 
-    An error can be accepted after review by listing its code in `acknowledged_hazards` in
-    `execution.yaml` (per code, for the whole system). For H003 that is the only way to make
-    generation proceed. Acknowledging skips the check only: the problem stays in the generated
-    program, and for some codes the affected callback then never fires. Each catalog entry says
-    whether its code can be acknowledged. Warnings and information cannot, and need no
-    acknowledgement. See
-    [`acknowledged_hazards`](../features/execution-config.md#acknowledged_hazards) for the key
-    and [Configure Execution](configure-execution.md) for editing the file.
+A composable node converts like a node with its own executable, as in
+[Example 7, Components](../examples/component-example.md). The analyzer reads its class
+in the same way and records `RCLCPP_COMPONENTS_REGISTER_NODE` as the registration. The
+generated program loads the component into its own process, next to the other nodes of
+the launch file.
 
-    A two-input `message_filters` synchronizer with an ExactTime or ApproximateTime policy
-    generates without acknowledgement when both inputs come from publishers inside the
-    converted launch with one link delay. An input from outside it refuses with
-    `RCLLF-H003 sync_input_legacy:external` (see
-    [message_filters Synchronizers](../features/message-filters.md)). Any other
-    `message_filters` use does not generate until you rewrite it to that form, redesign it
-    with explicit LF `after` delays and multi-input reactions, or acknowledge the hazard
-    after review.
+| Your code | What rcllf does | Change |
+|---|---|---|
+| The launch file sets `use_intra_process_comms` for a component | Error [RCLLF-H017](../reference/diagnostic-codes.md#rcllf-h017). | Remove the option. |
 
-### Try it
+## Callback groups { #callback-groups }
 
-```bash
-cd packages
-colcon lf-analyze --package pubsub_example --launch-file bringup.launch.py --format json
-colcon lf-configure --system-json lf-analysis/pubsub_example/bringup/system.json --show
-colcon lf-generate --system-json lf-analysis/pubsub_example/bringup/system.json
-```
+MutuallyExclusive and Reentrant [callback groups](../design/callback-groups.md)
+convert, as [Example 8, Callback Groups](../examples/callback-group-example.md) shows.
+Callbacks of one MutuallyExclusive group never run at the same time, as under stock
+ROS 2. Callbacks of a Reentrant group may run at the same time as each other.
 
-`lf-analysis/pubsub_example/bringup/system.json` has 2 nodes and 1 topic. The example
-has no hazards, so `lf-configure --show` resolves without an error and `lf-generate`
-writes the generated package. A copy of the example with a QoS hazard prints a line
-for H000, H001, H002 or H004, and H003 (a `message_filters` form outside the admitted
-one) stops generation until it is acknowledged.
+rcllf runs each callback at most once at a time. Under stock ROS 2 a Reentrant group
+also lets one callback run twice at the same time, for two messages. Under rcllf the
+callback handles the two messages one after the other, and generation prints a warning
+for each callback of a Reentrant group.
 
-## Components
+## Parameters { #parameters }
 
-`packages/src/component_example/src/component_node.cpp` is a composable node with a
-timer and a publisher, registered as a component:
+Parameters convert as they are. A node declares and reads them as under stock ROS 2,
+and the generated program loads the parameter files the launch file names, as in
+[Example 3, Parameters](../examples/parameter-example.md). A timer period read from a
+parameter is the one case that needs a change: its value goes into `execution.yaml`, as
+in [Timer period from a parameter](#timer-period-from-a-parameter).
 
-```cpp
-ComponentNode::ComponentNode(const rclcpp::NodeOptions & options):
-Node("component_node", options), count_(0)
-{
-  publisher_ = this->create_publisher<std_msgs::msg::String>("component_output", 10);
-  timer_ = this->create_wall_timer(1s, std::bind(&ComponentNode::timer_callback, this));
-}
-// ...
-RCLCPP_COMPONENTS_REGISTER_NODE(component_example::ComponentNode)
-```
+## Clocks and sleeping { #clocks }
 
-### What the analyzer records
+Under rcllf the node's ROS clock returns logical time, a decision recorded with its
+reasons in [ADR 0001, LF Owns Time](../design/adr/0001-lf-owns-time.md). `now()` returns
+the logical time of the running callback, and that time stays fixed while the callback
+runs. `std::chrono::steady_clock` and an `RCL_STEADY_TIME` clock return wall-clock
+time, as before.
 
-`colcon lf-analyze` extracts the timer and the publisher as it does for a
-non-composable node. `RCLCPP_COMPONENTS_REGISTER_NODE` does not change the node's
-entry. See [Example Packages: component_example](../examples/component-example.md).
+| Your code | What happens | Change |
+|---|---|---|
+| `now()` twice in one callback | Both calls return the same value. | |
+| `now() - t_start` to measure how long the callback ran | The result is zero. | Measure with `steady_clock`. |
+| `now()` in a constructor | No logical time exists yet. A warning, once per node, states the value returned: 0 for a component, the wall-clock time for other nodes. | Read the time in a callback. |
+| `get_clock()->sleep_for()` or `sleep_until()` inside a callback | Logical time does not advance during a callback, so the sleep would never return. rcllf stops the program with a FATAL message that names the node and the callback. The analyzer reports the call as warning [RCLLF-H008](../reference/diagnostic-codes.md#rcllf-h008). | Use a timer for a delay, or a steady clock for a wall-clock wait. |
+| The same sleep inside a callback of a component | The analyzer reports RCLLF-H008. The run does not detect it, and the callback hangs. | The same. |
+| A sleep on the ROS clock in a constructor | The analyzer reports RCLLF-H008. The run allows the sleep. | |
+| A sleep on a steady or system clock | Allowed. It blocks the callback for that wall-clock time. | |
+| A sleep on the ROS clock in a thread the node starts | Allowed. The thread waits until logical time has advanced that far. | |
+| A `rclcpp::Clock(RCL_ROS_TIME)` the node creates itself | It does not follow logical time. The first read in each callback logs an error that names the node and the callback. | Use the node's clock (`get_clock()`, `now()`). |
+| A ROS-time clock the node creates and drives itself with a time override | It does not follow logical time, and its reads are not reported. | Use the node's clock. |
+| A handler for forward time jumps on the node's clock | Refused when it is added, because logical time jumps forward at every step. Handlers for backward jumps and clock changes are allowed. On a component's clock, and on a clock that gets the handler before rcllf attaches it, the handler is not detected. | Remove the handler. |
+| A timer created at run time from a computed timeout | The timer is not part of the program and never runs (RCLLF-H006). | Create every timer in the constructor. |
 
-### The generated program
+## Synchronizers and transforms { #synchronizers-and-transforms }
 
-The reactor for `ComponentNode` is the one a standalone executable with the same timer
-and publisher gets. What differs is how the generated system starts: the generated
-launch file loads components through a component manager. See
-[Launch files](#launch-files) and the [Features Overview](../features/index.md).
+rcllf supports two-input
+[`message_filters` synchronizers](../features/message-filters.md) and
+[tf2 lookups](../features/tf2.md) through `rcllf_tf2::AcquisitionLookup`.
+[Example 9, Sensor Fusion](../examples/fusion-example.md) runs two synchronizers.
 
-### Limits
+| Your code | What rcllf does | Change |
+|---|---|---|
+| A two-input `message_filters` synchronizer with the `ExactTime` or `ApproximateTime` policy | Converts as it is when both inputs are published by nodes of the system. | |
+| The same synchronizer with an input from outside the system | Error [RCLLF-H003](../reference/diagnostic-codes.md#rcllf-h003) with the reason `sync_input_legacy:external`. | Move the publisher into the launch file. |
+| Any other `message_filters` form: three or more inputs, `LatestTime`, `Cache`, `TimeSequencer`, chained filters | Error RCLLF-H003. With an acknowledgement the program generates and rcllf makes no statement about what the filter delivers. | Rewrite the node to a two-input synchronizer. |
+| A direct or blocking `tf2_ros::Buffer` lookup | Error [RCLLF-R002](../reference/diagnostic-codes.md#rcllf-r002). | Look transforms up through `rcllf_tf2::AcquisitionLookup`. |
 
-None. Composable components have no diagnostic codes (see the
-[Support Matrix](../features/support-matrix.md)).
+## Launch files { #launch-files }
 
-### Try it
+rcllf turns one launch file into one program, and
+`ros2 lf launch <package> <launch stem>` starts it. The launch stem is the file name
+without `.launch.py`, `.launch.xml` or `.launch.yaml`. Your original launch file keeps
+starting the stock system.
+[Example 10, A Multi-Package System](../examples/system-bringup.md) converts a launch
+file with namespaces, arguments, conditions and a parameter file.
 
-`component_example` is not in the first start's package set. Start the container with
-it:
+The analyzer reads Python, XML and YAML launch files and follows what `ros2 launch`
+would do:
 
-```bash
-docker compose run --rm -e ENTRYPOINT_PACKAGES="component_example" dev
-```
+- **Includes and groups.** Included launch files are followed. A `PushRosNamespace`
+  inside a `GroupAction` prefixes the node and topic names of the group, for example
+  `/robot_1/sensor_data`.
+- **Launch arguments.** An argument takes its declared default. Pass another value
+  with `colcon lf-analyze --launch-arg NAME:=VALUE`. The analysis is fixed to these
+  values, so a different value needs a new analysis. An argument that a node's name,
+  namespace, remapping or parameter uses and that has no value is an error.
+- **Conditions.** `IfCondition` and `UnlessCondition` are evaluated with the argument
+  values. A node whose condition is false is left out of the program. A condition the
+  analyzer cannot evaluate keeps the node and prints a warning that the generated
+  system assumes it starts.
+- **Parameter files and remappings.** They are recorded and applied to the node in
+  the generated program.
 
-```bash
-cd packages
-colcon lf-analyze --package component_example --launch-file component_node.launch.py --format json
-colcon lf-configure --system-json lf-analysis/component_example/component_node/system.json
-colcon lf-generate --system-json lf-analysis/component_example/component_node/system.json
-```
+| Your launch file | What rcllf does | Change |
+|---|---|---|
+| It starts a node whose package source is not under `src/` of the workspace, such as a binary package from `/opt/ros` | Warning `not analyzed: package ... is not under .../src`. The node is left out of the program. | Add the package source to `src/` if the node belongs to the system. |
+| Two launch files of one package have the same file name in different subdirectories | `colcon lf-analyze --package` refuses and names both, because they would share an output directory. | Rename one of them. |
 
-The LF program is
-`lf-analysis/component_example/component_node/lf/ComponentNodeSystem.lf`. It has a
-reactor for `ComponentNode` with `timer t_timer_callback(0, 1000 msec)` and
-`output component_output`, and generation prints no hazard diagnostics. The package is
-`lf-generated/lf_generated_component_example_componentnodesystem/`. Build and launch
-it:
+## Next
 
-```bash
-colcon lf-build --package component_example
-source install/setup.bash
-ros2 lf launch component_example component_node
-```
-
-The log shows `Loaded component_example::ComponentNode`, then `Bound timer RID 0
-(ComponentNode::timer_callback, period 1000000000 ns)` and one `Publishing: 'Component tick: N'`
-line per second.
-
-## Launch files
-
-`packages/src/system_bringup/launch/system_bringup.launch.py` has a launch hierarchy
-with several features:
-
-- It declares the launch arguments `namespace` and `use_sim`.
-- It pushes `pubsub_example` and `timer_example` under a `robot_1` namespace with
-  `PushRosNamespace` inside a `GroupAction`.
-- It includes `service_example` at root level, without a namespace.
-- It passes a `system_params.yaml` override to `parameter_example`.
-- It includes a `sim_timer` node under
-  `IfCondition(LaunchConfiguration('use_sim'))`.
-
-### What the analyzer records
-
-- **Namespaced groups**: nodes under `robot_1` get topic names resolved with
-  the namespace prefix (e.g. `/robot_1/sensor_data`).
-- **Root-level includes**: `service_example` and `parameter_example` stay
-  unnamespaced.
-- **Conditional inclusion**: a condition is evaluated against the launch
-  configurations where it occurs, as `ros2 launch` does. With `use_sim`
-  defaulting to `false`, `sim_timer` is not in `system.json`. The analyzer
-  reads declared defaults, so change the default to get it. A condition the analyzer
-  cannot evaluate keeps the node and prints a WARNING that the generated system
-  assumes it starts.
-- **Parameter files**: the launch file passes `system_params.yaml` to `parameter_example`
-  as `params_file`, but `parameter_node.launch.py` declares no such argument, so the file is
-  not applied. `system.json` lists only
-  `src/parameter_example/config/params.yaml` under `parameter_files`, and the generated
-  program logs `robot_name: ros2_lf_robot` (from that file), not the `system_params.yaml`
-  value. A launch file that does consume its parameter file is analyzed as `ros2 launch` would
-  evaluate it.
-- **Launch arguments**: `namespace` (default `robot_1`), `use_sim` (default `false`) and the
-  other arguments are recorded under `launch_graph.root.arguments` in `system.json`.
-
-[Example Packages: system_bringup](../examples/system-bringup.md) shows the resulting
-`system.json`.
-
-### The generated program
-
-The generator sorts the extracted nodes into component nodes and plain nodes and emits
-one `lf_generated_<package>_<system>` package for the launch file, here
-`lf_generated_system_bringup_systembringup`. The launch stem `system_bringup` without
-underscores equals no node class, so no `system` is appended; the rule is in the
-[CLI reference](../reference/cli.md). Its single binary loads both kinds of node, so
-the generated system starts the way the original did.
-
-Start the converted system with `ros2 lf launch`, not with your original launch file:
-
-```bash
-ros2 lf launch <package> <launch-stem>
-```
-
-For example `ros2 lf launch system_bringup system_bringup`. `<launch-stem>` is the launch file
-name without `.launch.py`, as `ros2 lf list` prints it. The command finds the generated package
-and starts its generated launch file (`lf_systembringup.launch.py` here), which also works with
-a plain `ros2 launch`. `ros2 lf list` shows what is available. A system that is generated but
-not built yet is listed with `colcon lf-build --package <package>` as the next step.
-
-### Limits
-
-A launch file carries no diagnostic of its own. It inherits the hazards of the nodes
-it starts (see [Publishers and subscriptions](#publishers-subscriptions)).
-
-### Try it
-
-`system_bringup` and the `parameter_example` it includes are not in the first start's package
-set. Start the container with both:
-
-```bash
-docker compose run --rm -e ENTRYPOINT_PACKAGES="system_bringup parameter_example" dev
-```
-
-```bash
-cd packages
-colcon lf-analyze --package system_bringup --launch-file system_bringup.launch.py --format json
-colcon lf-configure --system-json lf-analysis/system_bringup/system_bringup/system.json --show
-colcon lf-generate --system-json lf-analysis/system_bringup/system_bringup/system.json
-colcon lf-build --package system_bringup
-source install/setup.bash
-ros2 lf list
-```
-
-`lf-analysis/system_bringup/system_bringup/system.json` has 6 node entries
-(`/robot_1/publisher_node`, `/robot_1/subscriber_node`, `/robot_1/timer_node`,
-`/service_example/service_server`, `/service_example/service_client`, `parameter_node`), the
-topic `/robot_1/sensor_data` with the `robot_1` prefix, and no `sim_timer` entry (`use_sim`
-defaults to `false`). Before `colcon lf-build`, `ros2 lf list` shows the system with
-`- (run: colcon lf-build --package system_bringup)` in the last column. After it, the column
-says `ready`:
-
-```text
-Package                  Launch Stem                  Nodes  Type         Launch Ready
-system_bringup           system_bringup                   6  nodes        ready
-```
-
-Start it with `ros2 lf launch system_bringup system_bringup` instead of
-`ros2 launch system_bringup system_bringup.launch.py`. The log shows
-`Registered non-component node:` for each of the six node classes and
-`admitted edge 0 PublisherNode -> SubscriberNode on '/robot_1/sensor_data'`.
+- [Configure Execution](configure-execution.md) edits `execution.yaml` step by step:
+  timer offsets, the number of threads and settings per subscription.
+- [Support Matrix](../features/support-matrix.md) lists every ROS 2 feature with its
+  support state and the limits that apply.

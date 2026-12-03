@@ -1,24 +1,33 @@
 # CLI Reference
 
-The `colcon lf` verbs run the pipeline: analyze, configure, generate and build. The
-`ros2 lf` verbs list and launch the generated systems, scan a workspace and evaluate
-results.
+The `colcon lf` verbs run the four steps of the pipeline, Analyze, Configure, Generate
+and Build, which [Architecture](../design/architecture.md) explains. The `ros2 lf` verbs
+list and launch the generated programs and scan a workspace. In the container, the
+[Docker Compose services](docker.md#docker-compose-services) run the same commands.
 
 ## `colcon lf` (All-in-One)
 
-Runs `lf-analyze`, `lf-configure` (scaffold only), `lf-generate` and `lf-build` for the
-workspace or one package. Its analyze step writes only `system.json` and no
-visualizations, as with `--format json`.
+Runs the four steps for the workspace or one package: `lf-analyze`, `lf-configure`,
+`lf-generate` and `lf-build`.
+
+- The Analyze step runs as with `--format json`. It writes `system.json` and the launch
+  graph, and none of the graphs under `viz/` ([Output structure](#output-structure)).
+- The Configure step writes the configuration files: `config/execution.yaml` when it
+  does not exist yet, and `config/execution.reference.yaml`.
+- The Generate step writes the `.lf` program and a colcon package named
+  `lf_generated_<package>_<system>` ([Generated package names](#generated-package-names)).
 
 ```bash
 colcon lf                            # All packages
 colcon lf --package pubsub_example   # Single package
 ```
 
-The three main steps by hand:
+To run the steps by hand, call them in this order. `colcon lf-configure` is optional:
+without `config/execution.yaml`, `colcon lf-generate` uses the default of every policy key.
 
 ```bash
 colcon lf-analyze --package pubsub_example
+colcon lf-configure --package pubsub_example
 colcon lf-generate --package pubsub_example
 colcon lf-build --package pubsub_example
 ```
@@ -34,28 +43,24 @@ colcon lf-build --package pubsub_example
 | `--federate` | off | `per-process`, `per-node` or a `federation.yaml` path, passed to `lf-generate` |
 | `--coordination` | `centralized` | `centralized` or `decentralized`, passed to `lf-generate` |
 
-`colcon lf` does not stop at a refused or failed system. It builds every system that
-generated, prints one row per launch file, and exits non-zero if any system was refused
-or failed.
+`colcon lf` carries on past a refused or failed system and past an `lf-analyze` exit 3
+([error hazards](#exit-status)): it builds every system that generated, prints one row
+per launch file, and exits non-zero if any system was refused or failed.
 
 A launch file that is only a helper, for example one that starts a single node for
 manual testing, can carry the line `# rcllf: not-a-system` (in XML,
 `<!-- rcllf: not-a-system -->`). The analysis skips it and the summary lists it as
 `skipped (not-a-system)`. `--launch-file` still selects a marked file.
 
-`colcon lf` has no `--launch-file` option and processes every launch file of the
-package. To convert one launch file of a package that has several, run the steps
-yourself and hand `lf-generate` that one analysis:
+`colcon lf` processes every launch file of the package. To convert one launch file of a
+package that has several, run the steps yourself and hand `lf-generate` that one
+analysis:
 
 ```bash
 colcon lf-analyze --package my_bringup --launch-file minimal_pubsub.launch.py
 colcon lf-generate --system-json lf-analysis/my_bringup/minimal_pubsub/system.json
 colcon lf-build --package my_bringup
 ```
-
-Every run emits the lfc-compilable `.lf` program and a colcon package named
-`lf_generated_<package>_<system>`, see
-[Generated package names](#generated-package-names).
 
 ## `colcon lf-analyze`
 
@@ -77,8 +82,8 @@ Unless narrowed by `--package` or `--launch-file`, it analyzes every launch file
 
 - A path relative to `launch/`, which must name the file exactly.
 - A bare file name that occurs once under `launch/`, counting `launch/` itself and its
-  subdirectories. A bare name that occurs twice is refused with both paths. A file
-  directly in `launch/` is then selected as `./<name>`.
+  subdirectories. A bare name that occurs twice is refused with both paths; select a
+  file directly in `launch/` then as `./<name>`.
 
 ### Options
 
@@ -88,15 +93,42 @@ Unless narrowed by `--package` or `--launch-file`, it analyzes every launch file
 | `--launch-file` | all launch files | Specific launch file name |
 | `--workspace` | auto-detect | Colcon workspace root path |
 | `--output-dir` | `lf-analysis/{package}/` | Override output location |
-| `--format` | `all` | Visualization format: `svg`, `pdf`, `json` (no visualizations besides the launch graph) or `all`. `all` writes SVG only; `pdf` writes PDF. See [Output structure](#output-structure) |
+| `--format` | `all` | Visualization format: `svg`, `pdf`, `json` (no visualizations besides the launch graph) or `all` (SVG and PDF), as listed under [Output structure](#output-structure) |
 | `--launch-arg NAME:=VALUE` | none | Launch argument value, as `ros2 launch` takes it, repeatable. The analysis is fixed to these values. An argument the launch file does not declare is refused |
 | `--viz-only` | off | Skip extraction and regenerate visualizations from existing `system.json` files in the output directory |
 | `--launch-only` | off | Run only the launch-file parsing stage, writing `launch_graph.json` per launch file without C++ analysis |
 
 ```bash
 colcon lf-analyze --package pubsub_example --format json  # no visualizations (the launch graph SVG is still written)
-colcon lf-analyze --package pubsub_example --format svg   # SVG, the same as the default
+colcon lf-analyze --package pubsub_example --format svg   # SVG only
 colcon lf-analyze --package pubsub_example --format pdf   # PDF
+```
+
+### Exit status
+
+| Code | Meaning |
+|---|---|
+| `0` | every selected launch file was analyzed and written |
+| `1` | a launch file could not be analyzed, nothing is written for it. This includes a `$(...)` substitution left in a node's name, namespace, remap or parameter |
+| `3` | every launch file was analyzed and written, and at least one has an `[ERROR]` hazard. `colcon lf-generate` refuses that system unless `execution.yaml` acknowledges the code |
+
+A launch argument without a value:
+
+```text
+  WARNING: .../launch/leftover.launch.py: node 'va' namespace '$(var robot)': launch argument 'robot' has no value here
+  Error: node 'va' namespace '/$(var robot)': unresolved launch substitution
+  The analysis is not of the system ros2 launch would start. Give the launch argument a value (--launch-arg NAME:=VALUE) or a default.
+```
+
+An error hazard:
+
+```text
+  Hazard diagnostics:
+    ! [ERROR] RCLLF-H012 (1 occurrence)
+      node 'lambda_srv': callback 'lambda_service_0' (the handler of service 'upstream') sends a request or goal on 'downstream'. ...
+  Error: error hazard(s) RCLLF-H012: colcon lf-generate refuses this system unless execution.yaml acknowledges them
+
+==> 1 launch file(s) analyzed; 1 with error hazards that generation refuses
 ```
 
 ### Output structure
@@ -130,7 +162,8 @@ packages/lf-analysis/pubsub_example/bringup/
       subscriber_node_internals.svg
 ```
 
-`--format pdf` writes PDF instead of SVG under `viz/`. `--format json` skips `viz/`, but
+The default `--format all` writes a PDF next to each SVG graph under `viz/` (`topology.svg` has
+no PDF). `--format pdf` writes PDF instead of SVG. `--format json` skips `viz/`, but
 `launch/launch_graph.svg` is written either way.
 
 `colcon lf-configure` writes `config/`, and `colcon lf-generate` writes the other files next to `system.json`:
@@ -175,8 +208,8 @@ colcon lf-analyze --package pubsub_example --launch-file bringup.launch.py
 
 ## `colcon lf-configure`
 
-Scaffolds, validates, and inspects the execution-policy config next to each
-`system.json`.
+Scaffolds, validates, and inspects `config/execution.yaml`, the
+[execution policy](../features/execution-config.md), next to each `system.json`.
 
 ```bash
 colcon lf-configure                              # All analyses in the workspace
@@ -194,9 +227,7 @@ colcon lf-configure --interactive                # Guided prompt loop
 | `--show` | off | Print the resolved effective policy table (after merging, before environment overrides) and write nothing |
 | `--interactive` | off | Prompt for policy values (defaults, nodes, subscriptions) and write the sparse `execution.yaml` |
 
-`--package` and `--system-json` are mutually exclusive. See
-[Execution Configuration](../features/execution-config.md) for the config file format
-and every policy key.
+`--package` and `--system-json` are mutually exclusive.
 
 ## `colcon lf-generate`
 
@@ -226,12 +257,12 @@ exactly one of them.
 | `--workspace` | auto-detect | Colcon workspace root |
 | `--after-delay` | `0` | Default `after` delay of the inter-node connections, for example `"5 msec"`. Overrides `defaults.after_delay` of `execution.yaml`; a per-link `after_delay_ns` in `system.json` still wins |
 | `--launch` / `--no-launch` | on | Generate (or skip) the launch files and wrappers |
-| `--federate` | off | `per-process`, `per-node` or a `federation.yaml` path. See [Federation](../features/federation.md) |
+| `--federate` | off | `per-process`, `per-node` or a `federation.yaml` path ([Federation](../features/federation.md)) |
 | `--coordination` | `centralized` | `centralized` or `decentralized`, only with `--federate`. Without it, a `federation.yaml`'s own `coordination:` key applies |
 | `--emit-federation-template` | off | Write a starter `federation.yaml` next to each `system.json` and generate no code |
 | `--force` | off | Let `--emit-federation-template` overwrite an existing file |
 | `--exec-config` | the analysis dir's `config/execution.yaml`, if present | An [execution config](../features/execution-config.md). A malformed file is an error |
-| `--fast`, `--timeout` | off | See [Fast mode and logical timeout](#fast-mode-and-logical-timeout) |
+| `--fast`, `--timeout` | off | [Fast mode and logical timeout](#fast-mode-and-logical-timeout) |
 | `--params-file` | none | A ROS 2 parameter file applied at generate time, repeatable (later files win). Feeds the RCLLF-R001/R002/R003 gate |
 
 `colcon lf-generate --help` prints the same list. `--target-lfc` is still accepted for
@@ -240,8 +271,8 @@ one release and only prints a deprecation note.
 ### Output
 
 Each system becomes a self-contained colcon package at
-`lf-generated/lf_generated_<package>_<system>/`, see
-[Generated package names](#generated-package-names):
+`lf-generated/lf_generated_<package>_<system>/`
+([Generated package names](#generated-package-names)):
 
 | Output | Description |
 |--------|-------------|
@@ -273,30 +304,28 @@ lf_generated_pubsub_example_publishernodesystem
 lf_generated_pubsub_example_subscribernodesystem
 ```
 
-A federated build adds one package per federate with the suffix `_<federate>`.
-
-[Architecture](../design/architecture.md) describes the generation and build pipeline,
-and [Federation](../features/federation.md) covers `--federate`.
+A [federated build](../features/federation.md) adds one package per federate with the
+suffix `_<federate>`.
 
 ### Fast mode and logical timeout
 
 | Option | Emits | Effect |
 |---|---|---|
-| `--fast` | `-f true` in the generated launch files | Logical time advances as fast as the reactions allow; the runtime never waits for physical time. Not the `fast` target property: lfc refuses it in programs with physical actions, which every rcllf program has. |
+| `--fast` | `-f true` in the generated launch files | Logical time advances as fast as the reactions allow; the runtime never waits for physical time. rcllf sets it as a launch argument rather than the `fast` target property, because lfc refuses that property in programs with physical actions, which every rcllf program has. |
 | `--timeout "<LF time>"` | `timeout: <LF time>` in the target block | The program ends at that logical time (`20 sec`, `1500 msec`; any LF time literal is accepted and canonicalised). |
 
-Both also work on `colcon lf`. A built program takes the same two settings at launch
-time without regeneration. The generated launch files (the one program and every
-federate) append the words of `RCLLF_LF_ARGS` to the program's arguments, after the
-generated ones:
+`colcon lf` passes both options on to `lf-generate`. A built program takes the same two
+settings at launch time, without regeneration: the generated launch files (the one
+program and every federate) append the words of `RCLLF_LF_ARGS` to the program's
+arguments, after the generated ones:
 
 ```bash
 RCLLF_LF_ARGS="-f true -o 20 sec" ros2 launch lf_generated_pubsub_example_bringup lf_bringup.launch.py
 ```
 
-`-f true` is reactor-c's fast mode and `-o 20 sec` its timeout (value and unit as
-two words). `-f false` turns a `--fast` program back to real time.
-[Fast Mode](../features/fast-mode.md) describes what fast mode does and does not change.
+`-f true` is reactor-c's [fast mode](../features/fast-mode.md) and `-o 20 sec` its
+timeout (value and unit as two words). `-f false` turns a `--fast` program back to real
+time.
 
 ## `colcon lf-build`
 
@@ -304,7 +333,9 @@ Builds the generated packages: `colcon build --packages-select` over every
 `lf_generated_<package>_<system>` package (and its per-federate packages) generated from
 the analyzed systems, into the workspace's own install space. The package's
 `CMakeLists.txt` invokes `lfc` as a build step and links the result against
-`ros2_lf_binding`.
+`ros2_lf_binding`. A generated package that fails to build is removed from the install
+space, so `source install/setup.bash` prints no `not found: .../local_setup.bash` line
+for it.
 
 ```bash
 colcon lf-build                              # Every generated package
@@ -325,7 +356,7 @@ colcon build --packages-select lf_generated_pubsub_example_bringup
 
 ## `ros2 lf list`
 
-Lists every LF-analyzed system with its status.
+Lists every analyzed system with its status.
 
 ```bash
 ros2 lf list                             # All systems
@@ -343,15 +374,16 @@ The columns are the package, the launch stem, the number of nodes, the node type
 | `Launch Ready` | Meaning |
 |---|---|
 | `ready`, `ready (federated)` | generated and built; launch it with `ros2 lf launch` |
-| `refused (RCLLF-...)` | generation stopped on that code, see [Diagnostic codes](diagnostic-codes.md) |
+| `refused (RCLLF-...)` | generation stopped on that [diagnostic code](diagnostic-codes.md) |
 | `failed (see: colcon lf-generate)` | generation failed; run it again to read the error |
 | `- (run: colcon lf-generate)` | analyzed but never generated |
 | `- (run: colcon lf-build --package <pkg>)` | generated but not built yet |
+| `build failed (see: colcon lf-build --package <pkg>)` | the last build of the generated package failed |
 
 ## `ros2 lf launch`
 
-Launches a generated system: finds the installed generated package for
-`<package> <stem>` (see [Generated package names](#generated-package-names)), sources the
+Launches a generated system: finds the installed
+[generated package](#generated-package-names) for `<package> <stem>`, sources the
 workspace and runs its launch file.
 
 ```bash
@@ -362,144 +394,25 @@ ros2 lf launch basic_components combo_pipeline
 | Argument | Description |
 |---|---|
 | `package`, `stem` | Package name and launch stem, as `ros2 lf list` prints them |
-| `NAME:=VALUE` | Launch arguments, as `ros2 launch` takes them. Only arguments the generated launch file declares are forwarded; the others were fixed when `lf-analyze` read the launch file |
+| `NAME:=VALUE` | Launch arguments, as `ros2 launch` takes them. The arguments the generated launch file declares are forwarded; every other argument was fixed when `lf-analyze` read the launch file |
 | `--workspace` | Colcon workspace root (default: auto-detect) |
 
 
 ## `ros2 lf eval`
 
-Experimental. Evaluates one or more results folders with `lf_eval`'s metric registry and
-writes `<first folder>/eval/<UTC>/`. A results folder has the `rcllf.result/1` layout:
-`result.json`, `run_set.json`, `runs/`, `build/` and a `SHA256SUMS` manifest.
+Experimental. Evaluates one or more results folders with the metrics of `lf-eval` and
+writes the result into the first folder, under `eval/<UTC>/`. A results folder has the
+`rcllf.result/1` layout: `result.json`, `run_set.json`, `runs/`, `build/` and a
+`SHA256SUMS` manifest. Results folders come from the benchmark orchestrator, which is
+kept outside rcllf. A single trace directory goes to `lf-eval analyze` instead
+([Tracing](../features/tracing.md)).
 
-```bash
-ros2 lf eval <folder> --baseline lfc
-ros2 lf eval <folder> --metrics output_count,e2e_latency
-ros2 lf eval <folder> --allow-missing 'runs/*/tracing/*'   # traces trimmed after the run
-```
-
-| Flag | Meaning |
-|---|---|
-| `results` | one or more results folders |
-| `--baseline VARIANT` | compare the other variants with this one, per sweep point |
-| `--metrics A,B` | metrics to compute (default: all; `lf-eval list-metrics`) |
-| `--option METRIC.KEY=VALUE` | option for a metric that declares it, repeatable |
-| `--include-excluded` | also feed runs that `run_set.json` excluded to the metrics |
-| `--allow-missing GLOB` | step 0: waive missing files matching GLOB, repeatable |
-| `--chain A->B->C` | explicit chain, repeatable (default: derived from the group's `system.json`) |
-| `--backend {bt2,cli}` | force a trace reader backend |
-| `-o, --out DIR` | eval dir (default: `<first folder>/eval/<UTC>/`); inside a results folder only under its `eval/` |
-| `--no-plots` | skip plots |
-
-Single run dirs are not results folders; `lf-eval analyze` and `lf-eval
-report` still take those. `lf-eval eval` is the same command without ros2cli.
-There is no MLflow export.
-
-The command works in four steps.
-
-1. **Verify (step 0).** Before anything else is read, every file of each folder is
-   checked against the folder's `SHA256SUMS`. A listed file that is missing, a file
-   whose bytes changed, a file `SHA256SUMS` does not list, or a symlink outside
-   `runs/*/logs/` rejects the folder: the command names every offending path
-   (`changed: runs/<run>/outputs.jsonl`, `unlisted: runs/<run>/extra.txt`), evaluates
-   nothing and exits 4.
-
-    - The `eval/` subfolder is outside the checked scope only when it is a real
-      directory. An `eval` symlink or file rejects the folder, because the eval dir is
-      written there.
-    - `--allow-missing GLOB` waives missing files that match the glob, for folders
-      whose traces were trimmed after recording. Every waived path is listed in
-      `metrics.json`. Changed or unlisted files are never waived, and neither is a
-      missing `result.json`.
-    - Every later read is bound to the verified bytes. `result.json`, `run.json`,
-      `system.json` and the `*.jsonl` inputs are read once, their sha256 compared with
-      `SHA256SUMS`, and parsed from those bytes. A file replaced after step 0 is a
-      rejection (exit 4, `changed after step 0`).
-    - A run's trace is read by path (babeltrace), so every verified file of that run
-      dir is hashed again right before and right after the trace load. A file swapped
-      and swapped back between those two checks is not detected.
-
-2. **Load.** `result.json` gives the runs, grouped by (variant, sweep point). A `run_id`
-   or `build_ref` that points outside `runs/` or `build/` is a rejection (exit 4).
-   Runs that `run_set.json` excluded are listed in each group and left out of
-   the metrics unless `--include-excluded` is given.
-3. **Compute per group.** Each metric runs once per group with that group's
-   own `build/<variant>-<point>/system.json`.
-
-    - A metric declares what it reads (`trace`, `outputs`, `arrivals`, `cpu`, `bag`,
-      `graph_model`, `lf_model`). When a run lacks one, the metric is `unavailable`
-      with the reason, and a metric that needs the LF model is `not_applicable` on a
-      stock group.
-    - A metric gets options only when it declares them:
-      `--option output_count.horizon_ns=1000000000` works, and an option for a metric
-      that declares none is an error (exit 2). `output_count`'s horizon defaults to
-      the run's `run.json` horizon.
-    - Group keys read `[folder:]variant|point`. Two groups whose keys (or plot dir
-      names) would coincide, such as variant `a|b` at `p0` and variant `a` at `b|p0`,
-      are an error (exit 2).
-    - A cross-group metric is called once over all groups with no graph model, so one
-      that declares `graph_model` or `lf_model` is `not_applicable`.
-
-4. **Compare.** `--baseline VARIANT` compares every other variant with the
-   baseline at the same sweep point (from the candidate's own folder; from
-   another folder only when exactly one has it), through each metric that implements
-   `compare()`, with `delta = candidate - baseline`. A comparison between an
-   rcllf and a stock group is refused unless both declare a horizon.
-
-The eval dir holds:
-
-| File | Contents |
-|---|---|
-| `metrics.json` | `rcllf.metrics/1`: the hash of each raw `SHA256SUMS` that step 0 verified, per group and metric a `status` of `ok`, `unavailable`, `not_applicable` or `error`, the metric's data and summary, and the comparison rows |
-| `report.md`, `report.html` | The report as Markdown and as HTML (as `ros2 lf report --html` renders it) |
-| `plots/<group>/` | The plots, per group |
-| `SHA256SUMS` | The eval dir's own manifest. It also lists the raw `SHA256SUMS` by its relative path, so `sha256sum -c SHA256SUMS` run inside the eval dir checks both the eval and the folder manifest it was computed from |
 
 ## `ros2 lf report`
 
-Experimental. Renders an eval dir written by `ros2 lf eval` as Markdown (default) or, with
-`--html`, as one static HTML page. `RESULTS` is either an eval dir or a results
-folder, whose newest `eval/<UTC>/` holding a `metrics.json` is used. Several
-arguments give one page with a section each.
+Experimental. Renders an eval dir that `ros2 lf eval` wrote as Markdown (default) or,
+with `--html`, as one static HTML page.
 
-```bash
-ros2 lf report <eval-dir>                         # Markdown to stdout
-ros2 lf report --html <eval-dir> -o report.html
-```
-
-| Flag | Meaning |
-|---|---|
-| `results` | one or more eval dirs or results folders |
-| `--html` | static self-contained HTML instead of Markdown |
-| `-o, --out FILE` | write to FILE (default stdout); a path inside the eval dir or inside a results folder it pins is refused (exit 2), since a `SHA256SUMS` seals both |
-
-`ros2 lf eval` already writes both reports into the eval dir it seals.
-`ros2 lf report` re-renders them, or writes them elsewhere, from a verified
-eval dir.
-
-Before rendering, the eval dir is checked against its own `SHA256SUMS`, the
-same way `ros2 lf eval` checks a results folder. The command names the path, renders
-nothing and exits 4 for:
-
-- a missing, changed, unlisted or symlinked file,
-- a symlinked eval dir,
-- a changed raw `SHA256SUMS` (the `../../SHA256SUMS` line),
-- an input named in `metrics.json` whose raw `SHA256SUMS` no line pins.
-
-The page is built from the bytes that were hashed; no file is read a second time.
-
-The HTML page is self-contained: CSS inline, no script, no external fetch.
-
-- Metric plots (PNG or SVG files inside the eval dir) are embedded as data URIs.
-- Each comparison table gets an inline SVG bar chart of
-  `delta = candidate - baseline`.
-- Every string from the data is HTML-escaped.
-- Every number is shown in full precision (`repr` of the float, so a value reads back
-  to the same float) and carries the RFC 6901 JSON pointer of its place in
-  `metrics.json` in a `data-path` attribute, for example
-  `data-path="/compare/0/rows/0/delta"`.
-- A metric's `data` block shows at most 400 values; past that it says the rest is in
-  `metrics.json`.
 
 
 ## `ros2 lf scan`
@@ -541,9 +454,3 @@ ros2 lf scan --package pubsub_example --launch-file bringup.launch.py --html sca
 | `--json` | print the JSON instead of the text summary |
 | `-o, --out FILE` | also write the JSON to FILE |
 | `--html FILE` | also write the HTML page |
-
-## Docker Compose services
-
-[Docker](docker.md#docker-compose-services) lists the Compose services that run these
-commands (`lf-build`, `analyzer` and the others). [Architecture](../design/architecture.md)
-describes the pipeline step by step.

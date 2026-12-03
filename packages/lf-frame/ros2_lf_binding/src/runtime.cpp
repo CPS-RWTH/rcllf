@@ -23,6 +23,7 @@
 
 #include <dlfcn.h>
 #include <pthread.h>
+#include <semaphore.h>
 #include <sys/prctl.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -89,9 +90,10 @@ namespace ros2_lf_binding
 // after SIGTERM. rclcpp runs its on-shutdown callbacks on its signal-handling
 // thread (not in async-signal context), so the callback below may request an
 // LF stop. It must not do so before LF has started: ros2_lf_runtime_init()
-// runs in a static constructor, before the LF environments exist. A signal in
-// that window is recorded and the stop is issued from the first LF startup
-// reaction instead (lf_mark_running()).
+// runs in a static constructor, before the LF environments exist. A signal
+// during that constructor ends the startup (hold_startup_signals() below); one
+// after it, before LF runs, is recorded and the stop is issued from the first
+// LF startup reaction instead (lf_mark_running()).
 namespace
 {
 std::atomic<bool> g_lf_running{false};
@@ -630,7 +632,113 @@ void install_late_signal_counter()
   sigaction(SIGINT, &sa, nullptr);
   sigaction(SIGTERM, &sa, nullptr);
 }
+
+// --- Signals during the pre-main startup ----------------------------------
+// The startup runs in the generated executable's constructor and creates
+// nodes, services and guard conditions there. rclcpp's handlers shut the
+// context down from rclcpp's signal thread, so a SIGINT in that span made the
+// next creation throw rclcpp::exceptions::RCLError, uncaught in the
+// constructor: the process aborted with "terminate called after throwing" and
+// exit -6. The generated federated launch sends that SIGINT to every federate
+// when its RTI fails at startup (its port taken). From before rclcpp::init to
+// the end of ros2_lf_runtime_wait_ready() the handler below only records the
+// first signal and wakes a thread that arms the stop bound, as rclcpp's signal
+// thread did. The context stays valid, and the startup ends at its next step
+// (exit_if_signalled_in_startup) like a startup refusal.
+enum : int { kStartupSignalsOff = 0, kStartupSignalsHeld = 1, kStartupSignalsReleased = 2 };
+std::atomic<int> g_startup_signal_phase{kStartupSignalsOff};
+std::atomic<int> g_startup_signal{0};
+std::atomic<bool> g_startup_signal_bound_armed{false};
+sem_t g_startup_signal_sem;
+
+void on_startup_signal(int signum)
+{
+  // rclcpp's handlers, installed when the hold ends, chain to this one.
+  if (g_startup_signal_phase.load() != kStartupSignalsHeld) {
+    return;
+  }
+  int none = 0;
+  if (g_startup_signal.compare_exchange_strong(none, signum)) {
+    sem_post(&g_startup_signal_sem);  // async-signal-safe
+  }
+}
+
+void hold_startup_signals()
+{
+  sem_init(&g_startup_signal_sem, 0, 0);
+  std::thread(
+    []() {
+      pthread_setname_np(pthread_self(), "rcllf.startsig");
+      while (sem_wait(&g_startup_signal_sem) != 0 && errno == EINTR) {
+      }
+      arm_stop_timeout();
+      g_startup_signal_bound_armed.store(true);
+    }).detach();
+  match_warmup::set_wait_step_check(&exit_if_signalled_in_startup);
+  g_startup_signal_phase.store(kStartupSignalsHeld);
+  struct sigaction sa {};
+  sa.sa_handler = &on_startup_signal;
+  sa.sa_flags = SA_RESTART;
+  sigemptyset(&sa.sa_mask);
+  sigaction(SIGINT, &sa, nullptr);
+  sigaction(SIGTERM, &sa, nullptr);
+}
+
+// "" when the command line has no -r/--rti, as a program that is not a
+// federate. The startup constructor gets no argv, so it is read from /proc.
+std::string rti_address_from_cmdline()
+{
+  std::ifstream in("/proc/self/cmdline", std::ios::binary);
+  std::vector<std::string> args;
+  for (std::string arg; std::getline(in, arg, '\0'); ) {
+    args.push_back(arg);
+  }
+  for (size_t i = 0; i + 1 < args.size(); ++i) {
+    if (args[i] == "-r" || args[i] == "--rti") {
+      return args[i + 1];
+    }
+  }
+  return "";
+}
 }  // namespace
+
+bool startup_signal_pending()
+{
+  return g_startup_signal_phase.load() == kStartupSignalsHeld && g_startup_signal.load() != 0;
+}
+
+void exit_if_signalled_in_startup(const char * step)
+{
+  if (!startup_signal_pending()) {
+    return;
+  }
+  // The stop bound's line first, so the log reads in order.
+  for (int i = 0; i < 1000 && !g_startup_signal_bound_armed.load(); ++i) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  const int sig = g_startup_signal.load();
+  const std::string rti = rti_address_from_cmdline();
+  const std::string before = rti.empty() ? "before LF started" :
+    "before connecting to the RTI at " + rti;
+  RCLCPP_ERROR(
+    rclcpp::get_logger("ros2_lf_binding"),
+    "rcllf: %s during startup (%s), %s; exiting with code %d",
+    sig == SIGINT ? "SIGINT" : sig == SIGTERM ? "SIGTERM" : "a signal", step, before.c_str(),
+    EXIT_FAILURE);
+  runtime_fatal_exit("stopped by a signal during startup");
+}
+
+// Hands the signals to rclcpp's handlers at the end of the startup. A signal
+// recorded after the last check is handed over by lf_mark_running().
+void release_startup_signals()
+{
+  if (g_startup_signal_phase.load() != kStartupSignalsHeld) {
+    return;
+  }
+  exit_if_signalled_in_startup("at its end");
+  rclcpp::install_signal_handlers();
+  g_startup_signal_phase.store(kStartupSignalsReleased);
+}
 
 bool lf_is_running() {return g_lf_running.load();}
 
@@ -654,6 +762,12 @@ void lf_mark_running()
   std::signal(SIGINT, SIG_IGN);
   std::signal(SIGTERM, SIG_IGN);
   rclcpp::install_signal_handlers();
+  // A startup signal that no startup step acted on (it came after the last
+  // check, or this program's startup has no discovery wait) stops LF here.
+  g_startup_signal_phase.store(kStartupSignalsReleased);
+  if (g_startup_signal.exchange(0) != 0) {
+    g_lf_stop_pending.store(true);
+  }
   // Ingress backstop (R8/R16). reactor-c registered its
   // `termination` handler in lf_reactor_c_main(), before this first startup
   // reaction, so this handler runs BEFORE it (atexit is LIFO): the ingress
@@ -1235,7 +1349,14 @@ void ros2_lf_runtime_init(int argc, char ** argv)
   // Armed before rclcpp::init, so every step up to the discovery
   // wait is bounded; logged once the ROS logger is configured.
   const int64_t startup_bound_ms = ros2_lf_binding::arm_startup_bound();
-  rclcpp::init(argc, argv);
+  // Read before the signals are held: a held signal arms the stop bound.
+  ros2_lf_binding::g_stop_timeout_ms.store(ros2_lf_binding::stop_timeout_ms_from_env());
+  ros2_lf_binding::g_stop_max_ms.store(
+    ros2_lf_binding::stop_max_ms_from_env(ros2_lf_binding::stop_bound_or_default_ms()));
+  // rclcpp's handlers would shut the context down under the startup;
+  // release_startup_signals() installs them at its end.
+  ros2_lf_binding::hold_startup_signals();
+  rclcpp::init(argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
   if (startup_bound_ms > 0) {
     RCLCPP_INFO(
       rclcpp::get_logger("ros2_lf_binding"),
@@ -1244,9 +1365,6 @@ void ros2_lf_runtime_init(int argc, char ** argv)
       static_cast<long long>(startup_bound_ms),  // NOLINT(runtime/int)
       ros2_lf_binding::kStopTimeoutExitCode);
   }
-  ros2_lf_binding::g_stop_timeout_ms.store(ros2_lf_binding::stop_timeout_ms_from_env());
-  ros2_lf_binding::g_stop_max_ms.store(
-    ros2_lf_binding::stop_max_ms_from_env(ros2_lf_binding::stop_bound_or_default_ms()));
   ros2_lf_binding::exit_with_parent_if_requested();
   auto context = rclcpp::contexts::get_global_default_context();
   // Runs before rcl_shutdown invalidates the context, so no user
@@ -1362,6 +1480,7 @@ void ros2_lf_runtime_init(int argc, char ** argv)
   RCLCPP_INFO(
     ros2_lf_binding::g_manager->get_logger(), "ros2_lf_runtime_init: loading components from %s",
     ros2_lf_binding::g_system_json_cstr);
+  ros2_lf_binding::exit_if_signalled_in_startup("initializing rclcpp");
 }
 
 void ros2_lf_runtime_load_nodes(void)
@@ -1369,6 +1488,7 @@ void ros2_lf_runtime_load_nodes(void)
   if (!ros2_lf_binding::g_manager || !ros2_lf_binding::g_system_json_cstr) {
     return;
   }
+  ros2_lf_binding::exit_if_signalled_in_startup("constructing the nodes");
   const std::string system_json(ros2_lf_binding::g_system_json_cstr);
 
   const auto component_parse = ros2_lf_binding::parse_component_list(system_json);
@@ -1452,8 +1572,17 @@ static void note_start_writers(const std::vector<rclcpp::SubscriptionBase::Share
 }
 }  // namespace ros2_lf_binding
 
+static void runtime_wait_ready_steps();
+
 void ros2_lf_runtime_wait_ready(void)
 {
+  runtime_wait_ready_steps();
+  ros2_lf_binding::release_startup_signals();
+}
+
+static void runtime_wait_ready_steps()
+{
+  ros2_lf_binding::exit_if_signalled_in_startup("loading the nodes");
   if (!ros2_lf_binding::g_manager) {
     ros2_lf_binding::disarm_startup_bound();
     return;
@@ -1480,6 +1609,7 @@ void ros2_lf_runtime_wait_ready(void)
       }
       return base;
     });
+  ros2_lf_binding::exit_if_signalled_in_startup("the correspondence startup");
   // The rcllf trace of this epoch starts once edges are admitted.
   ros2_lf_binding::corr_rt::trace_begin();
   // From here on an action send needs an LF origin.

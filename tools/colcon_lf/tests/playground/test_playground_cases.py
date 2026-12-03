@@ -150,7 +150,12 @@ class TestPlaygroundCases:
                 "case to REJECT"
             )
         elif case.expected_outcome is Outcome.REJECT:
-            assert rc == 0, f"analyze itself failed (rc={rc}) for REJECT case '{feature_id}'"
+            from colcon_lf.verb.analyze import HAZARD_EXIT
+
+            # Analysis writes the system and exits HAZARD_EXIT on
+            # an unacknowledged error hazard (it exited 0 before).
+            assert rc == HAZARD_EXIT, (
+                f"analyze returned {rc}, not {HAZARD_EXIT}, for REJECT case '{feature_id}'")
             assert has_error, (
                 f"REJECT case '{feature_id}' observed no ERROR-severity code "
                 f"among {observed_codes}"

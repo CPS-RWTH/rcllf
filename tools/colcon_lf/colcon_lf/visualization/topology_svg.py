@@ -312,7 +312,9 @@ def _layout_nodes(system: dict) -> tuple[dict, dict]:
     max_layer = max(len(nodes) - 1, 0)
     while queue:
         cur = queue.popleft()
-        for s in succs[cur]:
+        # Sorted: with a feedback loop the layers depend on the visit order,
+        # and set order changes with PYTHONHASHSEED.
+        for s in sorted(succs[cur]):
             if layer[s] <= layer[cur] and layer[cur] < max_layer:
                 layer[s] = layer[cur] + 1
                 queue.append(s)

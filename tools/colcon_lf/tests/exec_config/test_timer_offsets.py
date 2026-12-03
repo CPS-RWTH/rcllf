@@ -189,6 +189,19 @@ class TestResolvedModelOffset:
             resolve(system_json, exec_config=ExecConfig.empty(), workspace=tmp_path))
         assert (rec.value, rec.provenance) == (0.0, "extracted")
 
+    def test_period_override_moves_the_analyzed_offset(self, tmp_path):
+        from colcon_lf.resolved_model.resolve import resolve
+
+        graph, system_json, _ = _stage(tmp_path, _node(offset_ms=25.0))
+        cfg = ExecConfig.from_dict(
+            {"nodes": {"ctrl": {"timers": {"control_callback": {"period": "10 msec"}}}}},
+            graph, source="execution.yaml",
+        )
+        rec = self._offset_record(resolve(system_json, exec_config=cfg, workspace=tmp_path))
+        assert (rec.value, rec.provenance) == (10.0, "explicitly_configured"), rec
+        assert rec.evidence.startswith(
+            "execution.yaml:nodes.ctrl.timers.control_callback.period"), rec.evidence
+
 
 @pytest.fixture
 def _no_lfc_package_emission(monkeypatch):
@@ -255,3 +268,72 @@ class TestGenerateVerbEmitsOffset:
         assert "timer t_control_callback(1500000 nsec, 25 msec)" in text, (
             "emitted timer line: "
             + next(line.strip() for line in text.splitlines() if "timer t_" in line))
+
+    # The analyzer sets offset_ms to the period (rclcpp fires a timer first one period
+    # after creation). An execution.yaml period then moves the offset with it, unless
+    # the entry sets an offset or the analyzed offset is not the analyzed period.
+    def _timer_line(self, text: str) -> str:
+        return next(line.strip() for line in text.splitlines() if "timer t_" in line)
+
+    def test_analyzed_offset_is_the_first_fire(self, tmp_path):
+        text, _ = self._generate(tmp_path, "schema_version: 1\n", node=_node(offset_ms=25.0))
+        assert self._timer_line(text) == "timer t_control_callback(25 msec, 25 msec)"
+
+    def test_period_override_moves_the_analyzed_offset(self, tmp_path):
+        text, _ = self._generate(tmp_path, """\
+            nodes:
+              ctrl:
+                timers:
+                  control_callback: {period: "10 msec"}
+        """, node=_node(offset_ms=25.0))
+        assert self._timer_line(text) == "timer t_control_callback(10 msec, 10 msec)"
+
+    def test_period_override_of_an_unread_period_sets_the_offset(self, tmp_path):
+        text, _ = self._generate(tmp_path, """\
+            nodes:
+              ctrl:
+                timers:
+                  control_callback: {period: "40 msec"}
+        """, node=_node(offset_ms=0.0, period_ms=None))
+        assert self._timer_line(text) == "timer t_control_callback(40 msec, 40 msec)"
+
+    def test_period_override_keeps_an_offset_that_is_not_the_period(self, tmp_path):
+        # A system.json written before the analyzer set the offset (offset_ms 0.0).
+        text, _ = self._generate(tmp_path, """\
+            nodes:
+              ctrl:
+                timers:
+                  control_callback: {period: "10 msec"}
+        """, node=_node(offset_ms=0.0))
+        assert self._timer_line(text) == "timer t_control_callback(0, 10 msec)"
+
+    def test_offset_zero_fires_at_the_start_tag(self, tmp_path):
+        text, _ = self._generate(tmp_path, """\
+            nodes:
+              ctrl:
+                timers:
+                  control_callback: {offset: 0, period: "10 msec"}
+        """, node=_node(offset_ms=25.0))
+        assert self._timer_line(text) == "timer t_control_callback(0, 10 msec)"
+
+
+@pytest.mark.usefixtures("_no_lfc_package_emission")
+def test_unknown_timer_is_reported_as_a_config_error(tmp_path, capsys):
+    """A wrong execution.yaml key is reported as a config error, not as a
+    failure of the hazard check (docs/guides/configure-execution.md step 5).
+
+    To falsify: drop the try/except around ``_load_exec_config`` in
+    ``verb/generate_config.py::_check_hazard_gate``; the message then starts
+    with "Error checking hazard diagnostics".
+    """
+    from colcon_lf.verb.generate import _generate_one
+
+    _, system_json, _ = _stage(tmp_path, _node())
+    exec_config = tmp_path / "bad.yaml"
+    exec_config.write_text("nodes:\n  ctrl:\n    timers:\n      tick: {period: 10 msec}\n")
+    rc = _generate_one(system_json=system_json, output_dir=str(tmp_path / "lf"),
+                       after_delay=None, exec_config_arg=str(exec_config))
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert (f"  Error: invalid execution config: {exec_config}: nodes.'ctrl'.timers.'tick': "
+            "no timer named 'tick' on 'ctrl' (known timers: control_callback)") in err, err

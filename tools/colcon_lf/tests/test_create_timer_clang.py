@@ -149,3 +149,15 @@ def test_project_create_timer_is_not_a_timer(tmp_path: Path):
     assert "on_project" not in timers, (
         "my_pkg::create_timer(this, get_clock(), Duration(60ms), ...) was read as an "
         f"rclcpp timer of the node: {timers}")
+
+
+def test_every_timer_kind_starts_one_period_after_creation(tmp_path: Path):
+    # rclcpp has no offset argument: a wall timer, a member create_timer on the ROS
+    # clock and the free rclcpp::create_timer all fire first one period after they
+    # are created. The analyzer gives each the start offset equal to its period.
+    timers = {t.callback: (t.period_ms, t.offset_ms) for t in _parse(tmp_path).timers}
+    kinds = ("on_wall", "on_ros", "on_implicit", "on_free", "on_seconds", "on_base",
+             "on_clock_first")
+    offsets = {cb: timers[cb] for cb in kinds if cb in timers}
+    assert offsets and all(period == offset for period, offset in offsets.values()), (
+        f"(period_ms, offset_ms) per timer: {offsets}; the offset must equal the period")

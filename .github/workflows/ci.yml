@@ -234,11 +234,13 @@ jobs:
             entries: |
               correspondence_fixture:launch_remap::corr_remap
               handle_matching_example:twin_sub::twin_sub
+              transient_local_fixture:transient_local_replay::tl_latch
+              template_base_fixture:template_base::tb_inherit
           - group: parameter-bind-order
             entries: |
               parameter_example:parameter
               parameter_example:headerless::headerless_params
-              callback_group_example:bind_order
+              callback_group_example:bind_order:../tools/colcon_lf/tests/runtime/bind_order_execution.yaml
           - group: same-tag
             entries: |
               same_tag_fixture:same_tag_one::st_one
@@ -305,6 +307,41 @@ jobs:
         with:
           name: test-results-runtime-smoke-${{ matrix.group }}
           path: output/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  docs-check:
+    needs: [image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    container:
+      image: ${{ needs.image.outputs.ref }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+      options: --shm-size 1g
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build workspace
+        uses: ./.github/actions/build-workspace
+
+      - name: Run the marked docs pages
+        shell: bash
+        run: scripts/ci/docs_check.sh
+
+      - name: Upload docs-check logs
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-check-logs
+          path: output/docs-check/
           retention-days: 14
           if-no-files-found: ignore
 
@@ -392,6 +429,12 @@ jobs:
 
       - name: Check docs punctuation
         run: scripts/ci/docs.sh punctuation
+
+      - name: Docs sentences pinned by tests
+        run: scripts/ci/docs.sh pinned
+
+      - name: Docs command check markers
+        run: scripts/ci/docs.sh markers
 
       - name: Install pytest
         run: pip install pytest

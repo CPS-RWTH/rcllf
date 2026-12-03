@@ -588,10 +588,11 @@ public:
   bool set_same_tag(uint32_t edge);
   /// Whether `edge` releases its d = 0 records at the publication tag.
   bool same_tag(uint32_t edge) const;
-  /// Ingress `edge` runs over a plain zero-delay federated connection
+  /// Cross-federate `edge` runs over a plain zero-delay federated connection
   /// (centralized, d = 0), so its records arrive at their publication tag
-  /// (t, m) and release there, not at (t, m + 1) as over `after 0`. False
-  /// (and unset) on any other edge.
+  /// (t, m), not at (t, m + 1) as over `after 0`. On the ingress they release
+  /// there; on the egress close_epoch counts a message of the stop tag as
+  /// delivered. False (and unset) on a local or delayed edge.
   bool set_zero_link(uint32_t edge);
   /// Whether ingress `edge` releases its records at the publication tag.
   bool zero_link(uint32_t edge) const;

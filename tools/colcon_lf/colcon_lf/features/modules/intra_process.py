@@ -116,8 +116,8 @@ MODULE = register(
             expected_codes=(CODE_H017,),
         ),
         docs_entry=(
-            "Intra-process communication (refused at analyze, turn "
-            "use_intra_process_comms off)"
+            "Intra-process communication (reported at analysis, refused at "
+            "generation, turn use_intra_process_comms off)"
         ),
     )
 )

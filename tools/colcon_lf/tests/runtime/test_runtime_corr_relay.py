@@ -8,7 +8,8 @@ corr_publisher_one's 200 ms timer publishes ``t<N>k1`` on /corr/a for ticks
 deadline handler publishes ``missing<total>`` on /corr/r. Every publishing
 callback has one publish call site outside any loop, so both edges are
 admitted with the proven k = 1. Expected values come from the fixture source
-and the default ``after 0`` on each edge: both
+(tick t at t * 200 ms: the timer fires first one period after start, as in
+rclcpp) and the default ``after 0`` on each edge: both
 /corr/a and the relay's /corr/r land at the publication tag (t, 0). Since
 both edges are local and decided at publish: a dropped sample is
 LOST at once and no edge has a cutoff (``cutoff_elapsed`` -1).
@@ -59,11 +60,11 @@ def test_relay_admits_with_proven_k_and_reconciles(monkeypatch):
     log = _run(monkeypatch)
     a, r = _chain(log)
     dispatch = _events(log, "dispatch")
-    # /corr/a: tick t at (t - 1) * 200 ms, dispatched d later. /corr/r: the
+    # /corr/a: tick t at t * 200 ms, dispatched d later. /corr/r: the
     # relay publishes in that dispatch, so one more d.
-    assert _tags(dispatch, a) == [(t, (t - 1) * TICK_NS + D_NS, HOP_MICRO, "MATCHED") for t in TICKS], (
+    assert _tags(dispatch, a) == [(t, t * TICK_NS + D_NS, HOP_MICRO, "MATCHED") for t in TICKS], (
         f"edge {a} /corr/a: {_tags(dispatch, a)}")
-    assert _tags(dispatch, r) == [(t, (t - 1) * TICK_NS + 2 * D_NS, 2 * HOP_MICRO, "MATCHED") for t in TICKS], (
+    assert _tags(dispatch, r) == [(t, t * TICK_NS + 2 * D_NS, 2 * HOP_MICRO, "MATCHED") for t in TICKS], (
         f"edge {r} /corr/r: {_tags(dispatch, r)}")
     heard = _sink_payloads(log)
     assert heard == [f"r-t{t}k1" for t in TICKS], f"sink heard {heard}"
@@ -78,12 +79,12 @@ def test_deadline_handler_publish_is_an_admitted_effect_of_the_drain(monkeypatch
     assert a == 0, f"the drop hook acts on edge 0, which must be /corr/a, got {a}"
     dispatch = _events(log, "dispatch")
     bad = [(o, el, ms, out) for o, el, ms, out in _tags(dispatch, a) if out != "MATCHED"]
-    assert bad == [(2, TICK_NS + D_NS, HOP_MICRO, "LOST")], f"edge {a} /corr/a non-MATCHED: {bad}"
+    assert bad == [(2, 2 * TICK_NS + D_NS, HOP_MICRO, "LOST")], f"edge {a} /corr/a non-MATCHED: {bad}"
     hooks = [(e["edge"], e["ordinal"], e["total"]) for e in _events(log, "missing_hook")]
     assert hooks == [(a, 2, 1)], f"missing_hook events {hooks}"
     # The handler's publish in the drain of tick 2 is /corr/r ordinal 2, an
     # admitted effect: MATCHED one d after the drain, like every relay.
-    assert _tags(dispatch, r) == [(t, (t - 1) * TICK_NS + 2 * D_NS, 2 * HOP_MICRO, "MATCHED") for t in TICKS], (
+    assert _tags(dispatch, r) == [(t, t * TICK_NS + 2 * D_NS, 2 * HOP_MICRO, "MATCHED") for t in TICKS], (
         f"edge {r} /corr/r: {_tags(dispatch, r)}")
     heard = _sink_payloads(log)
     assert heard == [("missing1" if t == 2 else f"r-t{t}k1") for t in TICKS], f"sink heard {heard}"
@@ -107,8 +108,8 @@ def test_slow_deadline_handler_publish_keeps_its_downstream_slack(monkeypatch):
                      + str(T_NS) + " ns", log), "/corr/r's T is not its own 100 ms (a chained T is back)"
     dispatch = _events(log, "dispatch")
     bad = [(o, el, ms, out) for o, el, ms, out in _tags(dispatch, a) if out != "MATCHED"]
-    assert bad == [(2, TICK_NS + D_NS, HOP_MICRO, "LOST")], f"edge {a} /corr/a non-MATCHED: {bad}"
-    assert _tags(dispatch, r) == [(t, (t - 1) * TICK_NS + 2 * D_NS, 2 * HOP_MICRO, "MATCHED") for t in TICKS], (
+    assert bad == [(2, 2 * TICK_NS + D_NS, HOP_MICRO, "LOST")], f"edge {a} /corr/a non-MATCHED: {bad}"
+    assert _tags(dispatch, r) == [(t, t * TICK_NS + 2 * D_NS, 2 * HOP_MICRO, "MATCHED") for t in TICKS], (
         f"edge {r} /corr/r: {_tags(dispatch, r)}")
     cut = {(e["edge"], e["ordinal"]): e["cutoff_elapsed"] for e in dispatch}
     assert cut and set(cut.values()) == {-1}, f"a local edge has a cutoff: {cut}"

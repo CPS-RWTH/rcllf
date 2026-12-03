@@ -98,11 +98,14 @@ int main(int argc, char ** argv) {
 
 
 @requires_ros_headers("template base")
-def test_template_base_endpoints_become_h015_fact(tmp_path: Path):
-    # Before: the CLASS_TEMPLATE was picked as the node and nothing was refused.
+def test_template_base_endpoints_are_extracted(tmp_path: Path):
+    # Before WP-C: the CLASS_TEMPLATE was picked as the node. Now the
+    # template base is read with its argument substituted (test_template_base_clang.py).
     info = _parse(tmp_path, "tmpl.cpp", _TEMPLATE_BASE)
     assert info.class_name.endswith("Derived")
-    assert [f["base"] for f in info.template_base_endpoints] == ["EchoBase"]
+    assert [(s.topic, s.message_type) for s in info.subscribers] == [
+        ("in", "std_msgs::msg::Int32")]
+    assert not info.template_base_endpoints
 
 
 _LATE = """

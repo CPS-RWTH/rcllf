@@ -1,0 +1,292 @@
+@@doccheck-404211ee40 BEGIN 3
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [publisher_node-1]: process started with pid [1455556]
+[INFO] [subscriber_node-2]: process started with pid [1455557]
+[publisher_node-1] [INFO] [1796143429.322700818] [publisher_node]: Publisher node started.
+[subscriber_node-2] [INFO] [1796143429.331211743] [subscriber_node]: Subscriber node started.
+[publisher_node-1] [INFO] [1796143429.822814744] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
+[subscriber_node-2] [INFO] [1796143429.823059924] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
+[publisher_node-1] [INFO] [1796143430.322813999] [publisher_node]: Publishing: temp=21.0, humidity=41.0, pressure=1014.0
+[subscriber_node-2] [INFO] [1796143430.323261309] [subscriber_node]: I heard: temp=21.0, humidity=41.0, pressure=1014.0
+[publisher_node-1] [INFO] [1796143430.822808354] [publisher_node]: Publishing: temp=22.0, humidity=42.0, pressure=1015.0
+[subscriber_node-2] [INFO] [1796143430.823196654] [subscriber_node]: I heard: temp=22.0, humidity=42.0, pressure=1015.0
+[publisher_node-1] [INFO] [1796143431.322817219] [publisher_node]: Publishing: temp=23.0, humidity=43.0, pressure=1016.0
+[subscriber_node-2] [INFO] [1796143431.323231989] [subscriber_node]: I heard: temp=23.0, humidity=43.0, pressure=1016.0
+[publisher_node-1] [INFO] [1796143431.822829784] [publisher_node]: Publishing: temp=24.0, humidity=44.0, pressure=1017.0
+[subscriber_node-2] [INFO] [1796143431.823328984] [subscriber_node]: I heard: temp=24.0, humidity=44.0, pressure=1017.0
+[publisher_node-1] [INFO] [1796143432.322805418] [publisher_node]: Publishing: temp=25.0, humidity=45.0, pressure=1018.0
+[subscriber_node-2] [INFO] [1796143432.323857359] [subscriber_node]: I heard: temp=25.0, humidity=45.0, pressure=1018.0
+[publisher_node-1] [INFO] [1796143432.822825803] [publisher_node]: Publishing: temp=26.0, humidity=46.0, pressure=1019.0
+[subscriber_node-2] [INFO] [1796143432.823106643] [subscriber_node]: I heard: temp=26.0, humidity=46.0, pressure=1019.0
+[publisher_node-1] [INFO] [1796143433.322834457] [publisher_node]: Publishing: temp=27.0, humidity=47.0, pressure=1020.0
+[subscriber_node-2] [INFO] [1796143433.323174338] [subscriber_node]: I heard: temp=27.0, humidity=47.0, pressure=1020.0
+[publisher_node-1] [INFO] [1796143433.822804021] [publisher_node]: Publishing: temp=28.0, humidity=48.0, pressure=1021.0
+[subscriber_node-2] [INFO] [1796143433.823088902] [subscriber_node]: I heard: temp=28.0, humidity=48.0, pressure=1021.0
+[publisher_node-1] [INFO] [1796143434.322795486] [publisher_node]: Publishing: temp=29.0, humidity=49.0, pressure=1022.0
+[subscriber_node-2] [INFO] [1796143434.323040736] [subscriber_node]: I heard: temp=29.0, humidity=49.0, pressure=1022.0
+[publisher_node-1] [INFO] [1796143434.822806080] [publisher_node]: Publishing: temp=30.0, humidity=50.0, pressure=1023.0
+[subscriber_node-2] [INFO] [1796143434.823075140] [subscriber_node]: I heard: temp=30.0, humidity=50.0, pressure=1023.0
+
+@@doccheck-404211ee40 SIGINT 3
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [subscriber_node-2]: sending signal 'SIGINT' to process[subscriber_node-2]
+[INFO] [publisher_node-1]: sending signal 'SIGINT' to process[publisher_node-1]
+[publisher_node-1] [INFO] [1796143435.110064907] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[subscriber_node-2] [INFO] [1796143435.110084337] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[subscriber_node-2] [INFO] [1796143435.111488388] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[publisher_node-1] [INFO] [1796143435.111723598] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [publisher_node-1]: process has finished cleanly [pid 1455556]
+[INFO] [subscriber_node-2]: process has finished cleanly [pid 1455557]
+
+@@doccheck-404211ee40 END 3 rc=0
+@@doccheck-404211ee40 TIME 3 6.3
+
+@@doccheck-404211ee40 BEGIN 4
+============================================================
+Step 1/4: colcon lf-analyze
+============================================================
+==> Found 4 launch file(s) to analyze
+
+--- pubsub_example/bringup.launch.py ---
+  2 nodes, 1 topics, 0 services, 0 actions
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/
+--- pubsub_example/long_names.launch.py ---
+  2 nodes, 1 topics, 0 services, 0 actions
+  -> /workspace/packages/lf-analysis/pubsub_example/long_names/
+--- pubsub_example/publisher_node.launch.py ---
+  1 nodes, 1 topics, 0 services, 0 actions
+  -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/
+--- pubsub_example/subscriber_node.launch.py ---
+  1 nodes, 1 topics, 0 services, 0 actions
+  -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/
+
+==> All 4 launch file(s) analyzed successfully
+
+============================================================
+Step 2/4: colcon lf-configure (scaffold)
+============================================================
+==> package 'pubsub_example': 4 analyses [bringup, long_names, publisher_node, subscriber_node]
+--- /workspace/packages/lf-analysis/pubsub_example/bringup/system.json ---
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/config/execution.yaml (created)
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/config/execution.reference.yaml
+--- /workspace/packages/lf-analysis/pubsub_example/long_names/system.json ---
+  -> /workspace/packages/lf-analysis/pubsub_example/long_names/config/execution.yaml (created)
+  -> /workspace/packages/lf-analysis/pubsub_example/long_names/config/execution.reference.yaml
+--- /workspace/packages/lf-analysis/pubsub_example/publisher_node/system.json ---
+  -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/config/execution.yaml (created)
+  -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/config/execution.reference.yaml
+--- /workspace/packages/lf-analysis/pubsub_example/subscriber_node/system.json ---
+  -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/config/execution.yaml (created)
+  -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/config/execution.reference.yaml
+
+============================================================
+Step 3/4: colcon lf-generate
+============================================================
+==> package 'pubsub_example': 4 analyses [bringup, long_names, publisher_node, subscriber_node]
+==> Found 4 system(s) to generate
+
+--- /workspace/packages/lf-analysis/pubsub_example/bringup/system.json ---
+  2 nodes, 1 topics
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/exec_config.json
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/resolved_model.json (claim_status=supported)
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/lf/Bringup.lf
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/lf/include/ros2_lf_reaction_ids.h
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_bringup/src/ros2_lf_reaction_ids_init.cpp
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/rcllf_trace_manifest.json (sha256 b85eccdbc92b)
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_bringup/ (lfc package)
+--- /workspace/packages/lf-analysis/pubsub_example/long_names/system.json ---
+  2 nodes, 1 topics
+  -> /workspace/packages/lf-analysis/pubsub_example/long_names/exec_config.json
+  -> /workspace/packages/lf-analysis/pubsub_example/long_names/resolved_model.json (claim_status=supported)
+  -> /workspace/packages/lf-analysis/pubsub_example/long_names/lf/LongNames.lf
+  -> /workspace/packages/lf-analysis/pubsub_example/long_names/lf/include/ros2_lf_reaction_ids.h
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_longnames/src/ros2_lf_reaction_ids_init.cpp
+  -> /workspace/packages/lf-analysis/pubsub_example/long_names/rcllf_trace_manifest.json (sha256 87ab7c100fee)
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_longnames/ (lfc package)
+--- /workspace/packages/lf-analysis/pubsub_example/publisher_node/system.json ---
+  1 nodes, 1 topics
+  -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/exec_config.json
+  -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/resolved_model.json (claim_status=supported)
+  -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/lf/PublisherNodeSystem.lf
+  -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/lf/include/ros2_lf_reaction_ids.h
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_publishernodesystem/src/ros2_lf_reaction_ids_init.cpp
+  -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/rcllf_trace_manifest.json (sha256 b6562c9aadb2)
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_publishernodesystem/ (lfc package)
+--- /workspace/packages/lf-analysis/pubsub_example/subscriber_node/system.json ---
+  1 nodes, 1 topics
+  -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/exec_config.json
+  -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/resolved_model.json (claim_status=supported)
+  -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/lf/SubscriberNodeSystem.lf
+  -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/lf/include/ros2_lf_reaction_ids.h
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_subscribernodesystem/src/ros2_lf_reaction_ids_init.cpp
+  -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/rcllf_trace_manifest.json (sha256 238aacef2cbe)
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_subscribernodesystem/ (lfc package)
+
+==> All 4 system(s) generated successfully
+
+============================================================
+Step 4/4: colcon lf-build
+============================================================
+==> Building 4 generated package(s): lf_generated_pubsub_example_bringup lf_generated_pubsub_example_longnames lf_generated_pubsub_example_publishernodesystem lf_generated_pubsub_example_subscribernodesystem
+
+$ colcon build --packages-select lf_generated_pubsub_example_bringup lf_generated_pubsub_example_longnames lf_generated_pubsub_example_publishernodesystem lf_generated_pubsub_example_subscribernodesystem --continue-on-error
+Starting >>> lf_generated_pubsub_example_bringup
+Starting >>> lf_generated_pubsub_example_longnames
+Starting >>> lf_generated_pubsub_example_publishernodesystem
+Starting >>> lf_generated_pubsub_example_subscribernodesystem
+--- stderr: lf_generated_pubsub_example_publishernodesystem
+lfc: [1minfo[0m[1m: Generating code for: file:/workspace/packages/build/lf_generated_pubsub_example_publishernodesystem/lf-src/PublisherNodeSystem.lf[0m
+lfc: [1minfo[0m[1m: Generation mode: STANDALONE[0m
+lfc: [1minfo[0m[1m: Generating sources into: /workspace/packages/build/lf_generated_pubsub_example_publishernodesystem/lf-src/src-gen/lf-src/PublisherNodeSystem[0m
+lfc: [1minfo[0m[1m: Target Configuration:
+      - keepalive: true
+      - no-compile: true
+      - build-type: RelWithDebInfo[0m
+lfc: [1minfo[0m[1m: Code generation finished.[0m
+---
+Finished <<< lf_generated_pubsub_example_publishernodesystem [16.1s]
+--- stderr: lf_generated_pubsub_example_longnames
+lfc: [1minfo[0m[1m: Generating code for: file:/workspace/packages/build/lf_generated_pubsub_example_longnames/lf-src/LongNames.lf[0m
+lfc: [1minfo[0m[1m: Generation mode: STANDALONE[0m
+lfc: [1minfo[0m[1m: Generating sources into: /workspace/packages/build/lf_generated_pubsub_example_longnames/lf-src/src-gen/lf-src/LongNames[0m
+lfc: [1minfo[0m[1m: Target Configuration:
+      - keepalive: true
+      - no-compile: true
+      - build-type: RelWithDebInfo[0m
+lfc: [1minfo[0m[1m: Code generation finished.[0m
+---
+Finished <<< lf_generated_pubsub_example_longnames [21.8s]
+--- stderr: lf_generated_pubsub_example_bringup
+lfc: [1minfo[0m[1m: Generating code for: file:/workspace/packages/build/lf_generated_pubsub_example_bringup/lf-src/Bringup.lf[0m
+lfc: [1minfo[0m[1m: Generation mode: STANDALONE[0m
+lfc: [1minfo[0m[1m: Generating sources into: /workspace/packages/build/lf_generated_pubsub_example_bringup/lf-src/src-gen/lf-src/Bringup[0m
+lfc: [1minfo[0m[1m: Target Configuration:
+      - keepalive: true
+      - no-compile: true
+      - build-type: RelWithDebInfo[0m
+lfc: [1minfo[0m[1m: Code generation finished.[0m
+---
+Finished <<< lf_generated_pubsub_example_bringup [21.8s]
+--- stderr: lf_generated_pubsub_example_subscribernodesystem
+lfc: [1minfo[0m[1m: Generating code for: file:/workspace/packages/build/lf_generated_pubsub_example_subscribernodesystem/lf-src/SubscriberNodeSystem.lf[0m
+lfc: [1minfo[0m[1m: Generation mode: STANDALONE[0m
+lfc: [1minfo[0m[1m: Generating sources into: /workspace/packages/build/lf_generated_pubsub_example_subscribernodesystem/lf-src/src-gen/lf-src/SubscriberNodeSystem[0m
+lfc: [1minfo[0m[1m: Target Configuration:
+      - keepalive: true
+      - no-compile: true
+      - build-type: RelWithDebInfo[0m
+lfc: [1minfo[0m[1m: Code generation finished.[0m
+---
+Finished <<< lf_generated_pubsub_example_subscribernodesystem [22.1s]
+
+Summary: 4 packages finished [22.2s]
+  4 packages had stderr output: lf_generated_pubsub_example_bringup lf_generated_pubsub_example_longnames lf_generated_pubsub_example_publishernodesystem lf_generated_pubsub_example_subscribernodesystem
+
+==> All 4 generated package(s) built
+
+System                          Generation  Built  Reason
+pubsub_example/bringup          generated   yes
+pubsub_example/long_names       generated   yes
+pubsub_example/publisher_node   generated   yes
+pubsub_example/subscriber_node  generated   yes
+
+============================================================
+LF pipeline complete. Use 'ros2 lf list' to see available systems, 'ros2 lf launch <package> <stem>' to run one.
+============================================================
+Launching LF-controlled system: pubsub_example/bringup
+  Package: lf_generated_pubsub_example_bringup
+  Launch file: lf_bringup.launch.py
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [Bringup-1]: process started with pid [1466559]
+[Bringup-1] [INFO] [1796143468.194012834] [ros2_lf_binding]: rcllf: startup bounded to 30000 ms (RCLLF_STARTUP_TIMEOUT_MS) up to the discovery wait; past it the process exits with code 124 without cleanup
+[Bringup-1] [INFO] [1796143468.206645091] [lf_component_manager]: ros2_lf_runtime_init: loaded execution policy from /workspace/packages/install/lf_generated_pubsub_example_bringup/share/lf_generated_pubsub_example_bringup/exec_config.json (1 subscription row(s))
+[Bringup-1] [INFO] [1796143468.209798123] [lf_component_manager]: ros2_lf_runtime_init: loading components from /workspace/packages/install/lf_generated_pubsub_example_bringup/share/lf_generated_pubsub_example_bringup/system.json
+[Bringup-1] [INFO] [1796143468.213011395] [publisher_node]: Publisher node started.
+[Bringup-1] [INFO] [1796143468.215631346] [subscriber_node]: Subscriber node started.
+[Bringup-1] [INFO] [1796143468.216580336] [lf_component_manager]: Found 0 component instance(s) to load
+[Bringup-1] [INFO] [1796143468.217197967] [lf_component_manager]: Found 2 non-component node(s) in registry
+[Bringup-1] [INFO] [1796143468.217222217] [lf_component_manager]: Registered non-component node: PublisherNode
+[Bringup-1] [INFO] [1796143468.217233657] [lf_component_manager]: Registered non-component node: SubscriberNode
+[Bringup-1] [INFO] [1796143468.217783587] [ros2_lf_binding.corr]: rcllf corr: edge 0 is local, decided when its publish returns, no cutoff
+[Bringup-1] [INFO] [1796143468.218134207] [ros2_lf_binding]: rcllf ingress: thread started (gettid 1466607)
+[Bringup-1] [INFO] [1796143468.218332937] [ros2_lf_binding.corr]: rcllf corr: admitted edge 0 PublisherNode -> SubscriberNode on '/sensor_data' (d = 0 ns, T = 100000000 ns, L = 200000000 ns, B = 1, retain = 2, carrier = 1, reader depth 10, user 10, reader reliable, join blocking)
+[Bringup-1] [INFO] [1796143468.218632587] [ros2_lf_binding]: ros2_lf_match_warmup: stage=local_edges topic=/sensor_data side=reader have=1 want=1 matched=1 match_us=1 lost=0
+[Bringup-1] [INFO] [1796143468.218642617] [ros2_lf_binding]: ros2_lf_match_warmup: stage=local_edges topic=/sensor_data side=writer have=1 want=1 matched=1 match_us=1 lost=0
+[Bringup-1] [INFO] [1796143468.218646257] [ros2_lf_binding]: ros2_lf_match_warmup: stage=local_edges topic=/sensor_data side=pair have=1 want=1 matched=1 match_us=1 lost=0
+[Bringup-1] [INFO] [1796143468.218649737] [ros2_lf_binding]: ros2_lf_match_warmup: stage=local_edges targets=3 matched=3 timed_out=0 longest_match_us=1 timeout_ms=5000
+[Bringup-1] [INFO] [1796143468.218682687] [ros2_lf_binding.corr]: rcllf corr: run_epoch 5472889654770881976, 1 admitted edge(s), 0 legacy edge(s)
+[Bringup-1] [INFO] [1796143468.219877328] [lf_component_manager]: ros2_lf_runtime_wait_ready: waiting for 3 subscription(s) and 2 local publisher topic(s) to match (timeout 5000 ms)
+[Bringup-1] [INFO] [1796143468.219921398] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/parameter_events side=reader have=4 want=1 matched=1 match_us=0 lost=0
+[Bringup-1] [INFO] [1796143468.219926898] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/sensor_data side=reader have=1 want=1 matched=1 match_us=0 lost=0
+[Bringup-1] [INFO] [1796143468.219930378] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/parameter_events side=reader have=4 want=1 matched=1 match_us=0 lost=0
+[Bringup-1] [INFO] [1796143468.219933768] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/parameter_events side=writer have=4 want=2 matched=1 match_us=0 lost=0
+[Bringup-1] [INFO] [1796143468.219937028] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/sensor_data side=writer have=1 want=1 matched=1 match_us=0 lost=0
+[Bringup-1] [INFO] [1796143468.219940338] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready targets=5 matched=5 timed_out=0 longest_match_us=0 timeout_ms=5000
+[Bringup-1] [INFO] [1796143468.219944448] [lf_component_manager]: ros2_lf_runtime_wait_ready: all subscriptions matched; LF start time anchored
+[Bringup-1] [INFO] [1796143468.220906828] [ros2_lf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
+[Bringup-1] [INFO] [1796143468.220925469] [ros2_lf_binding]: ros2_lf_bind_node(PublisherNode): 1 timer(s), 0 subscription(s), 0 service(s), 0 client(s) bound
+[Bringup-1] [INFO] [1796143468.220907488] [ros2_lf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
+[Bringup-1] [INFO] [1796143468.220991639] [ros2_lf_binding]: ros2_lf_bind_node(PublisherNode): subscription '/parameter_events' belongs to the rclcpp TimeSource, no RID needed
+[Bringup-1] [INFO] [1796143468.221016649] [ros2_lf_binding]: ros2_lf_bind_node(SubscriberNode): 0 timer(s), 1 subscription(s), 0 service(s), 0 client(s) bound
+[Bringup-1] [INFO] [1796143468.221039529] [ros2_lf_binding]: ros2_lf_bind_node(SubscriberNode): subscription '/parameter_events' belongs to the rclcpp TimeSource, no RID needed
+[Bringup-1] [INFO] [1796143468.221069419] [ros2_lf_binding]: ros2_lf_take_stats: reason=periodic mode=per-sub timeout_ms=per-sub sub_first_try=0 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
+[Bringup-1] [INFO] [1796143468.221109039] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
+[Bringup-1] [INFO] [1796143468.221728419] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
+[Bringup-1] [INFO] [1796143468.221920139] [ros2_lf_binding]: rcllf ingress: node '/publisher_node' (key 'PublisherNode'): 7 infrastructure service(s) admitted, ingress_capacity 8
+[Bringup-1] [INFO] [1796143468.222255019] [ros2_lf_binding]: rcllf ingress: node '/subscriber_node' (key 'SubscriberNode'): 7 infrastructure service(s) admitted, ingress_capacity 8
+[Bringup-1] [INFO] [1796143468.720596095] [publisher_node]: Publishing: temp=21.0, humidity=41.0, pressure=1014.0
+[Bringup-1] [INFO] [1796143468.720992205] [subscriber_node]: I heard: temp=21.0, humidity=41.0, pressure=1014.0
+[Bringup-1] [INFO] [1796143469.220641971] [publisher_node]: Publishing: temp=22.0, humidity=42.0, pressure=1015.0
+[Bringup-1] [INFO] [1796143469.221032642] [subscriber_node]: I heard: temp=22.0, humidity=42.0, pressure=1015.0
+[Bringup-1] [INFO] [1796143469.720639759] [publisher_node]: Publishing: temp=23.0, humidity=43.0, pressure=1016.0
+[Bringup-1] [INFO] [1796143469.721069339] [subscriber_node]: I heard: temp=23.0, humidity=43.0, pressure=1016.0
+[Bringup-1] [INFO] [1796143470.220658035] [publisher_node]: Publishing: temp=24.0, humidity=44.0, pressure=1017.0
+[Bringup-1] [INFO] [1796143470.221089455] [subscriber_node]: I heard: temp=24.0, humidity=44.0, pressure=1017.0
+[Bringup-1] [INFO] [1796143470.720611421] [publisher_node]: Publishing: temp=25.0, humidity=45.0, pressure=1018.0
+[Bringup-1] [INFO] [1796143470.720956271] [subscriber_node]: I heard: temp=25.0, humidity=45.0, pressure=1018.0
+[Bringup-1] [INFO] [1796143471.220596497] [publisher_node]: Publishing: temp=26.0, humidity=46.0, pressure=1019.0
+[Bringup-1] [INFO] [1796143471.220920237] [subscriber_node]: I heard: temp=26.0, humidity=46.0, pressure=1019.0
+[Bringup-1] [INFO] [1796143471.720584963] [publisher_node]: Publishing: temp=27.0, humidity=47.0, pressure=1020.0
+[Bringup-1] [INFO] [1796143471.720914973] [subscriber_node]: I heard: temp=27.0, humidity=47.0, pressure=1020.0
+[Bringup-1] [INFO] [1796143472.220637529] [publisher_node]: Publishing: temp=28.0, humidity=48.0, pressure=1021.0
+[Bringup-1] [INFO] [1796143472.220974959] [subscriber_node]: I heard: temp=28.0, humidity=48.0, pressure=1021.0
+[Bringup-1] [INFO] [1796143472.720624825] [publisher_node]: Publishing: temp=29.0, humidity=49.0, pressure=1022.0
+[Bringup-1] [INFO] [1796143472.721056785] [subscriber_node]: I heard: temp=29.0, humidity=49.0, pressure=1022.0
+[Bringup-1] ---- Start execution on Tue Dec 01 16:44:28 2026 ---- plus 220369488 nanoseconds
+[Bringup-1] [INFO] [1796143473.220554761] [publisher_node]: Publishing: temp=30.0, humidity=50.0, pressure=1023.0
+[Bringup-1] [INFO] [1796143473.220832131] [subscriber_node]: I heard: temp=30.0, humidity=50.0, pressure=1023.0
+[Bringup-1] [INFO] [1796143473.720594796] [publisher_node]: Publishing: temp=31.0, humidity=51.0, pressure=1024.0
+[Bringup-1] [INFO] [1796143473.720908596] [subscriber_node]: I heard: temp=31.0, humidity=51.0, pressure=1024.0
+[Bringup-1] [INFO] [1796143474.220590882] [publisher_node]: Publishing: temp=32.0, humidity=52.0, pressure=1025.0
+[Bringup-1] [INFO] [1796143474.220917562] [subscriber_node]: I heard: temp=32.0, humidity=52.0, pressure=1025.0
+[Bringup-1] [INFO] [1796143474.720580317] [publisher_node]: Publishing: temp=33.0, humidity=53.0, pressure=1026.0
+[Bringup-1] [INFO] [1796143474.720890797] [subscriber_node]: I heard: temp=33.0, humidity=53.0, pressure=1026.0
+[Bringup-1] [INFO] [1796143475.220544232] [publisher_node]: Publishing: temp=34.0, humidity=54.0, pressure=1027.0
+[Bringup-1] [INFO] [1796143475.220826232] [subscriber_node]: I heard: temp=34.0, humidity=54.0, pressure=1027.0
+
+@@doccheck-404211ee40 SIGINT 4
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [Bringup-1]: sending signal 'SIGINT' to process[Bringup-1]
+[Bringup-1] [INFO] [1796143475.532884458] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[Bringup-1] [INFO] [1796143475.533026588] [ros2_lf_binding]: rcllf: process end bounded to 3000 ms (RCLLF_STOP_TIMEOUT_MS) from the last progress, at most 12000 ms in all (RCLLF_STOP_MAX_MS); past it the process exits with code 124 without cleanup
+[Bringup-1] [INFO] [1796143475.533086658] [ros2_lf_binding.corr]: rcllf corr: LF stop requested with 0 join(s) pending; each ends within 1500 ms, pending at stop if its sample is still in flight
+[Bringup-1] [INFO] [1796143475.533121728] [ros2_lf_binding]: rclcpp shut down (signal); requesting LF stop
+[Bringup-1] [INFO] [1796143475.533336788] [ros2_lf_binding]: rcllf ingress: thread joined
+[Bringup-1] [INFO] [1796143475.533649828] [ros2_lf_binding.corr]: rcllf corr: stop drain waited 0 ms (bound 750 ms) for 1 reliable publisher(s) to be acknowledged; 0 not acknowledged
+[Bringup-1] [INFO] [1796143475.533676358] [ros2_lf_binding.corr]: rcllf corr: stop drain waited 0 ms (bound 750 ms) for samples in flight; 0 writer(s) still owe one; 0 sample(s) taken by the drain
+[Bringup-1] [INFO] [1796143475.533688758] [ros2_lf_binding]: ros2_lf_take_stats: reason=shutdown mode=per-sub timeout_ms=per-sub sub_first_try=0 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
+[Bringup-1] [INFO] [1796143475.533761038] [ros2_lf_binding]: ros2_lf_ingress_batch: path=thread calls=29 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
+[Bringup-1] [INFO] [1796143475.533767178] [ros2_lf_binding]: ros2_lf_ingress_batch: path=worker calls=0 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
+[Bringup-1] [INFO] [1796143475.533771908] [ros2_lf_binding]: ros2_lf_ingress_batch: path=publish calls=15 full=0 max=1 samples=15 timed=15 delay_mean_us=66.0 delay_max_us=100.9 keep_all_batch=16
+[Bringup-1] [INFO] [1796143475.533965969] [ros2_lf_binding.corr]: rcllf corr: {"event":"reconcile","epoch":5472889654770881976,"publications":111,"accepted":111,"failed":0,"admitted_origin":15,"refused_origin":0,"untracked":96,"refused":{},"edges":[{"edge":0,"delay_ns":0,"timeout_ns":100000000,"expectations":15,"outcomes":{"MATCHED":15},"samples_taken":15,"samples":{"retained":15},"epoch_close_ids":[],"orphan_dispatches":0,"missing_total":0,"missing":[],"missing_truncated":false,"pending_at_stop":0,"pending":[],"pending_truncated":false,"owed_at_close":0,"local_now":true,"cutoff":"none","local_undelivered":0,"local_undelivered_planted":0}],"stalls":0,"retained":0,"carrier":0,"identity_faults":0,"duplicate_tokens":0,"rejected_tokens":0,"missing_total":0,"reconciled":true}
+[Bringup-1] [INFO] [1796143475.533983009] [ros2_lf_binding.corr]: rcllf corr: untracked_by_topic {"/clock":15,"/lf_clock":16,"/parameter_events":25,"/rosout":40}
+[Bringup-1] [INFO] [1796143475.542753943] [ros2_lf_binding]: rcllf: rmw context finalized at shutdown
+[Bringup-1] WARNING: ---- There are 1 unprocessed future events on the event queue.
+[Bringup-1] WARNING: ---- The first future event has timestamp (7500000000, 0) after start tag.
+[Bringup-1] WARNING: ---- Cleared 1 unprocessed events from the event queue.
+[Bringup-1] ---- Elapsed logical time (in nsec): 7,000,000,000
+[Bringup-1] ---- Elapsed physical time (in nsec): 7,313,204,670
+[INFO] [Bringup-1]: process has finished cleanly [pid 1466559]
+
+@@doccheck-404211ee40 END 4 rc=2
+@@doccheck-404211ee40 TIME 4 40.4

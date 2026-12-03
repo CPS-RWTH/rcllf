@@ -3,7 +3,9 @@
 """Bind before dispatch at tag 0 under stress.
 
 ``callback_group_example`` generates five group sub-reactors whose timers all
-fire at tag 0. ``RCLLF_TEST_BIND_DELAY_MS=50`` holds the node's bind startup
+fire at tag 0: ``bind_order_execution.yaml`` sets their offset to 0 (a timer
+fires first one period after start by default, which never races the
+bind at the start tag). ``RCLLF_TEST_BIND_DELAY_MS=50`` holds the node's bind startup
 reaction for 50 ms, so without the generated ``rcllf_bound`` precedence edge
 the group timers dispatch while their RIDs are still unbound and the binding
 prints ``ros2_lf_invoke_timer: RID n unbound at (0, 0)``. With the edge, every

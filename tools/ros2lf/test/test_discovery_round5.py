@@ -47,3 +47,26 @@ def test_refused_system_shows_hazard_code(tmp_path, capsys):
         {"status": "refused", "code": "RCLLF-H003", "reason": "x"}))
     ListVerb().main(args=SimpleNamespace(workspace=str(tmp_path), package=None))
     assert "refused (RCLLF-H003)" in capsys.readouterr().out
+
+
+def test_failed_build_says_build_failed(tmp_path, capsys):
+    """Before: '- (run: colcon lf-build --package probe907)' after that build failed.
+
+    The state is the one a real failed ``colcon lf-build`` left in the dev
+    container (probe907 run): the generated launch file, no installed launch
+    file, and ``build/<pkg>/colcon_build.rc`` holding 2.
+    """
+    _system(tmp_path, "probe907", "variant_b",
+            lfc_packages__txt="lf_generated_probe907_variantb single\n")
+    base = "lf_generated_probe907_variantb"
+    launch = tmp_path / "lf-generated" / base / "launch"
+    launch.mkdir(parents=True)
+    (launch / "lf_variantb.launch.py").write_text("")
+    (tmp_path / "build" / base).mkdir(parents=True)
+    (tmp_path / "build" / base / "colcon_build.rc").write_text("2\n")
+    entry = find_system(tmp_path, "probe907", "variant_b")
+    assert entry.build_failed and not entry.wrapper_built
+    ListVerb().main(args=SimpleNamespace(workspace=str(tmp_path), package=None))
+    assert "build failed (see: colcon lf-build --package probe907)" in capsys.readouterr().out
+    (tmp_path / "build" / base / "colcon_build.rc").write_text("0\n")
+    assert not find_system(tmp_path, "probe907", "variant_b").build_failed

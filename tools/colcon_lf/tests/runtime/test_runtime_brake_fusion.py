@@ -87,11 +87,13 @@ GRID_SLACK_M = 0.15
 
 # Recorded from a real run of the rcllf program (t2_approx, subs config,
 # MuJoCo), the value its BF_STOP line printed (%.17g, so the float round-trips
-# exactly); every rcllf run must repeat it to the last bit. Recorded 2026-11-16
-# in the dev container: six rcllf runs, all ``position=35.38489000000461
-# step=3743``; stock in the same session stopped at 35.3925 m and 35.4747 m.
-RCLLF_STOP_POSITION_M = 35.38489000000461
-RCLLF_STOP_STEP = 3743
+# exactly); every rcllf run must repeat it to the last bit. Re-recorded
+# 2026-12-01 in the dev container after timers moved to their first tick one
+# period after start, as in rclcpp: three rcllf runs, all
+# ``position=35.36989000000461 step=3742``. That is one 1 ms plant step earlier
+# than before (step 3743, 35.38489000000461 m), 15 m/s x 1 ms = 0.015 m short.
+RCLLF_STOP_POSITION_M = 35.36989000000461
+RCLLF_STOP_STEP = 3742
 # rcllf runs per test: three identical stops are the repeatability claim.
 RCLLF_RUNS = 3
 

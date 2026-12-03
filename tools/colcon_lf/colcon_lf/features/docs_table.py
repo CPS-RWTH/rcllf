@@ -49,9 +49,8 @@ MIDDLEWARE_STATEMENT = (
     "**Middleware.** rcllf requires Fast DDS (`rmw_fastrtps_cpp`, the RMW the "
     "container sets): the binding keys every received sample by its publisher GID "
     "and publication sequence number, and a program with an admitted correspondence "
-    "edge refuses any other RMW at startup. Cyclone "
-    "DDS does not report the publication sequence number. Zenoh (`rmw_zenoh_cpp`) "
-    "is untested."
+    "edge refuses any other RMW at startup. Cyclone DDS reports no publication "
+    "sequence number, and Zenoh (`rmw_zenoh_cpp`) is untested."
 )
 
 # Which deployments the release supports. Source: the supported scope in README.md
@@ -60,7 +59,7 @@ DEPLOYMENT_STATEMENT = (
     "**Deployment.** Every node of a launch file in one process, and one process per "
     "node (`--federate per-node`) under centralized coordination, are supported. "
     "Per-process partitions, a custom federation YAML, federation across hosts and "
-    "decentralized coordination are experimental; see [Federation](federation.md)."
+    "decentralized coordination are experimental ([Federation](federation.md))."
 )
 
 _SUPPORT_BADGE = {
@@ -145,19 +144,19 @@ def render() -> str:
     lines.append("# Support Matrix")
     lines.append("")
     lines.append(
-        "Which ROS 2 patterns rcllf converts, which it warns about and which it "
-        "refuses. Each row is one feature. Read the Support column first: "
-        "**Supported** converts, **Warns** converts and prints a diagnostic, "
-        "**Rejected** stops generation with an error. The Evidence column says how "
-        "far testing reaches (legend below). The Playground example column names a "
-        "package under `packages/src` or `packages/src/fixtures` that shows the "
-        "behavior; the first container start builds only the learning-path examples, "
-        "so build the others with `docker compose run --rm -e "
-        "ENTRYPOINT_PACKAGES=<package> dev` (see the [Docker reference]"
-        "(../reference/docker.md)). Diagnostic codes are explained in the "
-        "[diagnostic code catalog](../reference/diagnostic-codes.md). The "
-        "[Soundness Checker](soundness.md) checks the runtime half by tracing a real "
-        "run and comparing it with the extracted model."
+        "Each row is one ROS 2 pattern. Its Support column states whether rcllf "
+        "converts it (**Supported**), converts it and prints a diagnostic (**Warns**) "
+        "or stops generation with an error (**Rejected**). The Evidence column states "
+        "how far testing reaches; on your own system, the "
+        "[Soundness Checker](soundness.md) traces a real run and compares it with the "
+        "extracted model. Each code in the Diagnostic codes column is explained in "
+        "[Diagnostic Codes](../reference/diagnostic-codes.md). The "
+        "Playground example column names a package under `packages/src` or "
+        "`packages/src/fixtures` that shows the behavior. The first container start "
+        "builds a fixed set of examples "
+        "([`ENTRYPOINT_PACKAGES`](../reference/environment-variables.md#entrypoint_packages)); "
+        "build any other package with `docker compose run --rm -e "
+        "ENTRYPOINT_PACKAGES=<package> dev`."
     )
     lines.append("")
     lines.append(MIDDLEWARE_STATEMENT)
@@ -180,8 +179,8 @@ def render() -> str:
     lines.append("## Stated limits")
     lines.append("")
     lines.append(
-        f"These are the stated limits L1 to {list(LIMITS)[-1]}. Each one bounds the "
-        "features that cite it in the Limits column."
+        f"rcllf states {len(LIMITS)} limits, L1 to {list(LIMITS)[-1]}. Each one bounds "
+        "the features that cite it in the Limits column."
     )
     lines.append("")
     lines.append("| Limit | Statement |")

@@ -195,3 +195,33 @@ def test_colcon_lf_declares_federate_and_coordination_flags():
     assert (ns.federate, ns.coordination) == ("per-process", "centralized")
     with pytest.raises(SystemExit):
         parser.parse_args(["--coordination", "bogus"])
+
+
+def test_failed_generated_package_install_tree_is_removed(tmp_path, capsys):
+    """Before: install/<pkg> of the failed package stayed, and every
+    ``source install/setup.bash`` printed 'not found: .../local_setup.bash'."""
+    share = tmp_path / "install" / "lf_generated_a" / "share" / "lf_generated_a"
+    share.mkdir(parents=True)
+    (share / "package.dsv").write_text("source;share/lf_generated_a/local_setup.bash\n")
+    (tmp_path / "install" / "lf_generated_b").mkdir()
+    build_verb._remove_failed_installs(tmp_path, ["lf_generated_a"])
+    assert not (tmp_path / "install" / "lf_generated_a").exists()
+    assert (tmp_path / "install" / "lf_generated_b").is_dir()
+    assert "removed the install tree of lf_generated_a" in capsys.readouterr().err
+
+
+def test_colcon_lf_goes_on_after_analyze_reports_error_hazards(tmp_path, monkeypatch):
+    """lf-analyze exits HAZARD_EXIT for an error hazard; colcon lf
+    still generates (which records the refusal) and builds the others."""
+    from colcon_lf.verb.analyze import HAZARD_EXIT
+
+    (tmp_path / "src").mkdir()
+    calls: list[str] = []
+    verb, ctx = _lf_with_stubs(monkeypatch, calls, 1, 0, tmp_path)
+    monkeypatch.setattr(verb, "_run_analyze", lambda a: calls.append("analyze") or HAZARD_EXIT)
+    assert verb.main(context=ctx) == 1
+    assert calls == ["analyze", "configure", "generate", "build"], calls
+    calls.clear()
+    monkeypatch.setattr(verb, "_run_analyze", lambda a: calls.append("analyze") or 1)
+    assert verb.main(context=ctx) == 1
+    assert calls == ["analyze"], calls

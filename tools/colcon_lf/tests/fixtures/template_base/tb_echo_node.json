@@ -1,0 +1,151 @@
+{
+  "base_class": "rclcpp::Node",
+  "base_classes_merged": [
+    "EchoBase<std_msgs::msg::Int32>"
+  ],
+  "callbacks": [
+    {
+      "action_clients_used": [],
+      "callers": null,
+      "feedback_published": [],
+      "missing_handler_publishers": [],
+      "name": "on_in",
+      "parameters": [
+        {
+          "name": "msg",
+          "type": "const std::shared_ptr<const std_msgs::msg::Int32_<std::allocator<void>>>"
+        }
+      ],
+      "publish_bounds": {
+        "tb_out": null
+      },
+      "publish_unbounded": {
+        "tb_out": "member convert called at line 22 has no visible body"
+      },
+      "publishers_used": [
+        "tb_out"
+      ],
+      "result_published": [],
+      "service_clients_used": [],
+      "spawns_callbacks": [],
+      "variables_read": [],
+      "variables_written": []
+    },
+    {
+      "action_clients_used": [],
+      "callers": null,
+      "feedback_published": [],
+      "missing_handler_publishers": [],
+      "name": "on_beat",
+      "parameters": [],
+      "publish_bounds": {
+        "tb_beat": 1
+      },
+      "publish_unbounded": {},
+      "publishers_used": [
+        "tb_beat"
+      ],
+      "result_published": [],
+      "service_clients_used": [],
+      "spawns_callbacks": [],
+      "variables_read": [],
+      "variables_written": [
+        "beats_"
+      ]
+    },
+    {
+      "action_clients_used": [],
+      "callers": null,
+      "feedback_published": [],
+      "missing_handler_publishers": [],
+      "name": "convert",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "int"
+        }
+      ],
+      "publish_bounds": {},
+      "publish_unbounded": {},
+      "publishers_used": [],
+      "result_published": [],
+      "service_clients_used": [],
+      "spawns_callbacks": [],
+      "variables_read": [],
+      "variables_written": []
+    }
+  ],
+  "class_name": "Echo",
+  "publishers": [
+    {
+      "created_in": "constructor",
+      "destroyed_in": null,
+      "is_lifecycle": false,
+      "member_variable": "out_pub_",
+      "message_type": "std_msgs::msg::Int32",
+      "published_in_constructor": false,
+      "qos_deadline_ms": null,
+      "qos_depth": 10,
+      "qos_durability": "volatile",
+      "qos_history": "keep_last",
+      "qos_reliability": "reliable",
+      "serialized_publish": false,
+      "topic": "tb_out",
+      "topic_dynamic": false,
+      "topic_param": null,
+      "unconditional": null
+    },
+    {
+      "created_in": "constructor",
+      "destroyed_in": null,
+      "is_lifecycle": false,
+      "member_variable": "beat_pub_",
+      "message_type": "std_msgs::msg::Int32",
+      "published_in_constructor": false,
+      "qos_deadline_ms": null,
+      "qos_depth": 10,
+      "qos_durability": "volatile",
+      "qos_history": "keep_last",
+      "qos_reliability": "reliable",
+      "serialized_publish": false,
+      "topic": "tb_beat",
+      "topic_dynamic": false,
+      "topic_param": null,
+      "unconditional": null
+    }
+  ],
+  "subscribers": [
+    {
+      "callback": "on_in",
+      "callback_expr": null,
+      "callback_group": "default_group",
+      "created_in": "constructor",
+      "destroyed_in": null,
+      "member_variable": "in_sub_",
+      "message_type": "std_msgs::msg::Int32",
+      "qos_deadline_ms": null,
+      "qos_depth": 10,
+      "qos_durability": "volatile",
+      "qos_history": "keep_last",
+      "qos_reliability": "reliable",
+      "sync_callback": null,
+      "tf2_listener": null,
+      "topic": "tb_in",
+      "topic_dynamic": false,
+      "topic_param": null
+    }
+  ],
+  "template_base_endpoints": [],
+  "timers": [
+    {
+      "callback": "on_beat",
+      "callback_expr": null,
+      "callback_group": "default_group",
+      "created_in": "constructor",
+      "destroyed_in": null,
+      "member_variable": "timer_",
+      "offset_ms": 250.0,
+      "period_ms": 250.0
+    }
+  ]
+}

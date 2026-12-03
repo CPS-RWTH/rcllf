@@ -2,38 +2,43 @@
 
 Deterministic ROS 2 nodes, coordinated by [Lingua Franca](https://www.lf-lang.org/).
 
-rcllf analyzes a supported ROS 2 Jazzy C++ application (its node sources and its
-launch file) and generates a Lingua Franca program that invokes the existing
-callbacks in logical time. Your node code stays unchanged.
+rcllf reads a ROS 2 Jazzy C++ application, its node sources and its launch file, and
+generates a Lingua Franca (LF) program that calls your existing callbacks in a fixed,
+repeatable order. Your node code stays unchanged, and ROS 2 still carries the messages
+over DDS.
 
-This is a prototype release (v0.1.4).
+This is a prototype release (v0.2.0).
 
-## What becomes repeatable
+## What rcllf makes repeatable
 
-- **Firing order.** Callbacks run in logical-time order. At one logical time, the
-  callbacks of one node run one after another in an order fixed by the generated
-  program, and a callback that receives another callback's message runs after it.
-  Thread scheduling and DDS arrival do not change that order. This holds in one
-  process and across federates under centralized coordination, the mode `--federate`
-  generates.
+Under stock ROS 2 (the same nodes started with `ros2 launch` and the normal executor),
+callbacks run in the order in which timer events and messages arrive, so two runs can
+call them in a different order and with different messages. rcllf makes the order of
+callbacks and the received messages repeatable, both in one process and when rcllf
+splits the system into one process per node. The timing stays as it is under stock
+ROS 2.
 
-    Callbacks of nodes with no connection between them may run at the same time on
-    different threads, in either order. Nothing a topic carries can tell the
-    difference, but state they share outside ROS 2 (a global, a file) can. Run those
-    with one worker: `workers: 1` in the
-    [execution config](docs/features/execution-config.md), or `RCLLF_LF_ARGS="-w 1"`
-    at launch.
-- **Sample selection.** ROS 2 still carries the payloads over DDS. On topic
-  connections that meet the
-  [publication correspondence](docs/design/time-and-coordination.md#publication-correspondence-topic-edges)
-  criteria, each callback gets exactly the sample its publish produced, and a sample
-  that is missing or too late is reported. Other connections take whatever sample
-  is in the DDS reader when the callback fires.
-- **Not wall-clock time.** When a callback runs and how long it takes still depend
-  on the OS, the CPU and DDS, as in stock ROS 2.
+- **The order of callbacks.** rcllf gives every timer tick a logical time, the time at
+  which the tick is due, computed from the timer's period instead of read from the
+  clock. A message gets the logical time of the callback that published it. Callbacks
+  run in the order of their logical times, and at one logical time a callback that
+  receives a message runs after the callback that published it. Callbacks that
+  exchange no messages can run at the same time on different threads.
+- **The message a callback receives.** A subscriber's callback receives exactly the
+  message that each publish produced, in every run, for a publish that meets two
+  conditions:
+    1. the publish is called from a timer callback or a subscription callback, and
+    2. rcllf knows the largest number of messages that this callback publishes.
 
-[Three kinds of determinism](docs/design/time-and-coordination.md#three-kinds-of-determinism)
-states the guarantees and their conditions. The
+    rcllf reports such a message as missing when it does not arrive in time. A publish
+    that fails either condition works as under stock ROS 2: the callback takes the
+    message DDS has delivered by the time it runs.
+    [Publication Correspondence](docs/features/correspondence.md) gives the details.
+- **The timing stays as it is.** The wall-clock time at which a callback runs, and how
+  long it takes, depend on the operating system, the CPU load and DDS.
+
+[Time, Order and Guarantees](docs/design/time-and-coordination.md#three-kinds-of-determinism)
+states the exact conditions and limits of these three points, and the
 [Support Matrix](docs/features/support-matrix.md) lists the supported ROS 2 features.
 
 ## What is supported
@@ -53,7 +58,7 @@ You need Git, [Docker](https://docs.docker.com/get-docker/) 20.10+ and
 [Docker Compose](https://docs.docker.com/compose/install/) v2 or later.
 
 ```bash
-git clone --branch v0.1.4 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.2.0 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev
@@ -61,7 +66,8 @@ docker compose run --rm dev
 ```
 
 The last command opens a shell in the dev container. On its first start it builds the
-runtime and the example packages. In that shell, convert and run `pubsub_example`:
+runtime and six of the eleven examples (the
+[examples overview](docs/examples/index.md#running-examples) names them). In that shell, convert and run `pubsub_example`:
 
 ```bash
 cd packages && source install/setup.bash
@@ -72,22 +78,31 @@ ros2 lf launch pubsub_example bringup
 Both nodes log from one process, `Bringup-1`, and every `Publishing:` line is followed
 by an `I heard:` line with the same values.
 
-- [Quickstart](docs/getting-started/index.md) shows the output next to the plain
-  ROS 2 run and has the commands to pull the release image.
-- [Your First LF Run](docs/getting-started/first-lf-run.md) opens the files each step
-  writes.
+- [Quickstart](docs/getting-started/index.md) shows this output next to a stock ROS 2
+  run and has the commands to pull the release image instead of building it.
+- [Your First LF Run](docs/getting-started/first-lf-run.md) runs the steps Analyze,
+  Configure, Generate, Build and Run one at a time and opens the files each step writes.
 
-## Learning path
+## Examples
 
-| Step | Example | What it shows |
+Eleven example packages, each adding one ROS 2 construct to the ones before it:
+
+| # | Example | ROS 2 construct |
 |---|---|---|
-| 1 | [`pubsub_example`](docs/examples/pubsub-example.md) | The whole loop: analyze, generate, build, run ([Quickstart](docs/getting-started/index.md), [Your First LF Run](docs/getting-started/first-lf-run.md)). Then the same system as one process per node ([Federation quick start](docs/features/federation.md#quick-start)). |
-| 2 | [`timer_example`](docs/examples/timer-example.md), [`service_example`](docs/examples/service-example.md) | Timers become Lingua Franca timers; a request and its response keep their order. |
-| 3 | [`lifecycle_example`](docs/examples/lifecycle-example.md) | Managed (lifecycle) nodes. |
-| 4 | [`fusion_example`](docs/examples/fusion-example.md) | Stock `message_filters` synchronizers; message stamps become logical time. |
-| 5 | [`brake_fusion`](docs/examples/brake-fusion.md) | The same node code under stock ROS 2 and under rcllf, braking a simulated vehicle (MuJoCo) to a repeatable stop. |
+| 1 | [`timer_example`](docs/examples/timer-example.md) | a wall timer |
+| 2 | [`pubsub_example`](docs/examples/pubsub-example.md) | a topic between two nodes |
+| 3 | [`parameter_example`](docs/examples/parameter-example.md) | a parameter file in the launch file |
+| 4 | [`service_example`](docs/examples/service-example.md) | a service with a client and a server |
+| 5 | [`action_example`](docs/examples/action-example.md) | an action with goal, feedback and result |
+| 6 | [`lifecycle_example`](docs/examples/lifecycle-example.md) | a managed lifecycle node |
+| 7 | [`component_example`](docs/examples/component-example.md) | a composable node |
+| 8 | [`callback_group_example`](docs/examples/callback-group-example.md) | MutuallyExclusive and Reentrant callback groups |
+| 9 | [`fusion_example`](docs/examples/fusion-example.md) | two `message_filters` synchronizers |
+| 10 | [`system_bringup`](docs/examples/system-bringup.md) | a launch file that includes other packages |
+| 11 | [`brake_fusion`](docs/examples/brake-fusion.md) | eight nodes braking a simulated vehicle (MuJoCo) to a repeatable stop |
 
-To run your own package, see [Bring Your Own Code](docs/guides/bring-your-own-code.md).
+[Run rcllf on Your Workspace](docs/guides/bring-your-own-code.md) converts your own
+package.
 
 ## Experimental
 
@@ -100,7 +115,7 @@ These parts ship, but are outside the supported scope above:
 - The soundness check (the `soundness-check` Compose service) and the resolved-model reports.
 - The plant replay (`RCLLF_PLANT_REPLAY`). MuJoCo is the only plant that ships.
 - arm64 / NVIDIA Jetson boards.
-- The example packages outside the learning path.
+- The packages in `packages/src/` other than the eleven examples (test fixtures and showcases).
 
 ## Documentation
 

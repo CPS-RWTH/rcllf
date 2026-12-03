@@ -1,28 +1,34 @@
 # Binding Internals
 
-`ros2_lf_binding` is the shared library between the lfc-compiled Lingua Franca scheduler
-and the ROS 2 nodes it runs. This page is for contributors and for readers who debug a
-run. It covers the C API that generated code calls ([Public C API](#public-c-api)), then
-the data structures and modules behind it
-([Internal Data Structures](#internal-data-structures) onward).
+`ros2_lf_binding` is the binding, the shared library through which the reactions of
+the generated program call the callbacks of your nodes
+([Architecture](../design/architecture.md) shows where it sits in the pipeline). It binds
+the nodes' handles to reaction IDs at startup, dispatches each reaction to its ROS 2
+callback, reads the resolved policy table `exec_config.json`, and sets every node clock
+to LF logical time, as [ADR 0001](../design/adr/0001-lf-owns-time.md) decides. The
+generated code calls these entry points:
 
-[Architecture](../design/architecture.md) shows where the binding fits in the pipeline.
-[ADR 0001](../design/adr/0001-lf-owns-time.md) records the decision that LF owns time.
+| Entry point | Called from | Section |
+|---|---|---|
+| `ros2_lf_runtime_init`, `ros2_lf_runtime_load_nodes`, `ros2_lf_runtime_shutdown` | the generated `ros2_lf_startup.cpp` | [Lifecycle](#lifecycle) |
+| `ros2_lf_bind_node` | every reactor's startup reaction | [Startup binding](#startup-binding) |
+| `ros2_lf_invoke_timer`, `ros2_lf_invoke_sub` | every timer and subscription reaction | [Reaction dispatch](#reaction-dispatch) |
+| `ros2_lf_invoke_srv_*` | service reactions | [Service dispatch](#service-dispatch) |
+| `ros2_lf_invoke_action_*`, `ros2_lf_action_*` | action reactions | [Action dispatch](#action-dispatch) |
+| every other `ros2_lf_*` function | other generated reactions | [Other API groups](#other-api-groups) |
 
 ---
 
 ## Public C API
 
 The public interface is declared in `include/ros2_lf_binding/ros2_lf_binding.h`. All
-functions have C linkage, so lfc-generated C++ calls them without name mangling. The
-sections below cover the lifecycle, startup and dispatch entry points.
-[Other API groups](#other-api-groups) lists the rest in one line each.
+functions have C linkage, so the generated C++ calls them without name mangling.
 
 ### Lifecycle
 
 #### `ros2_lf_runtime_init(argc, argv)`
 
-Called from `ros2_lf_startup.cpp` **before** lfc's own `main()`, through an
+Called from `ros2_lf_startup.cpp` **before** the `main()` of the generated program, through an
 `__attribute__((constructor))` function. In order:
 
 1. `rclcpp::init(argc, argv)`
@@ -30,10 +36,10 @@ Called from `ros2_lf_startup.cpp` **before** lfc's own `main()`, through an
    (see [Time source](#time-source-time_sourcecpp))
 3. Parses the `SYSTEM_JSON` environment variable (or the `--system-json` argument) to
    locate `system.json`
-4. Creates `LFComponentManager` and a `SingleThreadedExecutor` (used only for node
-   registration, since lfc owns scheduling)
+4. Creates `LFComponentManager` and a `SingleThreadedExecutor`. The executor serves
+   node registration only, because the LF runtime schedules every callback.
 
-It does not load nodes. `ros2_lf_runtime_load_nodes()` does.
+Init ends there; `ros2_lf_runtime_load_nodes()` loads the nodes.
 
 #### `ros2_lf_runtime_load_nodes()`
 
@@ -41,7 +47,7 @@ Called by the generated `ros2_lf_startup.cpp` constructor after `ros2_lf_runtime
 and after `node_factories.cpp` has registered the non-component nodes with
 `ros2_lf_register_node()`. It loads the component and non-component nodes found in the
 `system.json` that init parsed. `ros2_lf_runtime_wait_ready()` then waits for DDS
-discovery, before lfc sets the start time.
+discovery, before the LF runtime sets the start time.
 
 **If `SYSTEM_JSON` is not set and `--system-json` is not provided, the process calls
 `rclcpp::shutdown()` and `std::exit(EXIT_FAILURE)`.** A run without `system.json` would
@@ -49,21 +55,21 @@ produce zero callbacks and zero trace events.
 
 #### `ros2_lf_runtime_shutdown()`
 
-Called from `ros2_lf_startup.cpp` **after** lfc's `main()` returns. It resets the
+Called from `ros2_lf_startup.cpp` **after** the `main()` of the generated program returns. It resets the
 component manager and the executor, then calls `rclcpp::shutdown()`.
 
 On Ctrl-C the rclcpp context is shut down first and LF stops after that, so user nodes
 are still alive while `rclcpp::ok()` is already false. A node that ends work in a
-pre-shutdown callback (an action server aborting its goals, for example) gets that
-callback run before the context goes down, see
-[action_example](../examples/action-example.md#shutdown-during-a-goal).
+pre-shutdown callback, such as the action server of
+[action_example](../examples/action-example.md#shutdown-during-a-goal) aborting its
+goals, gets that callback run before the context goes down.
 
 #### Action server pre-shutdown callbacks
 
 The binding overrides `rclcpp::Context::add_pre_shutdown_callback` and
 `remove_pre_shutdown_callback` in the executable (`action_gate.cpp`). A callback that a
 node serving an action registers on the default context while the generated factory
-constructs it is kept by the binding, not by the context.
+constructs it is kept by the binding instead of the context.
 
 - `ros2_lf_action_server_shutdown` runs the kept callback once from the node's generated
   `reaction(shutdown)` under an LF origin.
@@ -105,8 +111,8 @@ same amount again for the teardown after it.
 - **`ros2 launch`.** `ros2 launch` still sends SIGTERM `sigterm_timeout` (default 5 s)
   after its SIGINT and SIGKILL 5 s later, so a bound above that also needs a larger
   `sigterm_timeout`.
-- **No signal.** Processes that end normally (LF reaches its stop time) and get no
-  signal are not bounded.
+- **No signal.** A process that ends normally (LF reaches its stop time) without a
+  signal runs without the bound.
 
 #### Startup bound
 
@@ -131,6 +137,23 @@ correspondence startup stage. The waits after it have their own timeout
   startup bound.
 - **Value.** The armed bound logs `rcllf: startup bounded to <ms> ms`. `0` turns it off;
   an invalid value logs a warning and keeps the default.
+
+#### Signal during the startup
+
+Code: `runtime.cpp`, `hold_startup_signals()` and `exit_if_signalled_in_startup()`.
+
+From before `rclcpp::init` to the end of `ros2_lf_runtime_wait_ready()`, where
+rclcpp's handlers take over, the binding handles SIGINT and SIGTERM itself. The handler records the signal
+and arms the stop bound above; the rclcpp context stays valid. The next startup step
+(the end of `ros2_lf_runtime_init()`, of the node loading, of the correspondence
+startup, a pass of a discovery wait) logs the signal, releases every node, finalizes
+the context and exits with **code 1**. A federate's line names the RTI address it was
+given with `-r`:
+
+```text
+[ERROR] [ros2_lf_binding]: rcllf: SIGINT during startup (initializing rclcpp), before connecting to the RTI at localhost:15135; exiting with code 1
+[INFO] [ros2_lf_binding]: rcllf: rmw context finalized before the startup refusal exit (stopped by a signal during startup)
+```
 
 #### Controlled shutdown
 
@@ -159,7 +182,7 @@ a join below the stop tag can still match.
   writer still owes (an expectation that ended `NOT_READY` or pending whose sample has
   not been taken), so that sample is recorded late rather than never. `owed_at_close` in
   the reconcile line counts the writers still owing one when the table closed.
-- **Expectations at or after the stop tag** are not dispatched and end `EPOCH_CLOSE` at
+- **Expectations at or after the stop tag** stay undispatched and end `EPOCH_CLOSE` at
   the close.
 - **`schedule_refused`.** A sample whose drain LF refuses to queue ends
   `schedule_refused` instead. LF refuses because the drain's tag would lie after the
@@ -171,8 +194,8 @@ a join below the stop tag can still match.
 - **Progress re-arms the process end bound.** The bound counts from the last progress (a
   dispatch that returns re-arms it, at most every 250 ms) within `RCLLF_STOP_MAX_MS`
   (default four times the bound, 12 s) from the signal. A run winding down a lagging tag
-  under overload is not cut off with code 124 while its dispatches still return, and a
-  federate whose RTI is gone still ends at the cap (`stop_progress()`,
+  under overload keeps running while its dispatches still return, and a federate whose
+  RTI is gone still ends at the cap (`stop_progress()`,
   `rearm_stop_timeout()`, `stop_max_ms_from_env()`).
 
 #### `RCLLF_EXIT_WITH_PARENT`
@@ -187,7 +210,7 @@ the kernel send the process SIGTERM when its parent dies (`PR_SET_PDEATHSIG`).
   On a mismatch the launching process is gone, and the process logs a FATAL line and
   exits with code 1 before LF starts. A value that is not a pid, including `1`, is
   refused the same way.
-- The generated launch files set it for the single-process lfc node, for every federate
+- The generated launch files set it for the single-process generated program, for every federate
   and for the RTI guard (`rti_guard.py` applies the same check and then does not start
   the RTI), because `ros2 launch` exits on a SIGTERM to itself without stopping its
   processes.
@@ -198,9 +221,9 @@ the kernel send the process SIGTERM when its parent dies (`PR_SET_PDEATHSIG`).
 
 #### `ros2_lf_bind_node(self, node_class)`
 
-Called from every reactor's `reaction(startup)` body during lfc initialisation.
-`node_class` is the unqualified C++ class name (e.g. `"TimerPublisherNode"`). The steps,
-from `node_binding.cpp`:
+Called from every reactor's `reaction(startup)` body while the LF runtime starts.
+`node_class` is the unqualified C++ class name, for example `"TimerPublisherNode"`;
+`self` is reserved for per-reactor state and unused. The steps, from `node_binding.cpp`:
 
 1. Locate the loaded node via `LFComponentManager::find_by_class(node_class)`.
    Matching is tried first with namespace prefix (`pkg::ClassName`), then without.
@@ -209,8 +232,8 @@ from `node_binding.cpp`:
 3. For each entry in the RID table (`get_rid_entries()`):
    - **`timer` / `srv_send` / `action_goal_send`:** find the timer whose period
      equals `entry.period_ns` to the nanosecond, and set kind to `TIMER`.
-     A timer of another period, even 0.5 ms off, does not fit, and an entry
-     with period 0 (unknown) fits none. `create_wall_timer` stores the duration it
+     Only an exact match fits: a timer 0.5 ms off does not, and an entry with
+     period 0 (unknown) fits no timer. `create_wall_timer` stores the duration it
      is given in nanoseconds, and the generator converts the analyzed period from its
      exact decimal, so the two agree when they describe the same timer.
      `srv_send` is the timer callback that calls `async_send_request`, and it is
@@ -227,12 +250,10 @@ from `node_binding.cpp`:
      the `rclcpp_action::ClientBase` waitable whose action name equals `entry.topic`,
      set kind to `ACTION_CLIENT` and record `action_entity_id` (0 = GoalClient,
      1 = ResultClient, 2 = CancelClient, 3 = FeedbackSubscription).
-4. Leave every matched timer armed. No executor spins a bound node, so lfc fires
-   them via `ros2_lf_invoke_timer`, which skips a timer the user cancelled
+4. Leave every matched timer armed. No executor spins a bound node, so the LF runtime
+   fires them via `ros2_lf_invoke_timer`, which skips a timer the user cancelled
    (`cancel()` and `reset()` are honoured).
 5. Store the handle in `g_handle_table[entry.reaction_id]`.
-
-`self` is unused (reserved for per-reactor state).
 
 ---
 
@@ -240,8 +261,8 @@ from `node_binding.cpp`:
 
 #### `ros2_lf_invoke_timer(self, reaction_id)`
 
-Called from every timer reaction body. It returns without an error on every guard
-below. The steps, from `reaction_dispatch.cpp`:
+Called from every timer reaction body; returns `void`, and returns without an error on
+every guard below. The steps, from `reaction_dispatch.cpp`:
 
 1. `require_lf_worker` checks the call comes from an LF worker thread.
 2. Reset the per-reaction publication count, then `lf_time_advance_ros_clock()` pushes the
@@ -257,25 +278,34 @@ below. The steps, from `reaction_dispatch.cpp`:
    timer) is traced as expired and skipped.
 8. A timer the user cancelled (`is_canceled()`) is skipped until `reset()`; `reset()` does
    not shift the LF tick grid.
-9. Trace the callback start, then call `timer->execute_callback(call_info)`.
-
-The `rcl_timer_call_info_t` passed to `execute_callback` has zero timestamps.
-rclcpp ignores these fields for user-defined timer callbacks.
+9. Trace the callback start, then call `timer->execute_callback(call_info)`. The
+   timestamps of the `rcl_timer_call_info_t` are zero; rclcpp ignores them for
+   user-defined timer callbacks.
 
 #### `ros2_lf_invoke_sub(self, reaction_id, topic)`
 
-Called from every subscription reaction body. Steps:
+Called from every subscription reaction body. It returns `1` if the callback ran and
+`0` otherwise, so the reaction counts a write on its stub outputs only for a callback
+that ran. It delegates to `ros2_lf_invoke_sub_n` with no owed samples. The steps:
 
-1. `lf_time_advance_ros_clock()`
-2. Range-check `reaction_id`; the lifecycle and late-bind guards of the timer path apply too.
-3. Skip with a debug log when `g_handle_table[reaction_id].kind` is not `SUBSCRIPTION`.
-4. `sub->take_type_erased(message, message_info)` polls the DDS/rmw queue.
-5. If a message is available: `sub->handle_message(message, message_info)`.
-6. If no message is available: `RCLCPP_DEBUG` log (not an error, since the lfc
-   scheduler fires the reaction at the logical tag even when the DDS queue is
-   transiently empty under load).
+1. The LF worker check, the publication-count reset and `lf_time_advance_ros_clock()`
+   of the timer path.
+2. Range-check `reaction_id`; the lifecycle and late-bind guards of the timer path
+   apply too.
+3. Skip with a debug log when `g_handle_table[reaction_id].kind` is not `SUBSCRIPTION`;
+   trace and skip an expired subscription.
+4. Take under the subscription's `take_mode` and `take_timeout_ms` from its handle
+   entry, each replaced by its environment variable when set. When the trigger's writes
+   are recorded, the take matches the samples to this tag and delivers each of them;
+   otherwise it takes one message with `take_type_erased`.
+5. For each taken message, trace the callback start and call
+   `sub->handle_message(message, message_info)`.
+6. When no message is available, log at debug level. An empty queue is a normal
+   outcome: the LF runtime fires the reaction at its logical tag even when the DDS queue
+   is empty for a moment under load. A counted message that never arrives is passed to
+   the subscription's message-lost handler, if it has one.
 
-`topic` is used for debug logging only. The subscription handle knows its topic.
+The `topic` argument is unused; the handle entry carries the topic.
 
 #### Service dispatch
 
@@ -322,24 +352,24 @@ traced `LOST` once with one error log. `rclcpp_action` exposes no QoS event hand
 for its internal entities, so the deadline and message_lost handlers that topics get
 cannot be called for actions.
 
-While LF runs, the gate refuses an action send from a thread with no LF origin
-(`rcllf: refused`, logged once per action and channel, a `refused` trace line). The
-call is not forwarded.
+While LF runs, the gate refuses an action send from a thread with no LF origin and
+does not forward the call (`rcllf: refused`, logged once per action and channel, a
+`refused` trace line).
 
 - **`ros2_lf_action_external_register(self, goal_rid, wake, action)`** and
   **`ros2_lf_action_external_pending(self, goal_rid, entity)`** serve a server with
   no client inside the LF system. The server's on-ready callback counts each arriving
   request per entity (0 goal, 1 result, 2 cancel) and schedules a physical action. The
   reaction passes the pending count as its invoke's `count`. These tags are physical.
-- **`ros2_lf_action_server_shutdown(self, goal_rid)`** runs the kept pre-shutdown
-  callbacks of a server node, see `ros2_lf_runtime_shutdown()` above.
+- **`ros2_lf_action_server_shutdown(self, goal_rid)`** runs the kept
+  [pre-shutdown callbacks](#action-server-pre-shutdown-callbacks) of a server node.
 
 ---
 
 ### Other API groups
 
-Generated code calls these entry points; user code does not. The header comments define
-each signature.
+These entry points are for generated code; the header comments define each
+signature.
 
 | Group | Purpose |
 |---|---|
@@ -348,6 +378,7 @@ each signature.
 | `ros2_lf_runtime_shutdown_before_resign`, `_test_resign_delay` | Controlled shutdown before a federate resigns from the RTI; a test hook that delays the resign |
 | `ros2_lf_logical_time_ns` | Current logical time in nanoseconds |
 | `ros2_lf_invoke_sub_n` | Subscription dispatch for a trigger that owes several samples (`remaining`); returns the count dispatched |
+| `ros2_lf_invoke_sub_replay` | Start-tag dispatch of a `transient_local` subscription whose publisher publishes in its constructor: delivers the samples published before the start tag ([RCLLF-H018](diagnostic-codes.md#rcllf-h018)) |
 | `ros2_lf_topic_sent`, `_service_sent`, `_action_sent` | Count the publishes, requests or action sends a reaction made, so its output port is raised by that count |
 | `ros2_lf_output_deadline_arm` | Arm an output deadline for a topic's next publishes |
 | `ros2_lf_claim_publish` | Count a publish deferred to another thread for the running reaction (fault injection only) |
@@ -359,10 +390,54 @@ each signature.
 | `ros2_lf_xtag_*`, `ros2_lf_xfed_legacy_sent` | Cross-federate tag transport for legacy edges |
 | `ros2_lf_message_lost_context` | Inside a deadline or message-lost callback, what the callback was raised for |
 
-Return values: `ros2_lf_invoke_sub` returns `int` (1 if the callback ran, 0 otherwise, so the
-reaction counts a write on its stub outputs only for a callback that ran).
-`ros2_lf_invoke_timer` returns `void`. The action `invoke_*` functions take a `count` of
-samples, each with a bounded wait, and trace LOST for one that does not arrive.
+## Binding keys and `exec_config.json` { #exec-config-json }
+
+`execution.yaml` names nodes. The generated code uses a binding key instead, which
+identifies one node instance in every generated file: the reactor, its reaction IDs,
+the `ros2_lf_bind_node` call, the node registration and the `node_class` field of
+`exec_config.json`.
+
+| Instances of the C++ class | Binding key |
+|---|---|
+| exactly one | the class name, for example `SubscriberNode` |
+| two or more | `Class__<node key>`, for example `FeatureNode__primary_node` |
+
+The suffix is the node key with three changes: leading slashes are stripped, every
+character other than a letter, a digit or `_` becomes `_`, and runs of `_` become one.
+`/robot_1/timer_node` becomes `TimerNode__robot_1_timer_node`. When two node keys give
+the same suffix, `_h` and the first 6 hex digits of the SHA-1 of the node key are
+appended. Two `FeatureNode` instances therefore get two rows and can have different
+settings, for example one `block` and one `skip`. Adding a second instance of a class
+changes that class's key and its `RID_*` macro names. Your `execution.yaml` stays
+valid, because it names nodes.
+
+`colcon lf-generate` writes the resolved policy table as `exec_config.json` next to
+`system.json` and into the generated package. The startup log names the file the binding
+loaded, and [`ROS2_LF_EXEC_CONFIG`](environment-variables.md#ros2_lf_exec_config) points
+the binding at another file. For `pubsub_example` with the subscription set to `block`:
+
+```json
+{
+  "schema_version": 1,
+  "defaults": {
+    "take_mode": "skip",
+    "take_timeout_ms": 100
+  },
+  "subscriptions": [
+    {
+      "node_class": "SubscriberNode",
+      "topic": "sensor_data",
+      "take_mode": "block",
+      "take_timeout_ms": 50
+    }
+  ]
+}
+```
+
+The file carries only the keys the binding reads at run time. `topic` is the form the
+analysis recorded. The binding matches it against both the declared topic and the
+subscription's resolved name. In a federation every federate gets the whole table and
+logs a line for each bound subscription without a row.
 
 ## Internal Data Structures
 
@@ -492,11 +567,35 @@ synchronously. No DDS sample is taken and the clock thread is off, so the
 `/clock` race that ADR 0001 rejects cannot occur. Registered non-component
 nodes expose `get_clock()` and use the override directly.
 
+### `undefined reference to _lf_get_environments` { #lf-get-environments }
+
+The linker prints this error when a binary that uses the binding has no definition of
+`_lf_get_environments`. The shared library leaves the symbol undefined, and lfc defines
+it in the generated program.
+
+- **The library itself.** `CMakeLists.txt` passes `-Wl,--allow-shlib-undefined` in its
+  `target_link_options` line. If building the library fails with this error, check
+  that the line is still there.
+- **A test binary.** A test that reaches time-source code provides a stub:
+
+    ```cpp
+    #include "core/environment.h"
+    static environment_t g_stub_env;
+    int _lf_get_environments(environment_t ** envs) { *envs = &g_stub_env; return 1; }
+    ```
+
+- **The generated program.** lfc defines the symbol in the main C++ file it generates
+  for the program: `<Main>.cpp` under `src-gen/` in the build directory of the generated
+  package, or `<federate>.cpp` under `fed-gen/` for a federate. The error means that file was not compiled into the target. Check the
+  generated `CMakeLists.txt`.
+
 ---
 
 ## Clock gate (`clock_gate.cpp`, `clock_guard.cpp`)
 
-`clock_gate.cpp` is installed to `share/ros2_lf_binding/src` and compiled into
+The clock gate enforces the cases that the
+[ADR 0001 amendment of 2026-10-11](../design/adr/0001-lf-owns-time.md#amendment-2026-10-11-clock-uses-rcllf-refuses-or-reports)
+lists. `clock_gate.cpp` is installed to `share/ros2_lf_binding/src` and compiled into
 every generated executable next to `publication_gate.cpp`. It defines
 `rclcpp::Clock::now()`, `rclcpp::Clock::sleep_until()`,
 `rcl_clock_add_jump_callback()` and `rcl_clock_fini()`, calls a hook in
@@ -512,11 +611,11 @@ binding feeds the component's TimeSource and never holds them. The gate
 refuses only what it can identify reliably and fails open everywhere else.
 
 - A sleep on ROS time inside a reaction on a clock the binding attached stops
-  the program with a FATAL message naming the node and callback.
-  A sleep on any other clock is not checked, a component's clock included, so
-  a component that sleeps on ROS time in a reaction hangs. A sleep in a
-  constructor or on a thread the node starts itself is not checked either.
-  Steady and system clocks are untouched.
+  the program with a FATAL message naming the node and callback. The gate leaves
+  every other sleep unchecked: a sleep on any other clock, a component's clock
+  included (a component that sleeps on ROS time in a reaction hangs), a sleep in a
+  constructor or on a thread the node starts itself, and every sleep on a steady or
+  system clock.
 - A forward jump handler added to a clock the binding attached stops the
   program, whether it is an `rclcpp::JumpHandler` or a raw
   `rcl_clock_add_jump_callback()` callback. Exempt are the handler
@@ -530,33 +629,42 @@ refuses only what it can identify reliably and fails open everywhere else.
 The node and callback names come from `trace_callback_start()`, which every
 dispatch site calls before the user callback. The refusal ends the process with
 `_Exit` rather than an exception, since dispatch paths catch
-`std::runtime_error` from user code. The ADR 0001 amendment of 2026-10-11 lists
-every case.
+`std::runtime_error` from user code.
 
 ---
 
 ## Unit Tests
 
-The gtest suites are in [`packages/lf-frame/ros2_lf_binding/test/`](https://github.com/CPS-RWTH/rcllf/tree/main/packages/lf-frame/ros2_lf_binding/test) (more than fifty files). The suites for the modules on this page:
+The gtest suites are in [`packages/lf-frame/ros2_lf_binding/test/`](https://github.com/CPS-RWTH/rcllf/tree/main/packages/lf-frame/ros2_lf_binding/test) (more than fifty files). The suites for the RID table, the time source, the clock gate,
+the node clocks, the startup and stop bounds and reaction dispatch:
 
 | Suite | What it tests |
 |-------|---------------|
 | `test_rid_table` | `register_rid_entry`, `resize_handle_table`, `get_rid_entries`, default `HandleEntry` state |
 | `test_time_source` | `lf_clock_init` creates a `RCL_ROS_TIME` clock with override enabled, `lf_time_advance_ros_clock` sets the correct nanosecond value, and null-clock and zero-time guard paths |
-| `test_clock_gate` | A ROS-time sleep in a reaction on an attached clock and a forward jump handler added to an attached clock (rclcpp or raw rcl), stop the program with the expected message. Without the guard the sleep hangs and the handler fires at every tag. A sleep on a clock the node drives itself (even one that stands still for 3 s), on a component's clock, in a constructor, or on a reused clock address is not refused, as is a thread already sleeping when its clock is attached. Timers on LF clocks, steady sleeps, backward handlers, reads and several environments are covered |
+| `test_clock_gate` | A ROS-time sleep in a reaction on an attached clock and a forward jump handler added to an attached clock (rclcpp or raw rcl), stop the program with the expected message. Without the guard the sleep hangs and the handler fires at every tag. A sleep on a clock the node drives itself (even one that stands still for 3 s), on a component's clock, in a constructor, on a reused clock address, or in a thread already sleeping when its clock is attached passes unrefused. Timers on LF clocks, steady sleeps, backward handlers, reads and several environments are covered |
 | `test_node_clock` | `now()` of a registered `Node` and `LifecycleNode`, a timer clock and a component node built with the manager's `create_node_options()` equals the synthetic tag to the nanosecond |
 | `test_startup_bound` | A start whose node construction blocks for good in the rmw publish (the test defines `__rmw_publish` and stalls its first main-thread call) ends at `RCLLF_STARTUP_TIMEOUT_MS` with code 124 and the bound's message; a healthy start that reached the discovery wait is not cut off; a stop bound armed before the watchdog's exit decision (forced through a test-only expiry hook) governs the stuck start, one armed after it leaves the startup exit, and with `RCLLF_STOP_TIMEOUT_MS=0` a signal leaves the start to the startup bound |
-| `test_stop_bound` | (The bound re-arms on progress within `RCLLF_STOP_MAX_MS`). A process signalled while its LF stop cannot complete (a federate whose RTI is gone) still ends after `RCLLF_STOP_TIMEOUT_MS` with code 124, so does a process signalled during a teardown that blocks, a slow teardown without a signal is not cut off, and with `RCLLF_EXIT_WITH_PARENT=<launch pid>` it ends when its parent dies (ros2 launch exits on SIGTERM without stopping its processes), also when the parent died before init; `RCLLF_EXIT_WITH_PARENT=1` is refused |
+| `test_stop_bound` | The bound re-arms on progress within `RCLLF_STOP_MAX_MS`. A process signalled while its LF stop cannot complete (a federate whose RTI is gone) still ends after `RCLLF_STOP_TIMEOUT_MS` with code 124, so does a process signalled during a teardown that blocks, a slow teardown without a signal is not cut off, and with `RCLLF_EXIT_WITH_PARENT=<launch pid>` it ends when its parent dies (ros2 launch exits on SIGTERM without stopping its processes), also when the parent died before init; `RCLLF_EXIT_WITH_PARENT=1` is refused |
 | `test_reaction_dispatch` | Out-of-range and unbound `reaction_id` guard paths for `ros2_lf_invoke_timer`, `ros2_lf_invoke_sub`, and the service/action `invoke_*` family |
 
 Each suite that calls `_lf_get_environments` provides a local stub definition that
 injects a synthetic logical time, so the tests run without the lfc toolchain.
 
-Run inside Docker:
+### Running the tests { #colcon-test-reports-0-tests }
+
+The `test-binding` service configures the binding's build directory with
+`BUILD_TESTING=ON`, builds `test_rid_table`, `test_time_source` and
+`test_reaction_dispatch`, and runs these three suites with `ctest`:
 
 ```bash
 docker compose --profile lf run --rm test-binding
 ```
+
+`BUILD_TESTING` is on by default in an ament package, and the container's
+`colcon build` keeps it on. When `colcon test` reports 0 tests for
+`ros2_lf_binding`, the build directory was configured with `BUILD_TESTING=OFF`. The
+service above configures it again.
 
 ---
 
@@ -580,18 +688,18 @@ ros2_lf_runtime_load_nodes()        ← after node_factories.cpp registered the 
     LFComponentManager::load_component(pkg, class) × N
     non-component nodes built from their registered factories
 
-ros2_lf_runtime_wait_ready()        ← DDS discovery, before lfc sets the start time
+ros2_lf_runtime_wait_ready()        ← DDS discovery, before the LF runtime sets the start time
 
-lfc's main()
+main() of the generated program
     │
-    │  lfc initialisation phase — fires all startup reactions
+    │  LF runtime starts: fires all startup reactions
     ▼
 ros2_lf_bind_node("NodeClassA")
 ros2_lf_bind_node("NodeClassB")
     ...
     └─ g_handle_table[rid] = {timer|sub handle}
 
-    │  lfc steady-state — fires timer/sub reactions at logical tags
+    │  LF runtime runs: fires timer/sub reactions at logical tags
     ▼
 ros2_lf_invoke_timer(self, RID_X)
     lf_time_advance_ros_clock()
@@ -599,9 +707,9 @@ ros2_lf_invoke_timer(self, RID_X)
 
 ros2_lf_invoke_sub(self, RID_Y, "/topic")
     lf_time_advance_ros_clock()
-    sub->take_type_erased() → sub->handle_message()
+    take under take_mode / take_timeout_ms → sub->handle_message()
 
-    │  lfc shutdown
+    │  LF runtime shuts down
     ▼
 ros2_lf_runtime_shutdown()
     rclcpp::shutdown()

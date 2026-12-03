@@ -183,6 +183,22 @@ site must build with `mkdocs build --strict`.
 edit it by hand: regenerate it with `python3 -m colcon_lf.features.docs_table` from
 `tools/colcon_lf/` and commit the result. CI checks it for drift.
 
+Pages that carry `<!-- doccheck page -->` are run by `scripts/docs_check.py`: CI runs each
+command block marked `<!-- doccheck run -->` in the dev image and compares its output with
+the output block marked `<!-- doccheck expect -->` after it. On such a page every `bash`
+block needs a `run` or a `skip reason=...` marker, followed by one blank line.
+`scripts/docs_check.py --help` lists the markers. Run a page in the dev container:
+
+```bash
+python3 scripts/docs_check.py --pages getting-started/index.md
+```
+
+```text
+PASS getting-started/index.md:65 (rc 0, stopped, 6.3 s): 6 shown lines matched
+...
+SUMMARY: PASS (6 blocks, 2 skipped, 1 pages)
+```
+
 The docs follow a terse house style:
 
 - Short declarative sentences, no marketing adjectives, no "Overview" section that

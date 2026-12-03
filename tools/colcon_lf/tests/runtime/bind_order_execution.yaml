@@ -1,0 +1,16 @@
+# Copyright 2026 rcllf Contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# test_runtime_bind_order.py: the bind-before-dispatch race exists only when a
+# group timer dispatches at the start tag, where the bind startup reaction runs.
+# Timers fire first one period after start by default, so this pins all
+# six callback_group_example timers to offset 0.
+nodes:
+  callback_group_node:
+    timers:
+      timer_default_callback: {offset: 0}
+      timer_exclusive1_callback: {offset: 0}
+      timer_exclusive2_callback: {offset: 0}
+      timer_reentrant1a_callback: {offset: 0}
+      timer_reentrant1b_callback: {offset: 0}
+      timer_reentrant2_callback: {offset: 0}

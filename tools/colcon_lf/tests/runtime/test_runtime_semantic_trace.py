@@ -152,17 +152,18 @@ def test_rmw_bypass_is_uncovered_and_exits_3(tmp_path):
 # The W3 missing dispatch on the LTTng dispatch_end and in the trace_corr JSON
 # of the same run. Expected values from the fixture source, as in
 # test_runtime_correspondence: `one` publishes ordinal t at elapsed
-# (t - 1) * 200 ms, so dropping ordinal 2 makes it missing at its tag
-# (200 ms, 0). /corr/a is a local edge: writer and reader share the
+# t * 200 ms (the timer fires first one period after start, as in rclcpp),
+# so dropping ordinal 2 makes it missing at its tag (400 ms, 0).
+# /corr/a is a local edge: writer and reader share the
 # CorrBringup process, so it is decided when the publish returns and has no
-# cutoff (docs/features/missing-messages.md "Edges inside one federate
-# have no cutoff"). The dropped sample ends LOST at once, its T of 100 ms
+# cutoff (docs/features/missing-messages.md "Inside one process: present
+# or the run fails"). The dropped sample ends LOST at once, its T of 100 ms
 # (corr_many_execution.yaml) only sizes the lag bound, and the cutoff a timed
-# edge would get, 200 + 0 + 100 = 300 ms after the start tag, does not exist:
+# edge would get, 400 + 0 + 100 = 500 ms after the start tag, does not exist:
 # dispatch_end.cutoff is the sentinel -1 and the JSON's cutoff_elapsed -1. With
 # both hooks registered the deadline hook names the dispatch.
 W3_DROP_ORDINAL = 2
-W3_DROP_TAG_ELAPSED_NS = (W3_DROP_ORDINAL - 1) * 200_000_000
+W3_DROP_TAG_ELAPSED_NS = W3_DROP_ORDINAL * 200_000_000
 W3_T_NS = 100_000_000
 
 
@@ -296,6 +297,9 @@ def test_stock_pubsub_claims_are_unsupported(tmp_path):
                           for c in claims), claims
 
 
+FED_PUB_PERIOD_NS = 500_000_000  # pubsub_example publisher timer
+
+
 def _federated_case():
     install = rts._PACKAGES_ROOT / "install"
     pkgs = sorted(p.name for p in install.glob("lf_generated_pubsub_example_bringup*_federated"))
@@ -318,9 +322,9 @@ def test_federated_pubsub_every_federate_traced_without_manifest_mismatch(tmp_pa
     for c in block["claims"]:
         assert not any("manifest_mismatch" in x or "missing_producer" in x for x in c["integrity_codes"]), c
     # lf_start carries the RTI-negotiated start tag, the same in
-    # every federate. The publisher's timer has offset 0, so the earliest
-    # dispatch of the federation is at that tag, and no federate dispatches
-    # before it.
+    # every federate. The publisher's 500 ms timer fires first one period after
+    # start, as in rclcpp, so the earliest dispatch of the federation is
+    # 500 ms after that tag, and no federate dispatches before it.
     starts, firsts = {}, {}
     for pid in sorted({e.pid for e in begins}):
         mine = [e for e in events if e.pid == pid]
@@ -330,6 +334,6 @@ def test_federated_pubsub_every_federate_traced_without_manifest_mismatch(tmp_pa
         starts[pid], firsts[pid] = ls[0], min(tags)
         assert ls[0] <= min(tags), (pid, ls[0], min(tags))
     first = min(firsts.values())
-    assert set(starts.values()) == {first}, (
-        f"lf_start_time_ns per federate {starts} is not the first dispatch tag {first} "
+    assert set(starts.values()) == {first - FED_PUB_PERIOD_NS}, (
+        f"lf_start_time_ns per federate {starts} is not 500 ms before the first dispatch tag {first} "
         f"(off by {sorted(first - s for s in starts.values())} ns)")

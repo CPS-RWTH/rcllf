@@ -447,6 +447,9 @@ def emit_rid_init_cpp(
             if getattr(e, "tardy_drop", False):
                 # A late record on a decentralized link is lost, not fatal.
                 lines.append(f"  ros2_lf_binding::set_corr_edge_tardy_drop({e.edge_id});")
+            if getattr(e, "zero_link", False) and e.role == "egress":
+                # A message of a timeout stop tag (T, 0) lands on (T, 0).
+                lines.append(f"  ros2_lf_binding::set_corr_edge_zero_link({e.edge_id});")
             if getattr(e, "control_stop", False) and e.role == "ingress":
                 # A missing COMPLETE record stops LF, not only reports.
                 lines.append(f"  ros2_lf_binding::set_corr_edge_control_stop({e.edge_id});")

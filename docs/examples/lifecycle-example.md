@@ -1,14 +1,17 @@
-# lifecycle_example
+# Lifecycle Nodes
 
-A managed lifecycle node that publishes only after it has been configured and
-activated. Under rcllf the generated program drives the lifecycle before it hands the
-node's timer to the LF scheduler.
+`lifecycle_example` is a managed lifecycle node that creates its timer when it is
+activated. When the generated program starts, rcllf connects each timer and
+subscription of a node to its reaction, and the log calls this binding. rcllf binds the
+timers and subscriptions that exist at that moment, so the generated program
+configures and activates a lifecycle node before it binds the node's timer.
 
-## What it shows
+## What the package holds
 
 - **Node:** `LifecycleExampleNode` extends `rclcpp_lifecycle::LifecycleNode`.
 - **State callbacks:** `on_configure`, `on_activate`, `on_deactivate`, `on_cleanup`.
-- The publisher is created in `on_configure`; the 1 s timer starts in `on_activate`.
+- **Publisher and timer:** `on_configure` creates the publisher, and `on_activate`
+  starts the 1 s timer.
 
 ## Run with stock ROS 2
 
@@ -26,7 +29,7 @@ docker compose run --rm dev ros2 launch lifecycle_example lifecycle_node.launch.
 [lifecycle_node-1] [INFO] [...] [lifecycle_node]: Publishing: 'Lifecycle tick: 1'
 ```
 
-The launch file configures and activates the node, then a tick is published every
+The node's `main()` configures and activates the node. Then a tick is published every
 second.
 
 ## Run under rcllf
@@ -48,19 +51,28 @@ ros2 lf launch lifecycle_example lifecycle_node
 [LifecycleNode-1] [INFO] [...] [lifecycle_node]: Publishing: 'Lifecycle tick: 1'
 ```
 
-The generated program configures and activates the node before it binds the timer,
-then the ticks publish once per second.
+The first two lines come from the node's own state callbacks. The third line comes
+from rcllf and says that it made both transitions. After that the timer is bound, and
+a tick is published every second.
 
 ## What to look at
 
-- **Activation before binding.** rcllf binds only the timers and subscriptions that
-  exist when the program starts. This timer is created in `on_activate`, so the
-  generated program activates the node first. For a node that a supervisor activates
-  later, set `auto_transition: false`; see
-  [Lifecycle auto-transition](../features/execution-config.md#lifecycle-auto-transition).
+- **Who activates the node.** In the stock run the node's `main()` calls
+  `configure()` and `activate()`. The generated program creates the node itself in
+  place of `main()` and makes both transitions at start.
+- **A node that something else activates.** Set `auto_transition: false` for the node
+  in `execution.yaml` when a supervisor node or `ros2 lifecycle set` activates it. The
+  node then stays idle, and its callbacks run only while it is active.
 - **What the analyzer read.** In
-  `lf-analysis/lifecycle_example/lifecycle_node/system.json` the node has
-  `base_class` `rclcpp_lifecycle::LifecycleNode` and `lifecycle_callbacks`
-  `["on_configure", "on_activate", "on_deactivate", "on_cleanup"]`, one timer
-  (`period_ms` 1000.0, `callback` `timer_callback`) and one publisher on
-  `lifecycle_output`.
+  `lf-analysis/lifecycle_example/lifecycle_node/system.json` the node has `base_class`
+  `rclcpp_lifecycle::LifecycleNode` and lists its four state callbacks under
+  `lifecycle_callbacks`.
+
+## Next
+
+- Next: [Components](component-example.md) adds a composable node that is loaded from
+  a shared library.
+- Going deeper:
+  [Lifecycle auto-transition](../features/execution-config.md#lifecycle-auto-transition)
+  in the `execution.yaml` reference has the setting and what a transition at run time
+  does.

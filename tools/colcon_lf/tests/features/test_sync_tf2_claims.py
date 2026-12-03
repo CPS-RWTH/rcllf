@@ -47,15 +47,17 @@ def test_resolved_model_page_does_not_call_tf2_detection_missing():
     assert "#49" not in page, "docs/reference/resolved-model.md cites a closed tracker issue"
     limitations = page.split("## Limitations", 1)[1]
     # tf2 converts in one form and every other form is refused with
-    # an R002 subcode; take() stays detected and unsupported.
-    for phrase in ("`take()` is detected, not supported",
+    # an R002 subcode; take() stays detected and refused.
+    for phrase in ("rcllf detects `take()` and refuses it",
                    "#mechanism.take` record with reason RCLLF-R002",
                    "`colcon lf-generate` exits 1",
-                   "tf2 is supported in one form only",
-                   "refuses\n  `tf_listener` with `tf2_direct_lookup`",
-                   "Acknowledging RCLLF-R002 lets generation go on without making tf2 deterministic",
+                   "refuses `tf_listener` with\n  `tf2_direct_lookup`",
                    # The user page names no tracker number; it points to the tf2
                    # feature page instead.
-                   "tf2 is supported in one form only ([tf2 lookups](../features/tf2.md))"):
+                   "rcllf supports tf2 in one form ([tf2 lookups](../features/tf2.md))"):
         assert phrase in limitations, (
             f"resolved-model.md Limitations no longer states {phrase!r}")
+    # The fail-closed gate section states what an acknowledgement does.
+    assert ("Acknowledging RCLLF-R002 lets generation go on without\n    making tf2 "
+            "deterministic") in page, (
+        "resolved-model.md no longer states what acknowledging RCLLF-R002 does")

@@ -1,9 +1,13 @@
 # Copyright 2026 rcllf Contributors
 # Licensed under the Apache License, Version 2.0
-"""RCLLF-H015: a node inherits endpoint-creating code from a template base.
+"""RCLLF-H015: a node inherits endpoints from a template base the analyzer cannot substitute.
 
-The analyzer cannot walk a template base's constructor, so the endpoints
-it creates would silently be missing from the generated system.
+A template base with type parameters is analysed with the node's arguments
+substituted (``template_base.py``). The other forms (a value or template
+template parameter, a parameter pack, a base that is itself a template or
+depends on a parameter, partial or explicit specialisations, members defined
+outside the class body) cannot be, so the endpoints their constructors create
+would be missing from the generated system.
 """
 
 from __future__ import annotations
@@ -11,6 +15,8 @@ from __future__ import annotations
 from colcon_lf.features.diagnostics import (
     DetectionContext,
     Diagnostic,
+    Outcome,
+    PlaygroundCase,
     Severity,
     Support,
 )
@@ -31,8 +37,10 @@ def detect(ctx: DetectionContext) -> list[Diagnostic]:
                     topic=fact.get("topic"),
                     message=(
                         f"node '{node_key}' inherits endpoint-creating code from "
-                        f"template base {fact['base']} ({fact.get('calls', '')}); "
-                        "not supported, see issue"
+                        f"template base {fact['base']} ({fact.get('calls', '')}), "
+                        f"which cannot be analysed: {fact.get('reason', 'not substituted')}. "
+                        "Give the template type parameters only and define its members "
+                        "in the class body, or use a non-template base"
                     ),
                 )
             )
@@ -42,17 +50,27 @@ def detect(ctx: DetectionContext) -> list[Diagnostic]:
 MODULE = register(
     FeatureModule(
         feature_id="inheritance.template_base_endpoints",
-        title="Node inherits endpoints from a template base",
+        title="Node inherits endpoints from a template base it cannot substitute",
         support=Support.REJECT,
         codes=(CODE_H015,),
         severity={CODE_H015: Severity.ERROR},
         detect=detect,
         conversion=(
-            "error: endpoints created in a template base class are not extracted; generation refuses the node unless RCLLF-H015 is acknowledged."
+            "error: a template base whose arguments cannot be substituted (a value or "
+            "template template parameter, a parameter pack, a template or dependent base "
+            "of its own, partial or explicit specialisations, members defined outside the "
+            "class body) is not extracted; generation refuses the node unless RCLLF-H015 "
+            "is acknowledged."
         ),
-        playground=None,
+        playground=PlaygroundCase(
+            example="template_base_fixture/tb_scaled",
+            expected_outcome=Outcome.REJECT,
+            expected_codes=(CODE_H015,),
+        ),
         docs_entry=(
-            "Node inherits endpoints from a template base (refused at generation)"
+            "Node inherits endpoints from a template base with a value parameter, a "
+            "parameter pack, a template base of its own, specialisations or members "
+            "defined outside the class (refused at generation)"
         ),
     )
 )

@@ -1,21 +1,21 @@
-# component_example
+# Components
 
-A composable node: built as a shared library and loaded into a component container at
-run time, instead of running as its own executable.
+`component_example` is a composable node. Under stock ROS 2 a `component_container`
+process loads it from a shared library. Under rcllf the generated program loads the
+library itself and runs the node like any other node, so no container process starts.
 
-## What it shows
+## What the package holds
 
 - **Node:** `ComponentNode` with an `explicit ComponentNode(const rclcpp::NodeOptions&)`
   constructor and a 1 s timer that publishes on `component_output`.
 - **Registration:** `RCLCPP_COMPONENTS_REGISTER_NODE(component_example::ComponentNode)`.
-- **CMake:** `add_library()` (not `add_executable()`) and
-  `rclcpp_components_register_nodes()`.
+- **CMake:** `add_library()` and `rclcpp_components_register_nodes()`.
 - **Launch:** a `ComposableNodeContainer` that loads the component.
 
 ## Run with stock ROS 2
 
-The first start of the dev container does not build this package, so select it with
-`ENTRYPOINT_PACKAGES`:
+The default container start builds only the examples marked "yes" in the
+[overview](index.md). Select this package with `ENTRYPOINT_PACKAGES`:
 
 ```bash
 docker compose run --rm -e ENTRYPOINT_PACKAGES="component_example" dev \
@@ -34,8 +34,8 @@ The container loads the component, which publishes a tick every second.
 
 ## Run under rcllf
 
-Start the dev container with the same selection
-(`docker compose run --rm -e ENTRYPOINT_PACKAGES="component_example" dev`), then:
+Start the dev container with the same selection and without the `ros2 launch` line.
+Inside it:
 
 ```bash
 cd packages
@@ -57,16 +57,23 @@ Launching LF-controlled system: component_example/component_node
 [ComponentNodeSystem-1] [INFO] [...] [component_node]: Publishing: 'Component tick: 1'
 ```
 
-The generated program loads the same component and binds its timer.
+The `lf_component_manager` lines replace the `component_container` lines of the stock
+run. After them the timer is bound, and the node publishes the same ticks.
 
 ## What to look at
 
-- **No container under rcllf.** The generated program is one process whose
-  `lf_component_manager` loads the component library itself, so no
-  `component_container` process starts.
+- **The component manager.** `lf_component_manager` is the part of the rcllf binding
+  that loads component libraries inside the generated program. It creates the node
+  without adding it to an executor, so the LF runtime alone calls the node's
+  callbacks.
 - **What the analyzer read.** In
   `lf-analysis/component_example/component_node/system.json` the node `component_node`
-  has `is_component` `true` and `qualified_name` `component_example::ComponentNode`,
-  one timer (`period_ms` 1000.0) and one publisher on `component_output`. The
-  `launch_graph` entry for the node records `composable_container`
-  `component_container`.
+  has `is_component` `true` and `qualified_name` `component_example::ComponentNode`.
+  Its `launch_graph` entry records the container, `component_container`.
+
+## Next
+
+- Next: [Callback Groups](callback-group-example.md) adds MutuallyExclusive and
+  Reentrant groups, which decide which callbacks may overlap.
+- Going deeper: [Architecture](../design/architecture.md) shows the parts of the
+  generated program and how the binding loads your nodes.

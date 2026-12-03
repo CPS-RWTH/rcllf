@@ -2,12 +2,12 @@
 # Licensed under the Apache License, Version 2.0
 """CI-exercise the tutorial command sequences.
 
-These tests pin the exact command sequences documented in
-``docs/tutorials/porting-guide.md`` ("Verify it worked" blocks, one per
-system part: timers, publishers/subscriptions, components, launch files)
-and ``docs/tutorials/bring-your-own-code.md`` (Stage 1 — Analyze). **If a
-test here fails after a CLI change, update BOTH the affected docs page(s)
-and this file** — the two must never drift apart.
+These tests run the analyze, configure and generate command sequence for
+one example package per system part (timers, publishers/subscriptions,
+components, launch files), and the ``lf-analyze`` command without
+``--format`` that ``docs/getting-started/first-lf-run.md`` and
+``docs/reference/cli.md`` show. **If a test here fails after a CLI change,
+update the docs pages that show the command and this file together.**
 
 Unlike ``tests/playground/test_playground_cases.py`` (Phase 7), which calls
 ``colcon_lf.verb.analyze._analyze_one`` / ``colcon_lf.verb.generate.
@@ -30,9 +30,7 @@ soundness checker): ``colcon lf-build``, ``ros2 lf launch`` — both need the
 ``lfc``/reactor-c toolchain built, too heavy for per-commit CI; and
 ``lf-eval``/``lf-bench`` — the benchmark suite has its own, heavier CI story
 (see ``docs/benchmark/index.md``). The "Run"/"Evaluate" stages remain
-documented-but-not-CI-exercised, exactly as
-``docs/tutorials/bring-your-own-code.md``'s own "What's actually verified
-here" section discloses.
+documented but not CI-exercised by this suite.
 
 Note on ``lf-configure``/``lf-generate`` scoping: as both verbs
 accept **either** ``--system-json <path>`` (one exact analysis) **or**
@@ -98,10 +96,10 @@ def _assert_ok(result: subprocess.CompletedProcess, what: str) -> None:
 
 
 class TestPortingGuideVerifyItWorked:
-    """Shell the exact "Verify it worked" command blocks from porting-guide.md."""
+    """Shell the per-part command sequences on the example packages."""
 
     def test_timers(self):
-        """docs/tutorials/porting-guide.md#timers "Verify it worked"."""
+        """Timers: timer_example."""
         analyze = _run(
             [
                 "colcon",
@@ -152,7 +150,7 @@ class TestPortingGuideVerifyItWorked:
         _assert_ok(generate, "colcon lf-generate --target-lfc (timer_example)")
 
     def test_pubsub(self):
-        """docs/tutorials/porting-guide.md#publishers-subscriptions "Verify it worked"."""
+        """Publishers and subscriptions: pubsub_example."""
         analyze = _run(
             [
                 "colcon",
@@ -223,7 +221,7 @@ class TestPortingGuideVerifyItWorked:
         assert entry.has_launch, "ros2lf discovery did not see the --target-lfc launch file"
 
     def test_components(self):
-        """docs/tutorials/porting-guide.md#components "Verify it worked"."""
+        """Components: component_example."""
         analyze = _run(
             [
                 "colcon",
@@ -269,7 +267,7 @@ class TestPortingGuideVerifyItWorked:
         _assert_ok(generate, "colcon lf-generate --target-lfc (component_example)")
 
     def test_launch_files(self):
-        """docs/tutorials/porting-guide.md#launch-files "Verify it worked".
+        """Launch files: system_bringup.
 
         Stops short of ``ros2 lf list`` (needs the built lfc binary — deferred
         per this module's docstring); asserts through lf-generate only.
@@ -321,13 +319,13 @@ class TestPortingGuideVerifyItWorked:
 
 
 def test_bring_your_own_code_stage1_analyze_no_format_flag():
-    """docs/tutorials/bring-your-own-code.md Stage 1 command, without --format.
+    """lf-analyze without --format, as the docs show it.
 
-    The bring-your-own-code guide's Stage 1 example
-    (``colcon lf-analyze --package pubsub_example --launch-file
-    bringup.launch.py``) omits ``--format`` entirely (default: ``all``,
-    per the verb's argparse default) — pinned separately from the
-    porting-guide's ``--format json`` invocation above. Re-analyzing the
+    docs/reference/cli.md runs ``colcon lf-analyze --package pubsub_example
+    --launch-file bringup.launch.py``, and docs/getting-started/first-lf-run.md
+    runs ``colcon lf-analyze`` the same way. Both omit ``--format`` entirely
+    (default: ``all``, per the verb's argparse default), pinned separately
+    from the ``--format json`` runs above. Re-analyzing the
     same package/launch-file pair here is intentionally idempotent.
     """
     result = _run(

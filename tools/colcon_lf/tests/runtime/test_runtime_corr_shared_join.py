@@ -9,7 +9,9 @@ corr_sub_2 reads /corr/a with take_timeout_ms 150. corr_fanin_relay reads
 /corr/a and /corr/b (20 ms each) and republishes ``j-b<N>`` on /corr/j, which
 corr_relay_sink reads with 20 ms.
 
-All drains of /corr/a and /corr/b run at the release tag (t - 1) * 200 ms + d.
+Tick t runs at t * 200 ms (the timer's first tick is one period after start, as
+in rclcpp), so all drains of /corr/a and /corr/b run at the release tag
+t * 200 ms + d.
 The fan-in relay's /corr/b drain comes after its /corr/a drain in its reactor,
 so it sits at a higher LF level than corr_sub_2's drain. Every edge here is
 local and decided when its publish returns: no edge has a cutoff
@@ -71,12 +73,12 @@ def _check(log: str, *, dropped: bool) -> None:
                      r"T = 20000000 ns", log), "/corr/j's T is not its own 20 ms (a chained T is back)"
     dispatch = _events(log, "dispatch")
     lost = {2} if dropped else set()
-    want_x = [(t, (t - 1) * TICK_NS + D_NS, "LOST" if t in lost else "MATCHED")
+    want_x = [(t, t * TICK_NS + D_NS, "LOST" if t in lost else "MATCHED")
               for t in TICKS]
     assert _tags(dispatch, x) == want_x, f"edge {x} /corr/a to corr_sub_2: {_tags(dispatch, x)}"
     for key in (("CorrFaninRelay", "/corr/a"), ("CorrFaninRelay", "/corr/b")):
         e = edges[key]
-        assert _tags(dispatch, e) == [(t, (t - 1) * TICK_NS + D_NS, "MATCHED") for t in TICKS], (
+        assert _tags(dispatch, e) == [(t, t * TICK_NS + D_NS, "MATCHED") for t in TICKS], (
             f"edge {e} {key}: {_tags(dispatch, e)}")
     # Every edge is local and decided at publish, so none has a
     # cutoff (kNoCutoff, traced as -1).
@@ -84,7 +86,7 @@ def _check(log: str, *, dropped: bool) -> None:
     assert cuts and set(cuts.values()) == {-1}, f"a local edge has a cutoff: {cuts}"
     # No /corr/j sample is missing, also not the one published after the hold:
     # the hold drops nothing.
-    assert _tags(dispatch, j) == [(t, (t - 1) * TICK_NS + 2 * D_NS, "MATCHED") for t in TICKS], (
+    assert _tags(dispatch, j) == [(t, t * TICK_NS + 2 * D_NS, "MATCHED") for t in TICKS], (
         f"edge {j} /corr/j: {_tags(dispatch, j)}")
     heard = _sink_payloads(log)
     assert heard == [f"j-b{t}" for t in TICKS], f"sink heard {heard}"

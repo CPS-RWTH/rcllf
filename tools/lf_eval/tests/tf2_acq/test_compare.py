@@ -3,8 +3,9 @@
 """Reader and comparator of the tf2 acquisition showcase.
 
 The fixtures are the RCLLF_TF2/ACQ lines of two real converted runs of
-tf2_acq_example (2026-11-13, dev image with tf2_ros 0.36.23): the adapter as
-shipped, and the falsification mutant (RCLLF_TF2_TEST_MUTANT=latest_on_timeout)
+tf2_acq_example (re-recorded 2026-12-01 for the first timer tick one period
+after start; dev image with tf2_ros 0.36.23): the adapter as shipped,
+and the falsification mutant (RCLLF_TF2_TEST_MUTANT=latest_on_timeout)
 that answers a timed-out request with the latest transform. The hand table is
 the showcase's own corpus/t1_t7_expected.tsv, derived before the first run.
 """
@@ -42,10 +43,12 @@ def test_mutant_latest_on_timeout_is_named_at_the_t5_row():
 def test_outcome_stream_is_relative_and_drops_the_physical_wait():
     recs, _, origin = _load("converted.log")
     stream = tf2_acq.outcome_stream(recs, origin)
-    assert stream[0] == ("1\tok\t60000000\t0\t30000000\t0\t0.030000000,0.000000000,0.000000000,"
+    # T1: stamp 30 equals the sensor sample of 30 ms, x = 0.04 (corpus README).
+    assert stream[0] == ("1\tok\t60000000\t0\t30000000\t0\t0.040000000,0.000000000,0.000000000,"
                          "0.000000000,0.000000000,0.000000000,1.000000000\t-")
-    # T3 decided at the ingest of the 140 ms /tf, one microstep after its tag.
-    assert stream[2].startswith("4\tok\t140000000\t1\t125000000\t20000000\t0.125000000,")
+    # T3 decided at the ingest of the 130 ms /tf, one microstep after its tag,
+    # 10 ms after its request at 120 ms.
+    assert stream[2].startswith("4\tok\t130000000\t1\t125000000\t10000000\t0.135000000,")
     assert stream[3] == "3\treject\t145000000\t0\t90000000\t55000000\t-\textrapolation"
     assert stream[5] == "6\tfailure\t235000000\t0\t170000000\t55000000\t-\tunknown_frame"
     assert not any("wait_physical" in s for s in stream)

@@ -1,15 +1,17 @@
-# service_example
+# Services
 
-A ROS 2 service (request and response) between two nodes, with the
-`custom_interfaces/srv/ProcessData` service type. Under rcllf the request and its
-response are LF connections, so both are ordered in logical time.
+`service_example` has a client node that calls the service of a server node once per
+second. Under rcllf the request and the response are LF connections. The request, its
+handling by the server and the response callback run at one logical time, in this
+order.
 
-## What it shows
+## What the package holds
 
-- **Server node** `ServiceServerNode`: a service server on `process_data`; its callback
+- **Server node** `ServiceServerNode`: a service server on `process_data` with the
+  type `custom_interfaces/srv/ProcessData`. Its callback
   `handle_process_data(request, response)` computes a sum or an average.
 - **Client node** `ServiceClientNode`: a 1 s timer sends a request to `process_data`,
-  alternating `sum` and `average`, and a response callback logs the result.
+  in turn `sum` and `average`. A response callback logs the result.
 
 ```text
 ServiceClientNode --[process_data: ProcessData]--> ServiceServerNode
@@ -34,8 +36,7 @@ docker compose run --rm dev ros2 launch service_example bringup.launch.py
 ```
 
 The client sends one request per second. Each is followed by the server's log line and
-the client's result. The next results are `6.20` (sum), `1.57` (average), `6.40`
-(sum), and so on.
+the client's result.
 
 ## Run under rcllf
 
@@ -62,41 +63,49 @@ Launching LF-controlled system: service_example/bringup
 [Bringup-1] [INFO] [...] [service_example.service_client]: Sending request: method='average', 4 values
 ```
 
-Both nodes run in one generated program. Three callbacks are bound as LF reactions,
-then the same requests and results follow. The first request goes out at once, at the
-program's start tag, because an LF timer starts at offset 0 (see
-[timer_example](timer-example.md)).
+Both nodes run in one generated program. The three `Bound` lines list the callbacks,
+and the same requests and results follow.
 
 ## What to look at
 
-- **The timer that sends a request.** The analyzer sees that `timer_callback` calls
-  `async_send_request`, so it binds it as `srv_send` (a timer reaction that sends a
-  request), not as a plain timer.
+- **The timer that sends a request.** The first `Bound` line names the client's timer
+  `srv_send`. The analyzer saw that `timer_callback` calls `async_send_request`, so
+  the reaction of this timer also reports the request to LF.
 - **The generated LF program.** `lf-analysis/service_example/bringup/lf/Bringup.lf`
-  holds one reactor per node. Simplified, the request and the response are LF
-  connections:
+  holds one reactor per node. These are its reactions and connections for the
+  service, without the code inside the reactions:
 
     ```text
     reactor ServiceClientNode_DefaultGroup
-      timer t_timer_callback(0, 1000 msec)
-      reaction(t_timer_callback) -> process_data_req       // sends the request
-      reaction(process_data_resp)                          // runs the response callback
+        timer t_timer_callback(1000 msec, 1000 msec)
+        reaction(t_timer_callback) rcllf_bound -> process_data_req
+        reaction(process_data_resp) rcllf_bound
 
     reactor ServiceServerNode_DefaultGroup
-      reaction(process_data_req) -> process_data_resp      // runs handle_process_data
+        reaction(process_data_req) rcllf_bound -> process_data_resp
 
     main reactor Bringup
-      client.process_data_req  -> server.process_data_req  after 0
-      server.process_data_resp -> client.process_data_resp after 0
+        service_example_service_client.process_data_req -> service_example_service_server.process_data_req after 0
+        service_example_service_server.process_data_resp -> service_example_service_client.process_data_resp after 0
     ```
 
-    `after 0` delays by one microstep, not by time: a request sent at
-    [tag](../design/glossary.md#tag) `(T, m)` is handled at `(T, m+1)` and the
-    response callback runs at `(T, m+2)`, all at the same logical time `T`. See
-    [LF Code Generation: Service Reactions](../design/lf-generation.md#service-reactions)
-    for the full mapping.
-- **What the analyzer read.** In `lf-analysis/service_example/bringup/system.json`
-  the server node lists `service_servers` with `service_name` `process_data` and
-  `callback` `handle_process_data`; the client node lists `service_clients` with
-  `service_name` `process_data` and one timer (`period_ms` 1000.0). The top-level
-  `communication.services` entry links the two.
+    The client's first reaction runs `timer_callback` and writes the port
+    `process_data_req`. The server's reaction reads that port and runs
+    `handle_process_data`. The client's second reaction runs the response callback.
+
+- **One logical time for the whole call.** A connection with `after 0` moves the
+  receiving reaction to the next microstep, the counter that orders events at the
+  same logical time. A request sent at logical time T and microstep m is handled at
+  microstep m+1, and the response callback runs at microstep m+2. All three have the
+  logical time T, so a node clock read in any of them returns the same value.
+- **What the analyzer read.** In `lf-analysis/service_example/bringup/system.json` the
+  server node lists the service under `service_servers` and the client node under
+  `service_clients`. The top-level `communication.services` entry links the two.
+
+## Next
+
+- Next: [Actions](action-example.md) adds a goal that runs over many steps, with
+  feedback for each step and a result at the end.
+- Going deeper:
+  [The Generated Program](../design/lf-generation.md#service-reactions) has the full
+  mapping of services to LF.

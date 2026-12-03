@@ -77,6 +77,9 @@ namespace ros2_lf_binding
     bool same_tag = false;
     /// A decentralized ingress edge, set by set_corr_edge_tardy_drop.
     bool tardy_drop = false;
+    /// An egress edge over a plain zero-delay federated connection
+    /// (centralized, d = 0), set by set_corr_edge_zero_link.
+    bool zero_link = false;
     /// exec-config `control_failure_policy: stop`. A missing COMPLETE
     /// record on this ingress edge requests an LF stop after the report.
     /// Set by set_corr_edge_control_stop.
@@ -105,6 +108,12 @@ namespace ros2_lf_binding
 /// record that arrives after its intended tag (publish tag + d) is dropped and
 /// its message reported lost, not fatal. Call after register_corr_edge.
   void set_corr_edge_tardy_drop(int edge_id);
+/// Admitted egress edge `edge_id` sends over a plain zero-delay federated
+/// connection (centralized, d = 0, no `after`), so a message sent at (t, m)
+/// lands on (t, m) and one sent at a timeout stop tag is delivered. The
+/// ingress infers its side (no tardy_drop). Refused at startup on another
+/// edge. Call after register_corr_edge.
+  void set_corr_edge_zero_link(int edge_id);
 /// A CONTROL_FAILURE (a sender activation without a COMPLETE record) on
 /// admitted ingress edge `edge_id` requests an LF stop, not only a report.
 /// Call after register_corr_edge of that edge.

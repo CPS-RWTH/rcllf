@@ -31,7 +31,9 @@ from tests.features.conftest import make_graph, make_node, make_sub
 # (H008) + 1 blocking service client module (H009)
 # + 1 BNA synchronizer module (H010 info)
 # + 1 thread action server module (H011)
-# + 1 intra-process module (H017).
+# + 1 intra-process module (H017)
+# + 1 transient_local constructor sample module (H018)
+# + 1 SUPPORTED template base module.
 EXPECTED_FEATURE_IDS = {
     "qos.qos_unknown",
     "qos.best_effort_input",
@@ -47,10 +49,12 @@ EXPECTED_FEATURE_IDS = {
     "actions.thread_server",
     "build.compile_variant_ambiguous",
     "endpoints.created_outside_scope",
+    "inheritance.template_base",
     "inheritance.template_base_endpoints",
     "main.work_outside_callbacks",
     "ipc.intra_process",
     "services.request_from_service_callback",
+    "qos.transient_local_constructor_sample",
     "core.timers",
     "core.pubsub",
     "core.message_filters",
@@ -74,7 +78,6 @@ NO_PLAYGROUND_MODULES = {
     # Fixture-driven (tests/node_analysis/test_r5fix_c.py): no packages/src example triggers them.
     "build.compile_variant_ambiguous",
     "endpoints.created_outside_scope",
-    "inheritance.template_base_endpoints",
     "main.work_outside_callbacks",
     # Fixture-driven (tests/features/test_request_from_service_callback.py): no packages/src example sends from a handler.
     "services.request_from_service_callback",
@@ -103,6 +106,7 @@ class TestRegistryPopulated:
             "RCLLF-H015",
             "RCLLF-H016",
             "RCLLF-H017",
+            "RCLLF-H018",
             "RCLLF-R001",
             "RCLLF-R002",
             "RCLLF-R003",
@@ -122,19 +126,22 @@ class TestRegistryPopulated:
         assert severity_for("RCLLF-H010") == Severity.INFO
         assert severity_for("RCLLF-H011") == Severity.ERROR
         assert severity_for("RCLLF-H017") == Severity.ERROR
+        assert severity_for("RCLLF-H018") == Severity.ERROR
 
     def test_severity_for_unknown_code_raises(self):
         with pytest.raises(KeyError):
             severity_for("RCLLF-DOES-NOT-EXIST")
 
-    def test_exactly_twenty_nine_modules_registered(self):
+    def test_exactly_thirty_one_modules_registered(self):
         """4 QoS-hazard + 10 SUPPORTED core + 1 extraction-hardening + 1
         lifecycle-chaining + 1 resolved-model gate + 1 out-of-scope-timer
         + 1 unmodeled-callback + 1 ROS-time sleep (RCLLF-H008)
         + 1 blocking service client (RCLLF-H009)
         + 1 BNA synchronizer (RCLLF-H010 info)
         + 1 thread action server (RCLLF-H011)
-        + 1 intra-process (RCLLF-H017).
+        + 1 intra-process (RCLLF-H017)
+        + 1 transient_local constructor sample (RCLLF-H018)
+        + 1 template base with type parameters (supported).
 
         The lifecycle-chaining module (RCLLF-H005) was added;
         the resolved-model gate module (RCLLF-R001-R003); the
@@ -143,7 +150,7 @@ class TestRegistryPopulated:
         unmodeled-callback module (RCLLF-H007).
         """
         assert set(REGISTRY.keys()) == EXPECTED_FEATURE_IDS
-        assert len(REGISTRY) == 29
+        assert len(REGISTRY) == 31
 
     def test_supported_core_modules_own_no_codes(self):
         core_ids = {fid for fid in REGISTRY if fid.startswith("core.")}

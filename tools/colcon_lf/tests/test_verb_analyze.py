@@ -86,6 +86,18 @@ class TestAnalyzeVerbStructure:
             args = parser.parse_args(["--format", fmt])
             assert args.format == fmt
 
+    def test_format_all_writes_svg_and_pdf(self):
+        # The help text says all = SVG and PDF; the mapping agrees.
+        from colcon_lf.verb.analyze import AnalyzeVerb, _viz_formats
+
+        assert _viz_formats("all") == ["svg", "pdf"]
+        assert _viz_formats("svg") == ["svg"]
+        assert _viz_formats("pdf") == ["pdf"]
+        parser = argparse.ArgumentParser()
+        AnalyzeVerb().add_arguments(parser=parser)
+        help_text = parser.format_help()
+        assert "all (SVG and PDF)" in help_text, help_text
+
     def test_output_path_default(self):
         from colcon_lf.verb.analyze import _output_path
 

@@ -5,6 +5,7 @@
 # Its server sends feedback and results from its own thread, which RCLLF-H011
 # refuses. The analysis reads both branches of the condition, so
 # the code is acknowledged here. Launched with use_action_full:=true, the
-# runtime still refuses those sends and logs each one.
+# runtime still refuses every such send and logs the first one per action and
+# kind of send.
 acknowledged_hazards:
   - RCLLF-H011

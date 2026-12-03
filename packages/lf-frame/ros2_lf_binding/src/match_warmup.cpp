@@ -18,6 +18,7 @@
 #include "match_warmup.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cinttypes>
 #include <cstdio>
 #include <cstdlib>
@@ -114,6 +115,13 @@ int64_t timeout_ms_from_env(int64_t default_ms)
   return static_cast<int64_t>(ms);
 }
 
+namespace
+{
+std::atomic<StepCheck> g_step_check{nullptr};
+}  // namespace
+
+void set_wait_step_check(StepCheck check) {g_step_check.store(check);}
+
 std::vector<Outcome> wait(const std::vector<Target> & targets, std::chrono::milliseconds timeout)
 {
   std::vector<Outcome> out;
@@ -147,6 +155,10 @@ std::vector<Outcome> wait(const std::vector<Target> & targets, std::chrono::mill
     }
     if (all || now >= deadline) {
       return out;
+    }
+    // A signal during the startup's discovery wait ends the process here.
+    if (const StepCheck check = g_step_check.load()) {
+      check("the discovery wait");
     }
     std::this_thread::sleep_for(kPollInterval);
   }

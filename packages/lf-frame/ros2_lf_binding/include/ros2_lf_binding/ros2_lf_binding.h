@@ -143,6 +143,14 @@ int ros2_lf_invoke_sub(void * self, int reaction_id, const char * topic);
 /// count is unknown (stub port counts callback runs), so a miss owes nothing (P17f).
 int ros2_lf_invoke_sub_n(void * self, int reaction_id, const char * topic, int remaining);
 
+/// Start-tag invoke of a subscription on a transient_local edge whose
+/// publisher publishes in its constructor, on a KeepLast(1) publisher
+/// (RCLLF-H018 refuses deeper ones). Delivers the samples published before
+/// the start tag that the reader holds, waiting up to the subscription's
+/// take timeout for the first, as stock ROS 2 delivers a late-joining
+/// transient_local reader the writer's history. Returns 1 if the callback ran.
+int ros2_lf_invoke_sub_replay(void * self, int reaction_id, const char * topic);
+
 /// Probe P17e (fix B): the number of publishes on `topic` (as named in the
 /// node's source, resolved against the node of `reaction_id`) this thread made
 /// inside the current invoke, and resets it. The generated reaction raises the

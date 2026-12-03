@@ -1,11 +1,12 @@
-# system_bringup
+# A Multi-Package System
 
-A top-level launch file that starts other example packages together: a namespace for
-some of them, launch arguments that switch parts on and off, and a parameter file
-handed to an included launch file. rcllf turns the whole launch tree into one LF
-program.
+`system_bringup` has one launch file that includes the launch files of the timer,
+publish-and-subscribe, service and parameter examples. It puts some of them into a
+namespace, switches parts on and off with launch arguments and hands a parameter file
+to an included launch file. rcllf turns the whole launch tree into one LF program with
+the same nodes and the same names.
 
-## What it shows
+## What the package holds
 
 `launch/system_bringup.launch.py` declares five launch arguments: `namespace`
 (default `robot_1`), `use_sim`, `use_multi_service`, `use_action_full` and
@@ -23,51 +24,39 @@ program.
 
 ## Run with stock ROS 2
 
-The first start of the dev container does not build this package, and the launch file
-includes `parameter_example`, which it does not build either. Select both:
+The default container start builds only the examples marked "yes" in the
+[overview](index.md). Select this package with `ENTRYPOINT_PACKAGES`, which also builds
+the packages it starts:
 
 ```bash
-docker compose run --rm -e ENTRYPOINT_PACKAGES="system_bringup parameter_example" dev \
+docker compose run --rm -e ENTRYPOINT_PACKAGES="system_bringup" dev \
   ros2 launch system_bringup system_bringup.launch.py
 ```
 
-With `system_bringup` alone the launch stops with
-`package 'parameter_example' not found`. With both, six processes start:
+Six processes start:
 
 ```text
 [timer_node-3] [INFO] [...] [robot_1.timer_node]: Timer node started.
 [service_server_node-4] [INFO] [...] [service_example.service_server]: Service server ready on 'process_data'
-[parameter_node-6] [INFO] [...] [parameter_node]: robot_name: ros2_lf_robot
+[parameter_node-6] [INFO] [...] [parameter_node]: robot_name: system_robot
 [parameter_node-6] [INFO] [...] [parameter_node]: Parameter node started.
 [publisher_node-1] [INFO] [...] [robot_1.publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
 [subscriber_node-2] [INFO] [...] [robot_1.subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
 [timer_node-3] [INFO] [...] [robot_1.timer_node]: Timer tick: 0
-[parameter_node-6] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
+[parameter_node-6] [INFO] [...] [parameter_node]: Robot: system_robot, Max speed: 3.000000
 [service_client_node-5] [INFO] [...] [service_example.service_client]: Sending request: method='sum', 4 values
 [service_server_node-4] [INFO] [...] [service_example.service_server]: Request: method='sum', 4 values
 [service_client_node-5] [INFO] [...] [service_example.service_client]: Result: 6.00, success=true, message='Computed sum'
 ```
 
-!!! warning "Known limitation: the parameter override does not reach parameter_example"
-    The parameter node prints `ros2_lf_robot`, not `system_robot`, in both runs.
-    `parameter_node.launch.py` does not declare a `params_file` argument and always
-    loads its own `config/params.yaml`, so the `params_file` value that
-    `system_bringup` passes is ignored. To run the node with the system values under
-    stock ROS 2, load the file directly:
-
-    ```bash
-    ros2 run parameter_example parameter_node --ros-args \
-      --params-file $(ros2 pkg prefix system_bringup)/share/system_bringup/config/system_params.yaml
-    ```
-
-    It then prints `robot_name: system_robot` and
-    `Robot: system_robot, Max speed: 3.000000`.
+`parameter_node.launch.py` takes the file as its `params_file` argument, so the node
+loads `system_params.yaml` and prints `robot_name: system_robot`. Its own
+`config/params.yaml` holds `ros2_lf_robot`.
 
 ## Run under rcllf
 
-Start the dev container with the same selection
-(`docker compose run --rm -e ENTRYPOINT_PACKAGES="system_bringup parameter_example" dev`),
-then:
+Start the dev container with the same selection and without the `ros2 launch` line.
+Inside it:
 
 ```bash
 cd packages
@@ -75,8 +64,8 @@ colcon lf --package system_bringup && source install/setup.bash
 ros2 lf launch system_bringup system_bringup
 ```
 
-The analysis prints `6 nodes, 1 topics, 1 services, 0 actions`. All six nodes run in
-one generated program:
+The Analyze step prints `6 nodes, 1 topics, 1 services, 0 actions`. All six nodes run
+in one generated program:
 
 ```text
 Launching LF-controlled system: system_bringup/system_bringup
@@ -90,40 +79,73 @@ Launching LF-controlled system: system_bringup/system_bringup
 [SystemBringup-1] [INFO] [...] [ros2_lf_binding]: Bound srv_send RID 4 (ServiceClientNode::timer_callback, period 1000000000 ns)
 [SystemBringup-1] [INFO] [...] [ros2_lf_binding]: Bound service client RID 5 (ServiceClientNode::process_data_response_callback, service 'process_data')
 [SystemBringup-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 6 (ParameterNode::timer_callback, period 1000000000 ns)
-[SystemBringup-1] [INFO] [...] [robot_1.timer_node]: Timer tick: 0
 [SystemBringup-1] [INFO] [...] [robot_1.publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
-[SystemBringup-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
-[SystemBringup-1] [INFO] [...] [service_example.service_client]: Sending request: method='sum', 4 values
 [SystemBringup-1] [INFO] [...] [robot_1.subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
+[SystemBringup-1] [INFO] [...] [robot_1.publisher_node]: Publishing: temp=21.0, humidity=41.0, pressure=1014.0
+[SystemBringup-1] [INFO] [...] [robot_1.timer_node]: Timer tick: 0
+[SystemBringup-1] [INFO] [...] [parameter_node]: Robot: system_robot, Max speed: 3.000000
+[SystemBringup-1] [INFO] [...] [service_example.service_client]: Sending request: method='sum', 4 values
+[SystemBringup-1] [INFO] [...] [robot_1.subscriber_node]: I heard: temp=21.0, humidity=41.0, pressure=1014.0
 [SystemBringup-1] [INFO] [...] [service_example.service_server]: Request: method='sum', 4 values
 [SystemBringup-1] [INFO] [...] [service_example.service_client]: Result: 6.00, success=true, message='Computed sum'
 ```
 
-Seven callbacks are bound as LF reactions, and the nodes log the same lines as in the
-stock run. The `Bound` lines appear in any order; the RIDs identify the reactions.
-All timers fire at once at the start tag, because an LF timer starts at offset 0 (see
-[timer_example](timer-example.md)).
+The seven `Bound` lines list the callbacks of the six nodes. Their order can change
+from run to run. The nodes log the same lines as in the stock run.
 
 ## What to look at
 
 - **The launch tree the analyzer read.** In
   `lf-analysis/system_bringup/system_bringup/system.json`, `launch_graph.root` is
-  `system_bringup.launch.py`: its `arguments` list holds the five launch arguments
-  with their `default_value`, and its `includes` and `groups` hold the included
-  launch files, one group with `namespace` `robot_1` around the pubsub and timer
-  includes.
-- **What the defaults leave out.** The analysis evaluates each condition with the
-  default arguments. `use_sim` is `false`, so `sim_timer` is not in `nodes`, and
-  the `use_multi_service`, `use_action_full` and `use_reentrant_fanout` includes
-  are left out. Pass `--launch-arg use_sim:=true` to `colcon lf-analyze` to change
-  that (see the [CLI Reference](../reference/cli.md#colcon-lf-analyze)).
-- **Resolved names.** `nodes` has six keys, each the node's full name with its
+  `system_bringup.launch.py`. Its `arguments` list holds the five launch arguments
+  with their defaults. Its `includes` and `groups` hold the included launch files,
+  with one group for the namespace `robot_1` around the pubsub and timer includes.
+- **Resolved names.** `nodes` has six keys. Each is the full name of a node with its
   namespace, for example `/robot_1/publisher_node` and
-  `/service_example/service_server`, and `communication.topics` lists
-  `/robot_1/sensor_data` with the namespace already applied.
-- **An acknowledged hazard.** The optional `action_full_example` server sends results
-  from a thread of its own, which
-  [RCLLF-H011](../reference/diagnostic-codes.md#rcllf-h011) refuses.
-  `lf/system_bringup.execution.yaml` lists `RCLLF-H011` under
-  `acknowledged_hazards`, so that optional include does not stop generation of the
-  rest of the system.
+  `/service_example/service_server`. `communication.topics` lists
+  `/robot_1/sensor_data`, with the namespace applied.
+- **Conditions take the default values.** The Analyze step evaluates each condition
+  with the default values of the launch arguments. `use_sim` is `false`, so `nodes`
+  holds neither `sim_timer` nor the nodes of the three optional includes.
+
+## Convert with another launch argument
+
+Pass a launch argument to the Analyze step with
+[`--launch-arg`](../reference/cli.md#colcon-lf-analyze), in the form that
+`ros2 launch` takes:
+
+```bash
+colcon lf --package system_bringup --launch-arg use_sim:=true
+```
+
+The Analyze step then finds `sim_timer` as a seventh node. The generated program keeps
+the value given at conversion, so another value needs another conversion.
+
+## Acknowledging a hazard
+
+The optional include `action_full_example` holds an action server that sends results
+from a thread of its own. rcllf reports this with
+[RCLLF-H011](../reference/diagnostic-codes.md#rcllf-h011) and refuses to generate the
+system. The check reads the node sources of both branches of a launch condition, so it
+reports the server although the include is off by default.
+
+The package therefore ships the file `lf/system_bringup.execution.yaml` with these
+lines:
+
+```yaml
+acknowledged_hazards:
+  - RCLLF-H011
+```
+
+A code under `acknowledged_hazards` lets generation go on, and the construct stays
+unsupported. When the system is converted with `use_action_full:=true`, the generated
+program refuses every send from that thread. It logs the first refused feedback and the
+first refused result of each action as an error naming RCLLF-H011.
+
+## Next
+
+- Next: [Closed Loop with a Simulator](brake-fusion.md) runs eight nodes in a closed
+  loop with a simulated vehicle.
+- Going deeper:
+  [What to Change in Your Code](../guides/porting-guide.md#launch-files) has the rules
+  for launch files: what the analyzer can evaluate and what it cannot.
