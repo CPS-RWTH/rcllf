@@ -90,6 +90,7 @@ D_NS = 0  # CLI default after-delay: ``after 0``
 FIRST, INJECT, LAST = 5, 10, 20
 FAN_B = 1000
 TIMEOUT_MS = 10  # the take bound of every case but late_in_time
+PERIOD_NS = 100_000_000  # take_writer_node's timer period
 
 # Per case: launch case, fault env, the tags whose delivery differs from the
 # tag's own samples, the message_lost reports as (tag, change), and the
@@ -152,13 +153,40 @@ def _own(case: str, tag: int) -> list[int]:
     return [tag, FAN_B + tag] if case == "take_fan" else [tag]
 
 
+def _lines_near(log: str, t_ns: int, window_ns: int = 300_000_000) -> str:
+    """The writer and reader lines whose time is within ``window_ns`` of ``t_ns``,
+    with that time as an offset from ``t_ns`` in ms, so a missing tick shows what
+    the writer logged instead."""
+    near = []
+    for line in log.splitlines():
+        m = re.search(r"\b(?:TSW tick=\d+ |TSR (?:lost )?)t=(\d+)", line)
+        if m and abs(int(m.group(1)) - t_ns) <= window_ns:
+            near.append(f"{(int(m.group(1)) - t_ns) / 1e6:+9.3f} ms  {line}")
+    return "lines near the missing tick:\n" + ("\n".join(near) or "(none)")
+
+
 def parse(log: str, d_ns: int = D_NS) -> dict:
-    """Deliveries and lost reports per tag index, shutdown counters, WARN counts."""
+    """Deliveries and lost reports per tag index, shutdown counters, WARN counts.
+
+    Every reader time up to tick ``LAST`` must be a logged writer tick plus
+    ``d_ns``. ``ros2 launch`` can drop the lines a child wrote just before the
+    SIGINT that stops the run: the writer's own ROS log file has them, the
+    launch output does not. The harness sends that SIGINT at least
+    ``settle_s`` after ``v=LAST``, so only lines of later ticks are lost. A
+    reader time after the writer's last logged tick that lies on the tick grid
+    past ``LAST`` is mapped by ``PERIOD_NS``; those tags are outside the checked
+    window."""
     tick_of = {int(t): int(k) for _, k, t in _TICK.findall(log)}
+    last_t = max(tick_of, default=None)
 
     def tag(t: str) -> int:
-        k = tick_of.get(int(t) - d_ns)
-        assert k is not None, f"reader time {t} is no writer tick + {d_ns} ns\n{log[-3000:]}"
+        w = int(t) - d_ns
+        k = tick_of.get(w)
+        if k is None and last_t is not None and w > last_t and (w - last_t) % PERIOD_NS == 0:
+            k = tick_of[last_t] + (w - last_t) // PERIOD_NS
+            k = k if k > LAST else None
+        assert k is not None, (f"reader time {t} is no writer tick + {d_ns} ns\n"
+                               f"{_lines_near(log, w)}\n{log[-3000:]}")
         return k
 
     delivered: dict[int, list[int]] = {}
@@ -269,3 +297,34 @@ def _check(monkeypatch, name: str, exp: dict, case: rts.RuntimeCase, d_ns: int,
     # No silent drop: every drop and every replaced sample is reported to
     # message_lost, change by change.
     assert sum(c for _, c in got["lost"]) == got["late_dropped"] + got["reader_lost"]
+
+
+_LOST_LINE_LOG = rts.FIXTURES_DIR / "take_skip_xfed_sigint_lost_line.log"
+
+
+def test_a_writer_line_launch_dropped_after_the_window_is_mapped_by_the_period():
+    """Recorded control_one run across federates whose SIGINT came 0.5 ms after
+    tick 26: the reader logged v=26 at tick 26's time, ros2 launch dropped the
+    writer's ``TSW tick=26`` line (the writer's ROS log file has it)."""
+    log = _LOST_LINE_LOG.read_text(encoding="utf-8")
+    assert "TSW tick=26" not in log and "v=26\n" in log
+    got = parse(log, XFED_D_NS)
+    assert {k: got["delivered"][k] for k in range(FIRST, LAST + 1)} == {
+        k: [k] for k in range(FIRST, LAST + 1)}
+    assert got["delivered"][26] == [26]
+    assert got["lost"] == []
+
+
+def test_a_writer_line_missing_inside_the_window_still_fails():
+    """The same run with the writer's tick 20 line removed: the reader's tick
+    20 time has no writer tick, and the message shows the lines around it."""
+    log = _LOST_LINE_LOG.read_text(encoding="utf-8")
+    t20 = re.search(r"TSW tick=20 t=(\d+)", log).group(1)
+    cut = "\n".join(line for line in log.splitlines() if "TSW tick=20 " not in line)
+    with pytest.raises(AssertionError) as err:
+        parse(cut, XFED_D_NS)
+    msg = str(err.value)
+    assert msg.startswith(f"reader time {t20} is no writer tick + 0 ns\n")
+    assert "lines near the missing tick:" in msg
+    assert f"+0.000 ms  [federate__take_reader-3] [INFO]" in msg
+    assert "-100.000 ms  [federate__take_writer-2] [INFO]" in msg

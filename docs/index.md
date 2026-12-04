@@ -27,7 +27,7 @@ rcllf is tested in Docker on x86_64 Linux and is experimental on
 Git, Docker 20.10 or later, Docker Compose v2 or later and about 8 GB of free memory.
 
 ```bash
-git clone --branch v0.2.1 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.2.2 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev

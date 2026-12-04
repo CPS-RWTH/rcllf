@@ -1,0 +1,154 @@
+[INFO] [launch]: All log files can be found below /tmp/home-vscode/.ros/log/2026-12-04-10-30-23-349406-c3a13e3bf218-2665
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [RTI-1]: process started with pid [2668]
+[INFO] [federate__take_writer-2]: process started with pid [2669]
+[INFO] [federate__take_reader-3]: process started with pid [2670]
+[federate__take_writer-2] [INFO] [1796380223.432418288] [ros2_lf_binding]: rcllf: startup bounded to 30000 ms (RCLLF_STARTUP_TIMEOUT_MS) up to the discovery wait; past it the process exits with code 124 without cleanup
+[federate__take_reader-3] [INFO] [1796380223.432738847] [ros2_lf_binding]: rcllf: startup bounded to 30000 ms (RCLLF_STARTUP_TIMEOUT_MS) up to the discovery wait; past it the process exits with code 124 without cleanup
+[RTI-1] RTI: Number of federates: 2
+[RTI-1] RTI: Listening for federates.
+[federate__take_writer-2] [INFO] [1796380223.452548671] [lf_component_manager]: ros2_lf_runtime_init: loaded execution policy from /workspace/packages/install/lf_generated_take_skip_fixture_takeone_federated_take_writer/share/lf_generated_take_skip_fixture_takeone_federated_take_writer/exec_config.json (1 subscription row(s))
+[federate__take_writer-2] [WARN] [1796380223.452696361] [ros2_lf_binding]: ROS2_LF_TAKE_TIMEOUT_MS=10 (alias of ROS2_LF_MAXWAIT_MS) overrides maxwait_ms for 1 of 1 configured subscription(s) and for the defaults, which every subscription without its own entry uses. An admitted correspondence edge keeps its generated timeout, which this variable does not change
+[federate__take_reader-3] [INFO] [1796380223.456178385] [lf_component_manager]: ros2_lf_runtime_init: loaded execution policy from /workspace/packages/install/lf_generated_take_skip_fixture_takeone_federated_take_reader/share/lf_generated_take_skip_fixture_takeone_federated_take_reader/exec_config.json (1 subscription row(s))
+[federate__take_reader-3] [WARN] [1796380223.456345104] [ros2_lf_binding]: ROS2_LF_TAKE_TIMEOUT_MS=10 (alias of ROS2_LF_MAXWAIT_MS) overrides maxwait_ms for 1 of 1 configured subscription(s) and for the defaults, which every subscription without its own entry uses. An admitted correspondence edge keeps its generated timeout, which this variable does not change
+[federate__take_writer-2] [INFO] [1796380223.457571172] [lf_component_manager]: ros2_lf_runtime_init: loading components from /workspace/packages/install/lf_generated_take_skip_fixture_takeone_federated_take_writer/share/lf_generated_take_skip_fixture_takeone_federated_take_writer/system.json
+[federate__take_reader-3] [INFO] [1796380223.464346560] [lf_component_manager]: ros2_lf_runtime_init: loading components from /workspace/packages/install/lf_generated_take_skip_fixture_takeone_federated_take_reader/share/lf_generated_take_skip_fixture_takeone_federated_take_reader/system.json
+[federate__take_writer-2] [INFO] [1796380223.465067348] [lf_component_manager]: Found 0 component instance(s) to load
+[federate__take_writer-2] [INFO] [1796380223.465686877] [lf_component_manager]: Found 1 non-component node(s) in registry
+[federate__take_writer-2] [INFO] [1796380223.465730107] [lf_component_manager]: Registered non-component node: TakeWriterNode
+[federate__take_writer-2] [INFO] [1796380223.465957877] [ros2_lf_binding.corr]: rcllf corr: legacy edge /take TakeWriterNode -> TakeReaderNode: burst_unbounded
+[federate__take_writer-2] [INFO] [1796380223.471711996] [ros2_lf_binding]: ros2_lf_match_warmup: stage=startup topic=/take side=writer have=1 want=1 matched=1 match_us=4291 lost=0
+[federate__take_writer-2] [INFO] [1796380223.471728946] [ros2_lf_binding]: ros2_lf_match_warmup: stage=startup targets=1 matched=1 timed_out=0 longest_match_us=4291 timeout_ms=5000
+[federate__take_reader-3] [INFO] [1796380223.471801356] [lf_component_manager]: Found 0 component instance(s) to load
+[federate__take_writer-2] [INFO] [1796380223.471915546] [lf_component_manager]: ros2_lf_runtime_wait_ready: waiting for 1 subscription(s) and 1 local publisher topic(s) to match (timeout 5000 ms)
+[federate__take_writer-2] [INFO] [1796380223.471990956] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/parameter_events side=reader have=6 want=1 matched=1 match_us=0 lost=0
+[federate__take_writer-2] [INFO] [1796380223.471998336] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/parameter_events side=writer have=6 want=1 matched=1 match_us=0 lost=0
+[federate__take_writer-2] [INFO] [1796380223.472012666] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready targets=2 matched=2 timed_out=0 longest_match_us=0 timeout_ms=5000
+[federate__take_writer-2] [INFO] [1796380223.472020726] [lf_component_manager]: ros2_lf_runtime_wait_ready: all subscriptions matched; LF start time anchored
+[federate__take_reader-3] [INFO] [1796380223.472484155] [lf_component_manager]: Found 1 non-component node(s) in registry
+[federate__take_reader-3] [INFO] [1796380223.472523145] [lf_component_manager]: Registered non-component node: TakeReaderNode
+[federate__take_reader-3] [INFO] [1796380223.474342501] [ros2_lf_binding]: ros2_lf_match_warmup: stage=startup topic=/take side=reader have=1 want=1 matched=1 match_us=2 lost=0
+[federate__take_reader-3] [INFO] [1796380223.474357881] [ros2_lf_binding]: ros2_lf_match_warmup: stage=startup targets=1 matched=1 timed_out=0 longest_match_us=2 timeout_ms=5000
+[federate__take_reader-3] [INFO] [1796380223.474551071] [lf_component_manager]: ros2_lf_runtime_wait_ready: waiting for 2 subscription(s) and 1 local publisher topic(s) to match (timeout 5000 ms)
+[federate__take_reader-3] [INFO] [1796380223.474607141] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/parameter_events side=reader have=6 want=1 matched=1 match_us=0 lost=0
+[federate__take_reader-3] [INFO] [1796380223.474615571] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/take side=reader have=1 want=1 matched=1 match_us=0 lost=0
+[federate__take_reader-3] [INFO] [1796380223.474620971] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/parameter_events side=writer have=6 want=1 matched=1 match_us=0 lost=0
+[federate__take_reader-3] [INFO] [1796380223.474626521] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready targets=3 matched=3 timed_out=0 longest_match_us=0 timeout_ms=5000
+[federate__take_reader-3] [INFO] [1796380223.474632981] [lf_component_manager]: ros2_lf_runtime_wait_ready: all subscriptions matched; LF start time anchored
+[RTI-1] RTI: All expected federates have connected. Starting execution.
+[federate__take_reader-3] [INFO] [1796380223.478096815] [ros2_lf_binding]: fast flag resolved: false
+[federate__take_writer-2] [INFO] [1796380223.478104825] [ros2_lf_binding]: fast flag resolved: false
+[federate__take_writer-2] [INFO] [1796380224.479139402] [ros2_lf_binding]: Bound timer RID 0 (TakeWriterNode::timer_callback, period 100000000 ns)
+[federate__take_writer-2] [INFO] [1796380224.479175652] [ros2_lf_binding]: ros2_lf_bind_node(TakeWriterNode): 1 timer(s), 0 subscription(s), 0 service(s), 0 client(s) bound
+[federate__take_reader-3] [INFO] [1796380224.479147092] [ros2_lf_binding]: Bound subscription RID 0 (TakeReaderNode::on_sample, topic 'take', resolved '/take', take_mode=skip timeout_ms=100)
+[federate__take_reader-3] [INFO] [1796380224.479254052] [ros2_lf_binding]: ros2_lf_bind_node(TakeReaderNode): 0 timer(s), 1 subscription(s), 0 service(s), 0 client(s) bound
+[federate__take_writer-2] [INFO] [1796380224.479298862] [ros2_lf_binding]: ros2_lf_bind_node(TakeWriterNode): subscription '/parameter_events' belongs to the rclcpp TimeSource, no RID needed
+[federate__take_reader-3] [INFO] [1796380224.479319802] [ros2_lf_binding]: ros2_lf_bind_node(TakeReaderNode): subscription '/parameter_events' belongs to the rclcpp TimeSource, no RID needed
+[federate__take_writer-2] [INFO] [1796380224.479966961] [ros2_lf_binding]: rcllf ingress: thread started (gettid 2713)
+[federate__take_reader-3] [INFO] [1796380224.479974661] [ros2_lf_binding]: rcllf ingress: thread started (gettid 2714)
+[federate__take_reader-3] [INFO] [1796380224.480765250] [ros2_lf_binding]: rcllf ingress: node '/take_reader' (key 'TakeReaderNode'): 7 infrastructure service(s) admitted, ingress_capacity 8
+[federate__take_writer-2] [INFO] [1796380224.480772330] [ros2_lf_binding]: rcllf ingress: node '/take_writer' (key 'TakeWriterNode'): 7 infrastructure service(s) admitted, ingress_capacity 8
+[federate__take_writer-2] [INFO] [1796380224.578129772] [ros2_lf_binding]: ros2_lf_take_stats: reason=periodic mode=per-sub timeout_ms=10(env) sub_first_try=0 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
+[federate__take_writer-2] [INFO] [1796380224.578270792] [take_writer]: TSW tick=0 t=1796380224577789305 kind=idle
+[federate__take_writer-2] [INFO] [1796380224.678092340] [take_writer]: TSW tick=1 t=1796380224677789305 kind=idle
+[federate__take_writer-2] [INFO] [1796380224.778093518] [take_writer]: TSW tick=2 t=1796380224777789305 kind=idle
+[federate__take_writer-2] [INFO] [1796380224.878083946] [take_writer]: TSW tick=3 t=1796380224877789305 kind=idle
+[federate__take_writer-2] [INFO] [1796380224.978168854] [take_writer]: TSW tick=4 t=1796380224977789305 kind=idle
+[federate__take_writer-2] [INFO] [1796380225.078249111] [take_writer]: TSW tick=5 t=1796380225077789305 kind=pub id=5
+[federate__take_reader-3] [INFO] [1796380225.079324680] [ros2_lf_binding]: ros2_lf_take_stats: reason=periodic mode=per-sub timeout_ms=10(env) sub_first_try=0 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
+[federate__take_reader-3] [INFO] [1796380225.079722949] [take_reader]: TSR t=1796380225077789305 v=5
+[federate__take_writer-2] [INFO] [1796380225.178449639] [take_writer]: TSW tick=6 t=1796380225177789305 kind=pub id=6
+[federate__take_reader-3] [INFO] [1796380225.179540397] [take_reader]: TSR t=1796380225177789305 v=6
+[federate__take_writer-2] [INFO] [1796380225.278290647] [take_writer]: TSW tick=7 t=1796380225277789305 kind=pub id=7
+[federate__take_reader-3] [INFO] [1796380225.279221176] [take_reader]: TSR t=1796380225277789305 v=7
+[federate__take_writer-2] [INFO] [1796380225.378247305] [take_writer]: TSW tick=8 t=1796380225377789305 kind=pub id=8
+[federate__take_reader-3] [INFO] [1796380225.378978004] [take_reader]: TSR t=1796380225377789305 v=8
+[federate__take_writer-2] [INFO] [1796380225.478207743] [take_writer]: TSW tick=9 t=1796380225477789305 kind=pub id=9
+[federate__take_reader-3] [INFO] [1796380225.478897112] [take_reader]: TSR t=1796380225477789305 v=9
+[federate__take_writer-2] [INFO] [1796380225.578261101] [take_writer]: TSW tick=10 t=1796380225577789305 kind=pub id=10
+[federate__take_reader-3] [INFO] [1796380225.578999480] [take_reader]: TSR t=1796380225577789305 v=10
+[federate__take_writer-2] [INFO] [1796380225.678264239] [take_writer]: TSW tick=11 t=1796380225677789305 kind=pub id=11
+[federate__take_reader-3] [INFO] [1796380225.678971138] [take_reader]: TSR t=1796380225677789305 v=11
+[federate__take_writer-2] [INFO] [1796380225.778199227] [take_writer]: TSW tick=12 t=1796380225777789305 kind=pub id=12
+[federate__take_reader-3] [INFO] [1796380225.778902576] [take_reader]: TSR t=1796380225777789305 v=12
+[federate__take_writer-2] [INFO] [1796380225.878253555] [take_writer]: TSW tick=13 t=1796380225877789305 kind=pub id=13
+[federate__take_reader-3] [INFO] [1796380225.879295923] [take_reader]: TSR t=1796380225877789305 v=13
+[federate__take_writer-2] [INFO] [1796380225.978168293] [take_writer]: TSW tick=14 t=1796380225977789305 kind=pub id=14
+[federate__take_reader-3] [INFO] [1796380225.978805242] [take_reader]: TSR t=1796380225977789305 v=14
+[federate__take_writer-2] [INFO] [1796380226.078309390] [take_writer]: TSW tick=15 t=1796380226077789305 kind=pub id=15
+[federate__take_reader-3] [INFO] [1796380226.079135889] [take_reader]: TSR t=1796380226077789305 v=15
+[federate__take_writer-2] [INFO] [1796380226.178255398] [take_writer]: TSW tick=16 t=1796380226177789305 kind=pub id=16
+[federate__take_reader-3] [INFO] [1796380226.179016177] [take_reader]: TSR t=1796380226177789305 v=16
+[federate__take_writer-2] [INFO] [1796380226.278231196] [take_writer]: TSW tick=17 t=1796380226277789305 kind=pub id=17
+[federate__take_reader-3] [INFO] [1796380226.278951545] [take_reader]: TSR t=1796380226277789305 v=17
+[federate__take_writer-2] [INFO] [1796380226.378190254] [take_writer]: TSW tick=18 t=1796380226377789305 kind=pub id=18
+[federate__take_reader-3] [INFO] [1796380226.378811283] [take_reader]: TSR t=1796380226377789305 v=18
+[federate__take_writer-2] [INFO] [1796380226.478163952] [take_writer]: TSW tick=19 t=1796380226477789305 kind=pub id=19
+[federate__take_reader-3] [INFO] [1796380226.478760841] [take_reader]: TSR t=1796380226477789305 v=19
+[federate__take_writer-2] [INFO] [1796380226.578264840] [take_writer]: TSW tick=20 t=1796380226577789305 kind=pub id=20
+[federate__take_reader-3] [INFO] [1796380226.578881079] [take_reader]: TSR t=1796380226577789305 v=20
+[federate__take_writer-2] [INFO] [1796380226.678278128] [take_writer]: TSW tick=21 t=1796380226677789305 kind=pub id=21
+[federate__take_reader-3] [INFO] [1796380226.679063277] [take_reader]: TSR t=1796380226677789305 v=21
+[federate__take_writer-2] [INFO] [1796380226.778203226] [take_writer]: TSW tick=22 t=1796380226777789305 kind=pub id=22
+[federate__take_reader-3] [INFO] [1796380226.778815375] [take_reader]: TSR t=1796380226777789305 v=22
+[federate__take_writer-2] [INFO] [1796380226.878169864] [take_writer]: TSW tick=23 t=1796380226877789305 kind=pub id=23
+[federate__take_reader-3] [INFO] [1796380226.878770253] [take_reader]: TSR t=1796380226877789305 v=23
+[federate__take_writer-2] [INFO] [1796380226.978292391] [take_writer]: TSW tick=24 t=1796380226977789305 kind=pub id=24
+[federate__take_reader-3] [INFO] [1796380226.978962890] [take_reader]: TSR t=1796380226977789305 v=24
+[federate__take_writer-2] [INFO] [1796380227.078250779] [take_writer]: TSW tick=25 t=1796380227077789305 kind=pub id=25
+[federate__take_reader-3] [INFO] [1796380227.078977768] [take_reader]: TSR t=1796380227077789305 v=25
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [federate__take_reader-3]: sending signal 'SIGINT' to process[federate__take_reader-3]
+[INFO] [federate__take_writer-2]: sending signal 'SIGINT' to process[federate__take_writer-2]
+[INFO] [RTI-1]: sending signal 'SIGINT' to process[RTI-1]
+[federate__take_writer-2] [INFO] [1796380227.178355357] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[federate__take_writer-2] [INFO] [1796380227.178462907] [ros2_lf_binding]: rcllf: process end bounded to 3000 ms (RCLLF_STOP_TIMEOUT_MS) from the last progress, at most 12000 ms in all (RCLLF_STOP_MAX_MS); past it the process exits with code 124 without cleanup
+[federate__take_writer-2] [INFO] [1796380227.178530946] [ros2_lf_binding.corr]: rcllf corr: LF stop requested with 0 join(s) pending; each ends within 1500 ms, pending at stop if its sample is still in flight
+[federate__take_writer-2] [INFO] [1796380227.178557596] [ros2_lf_binding]: rclcpp shut down (signal); requesting LF stop
+[federate__take_reader-3] [INFO] [1796380227.178355387] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[federate__take_reader-3] [INFO] [1796380227.178466257] [ros2_lf_binding]: rcllf: process end bounded to 3000 ms (RCLLF_STOP_TIMEOUT_MS) from the last progress, at most 12000 ms in all (RCLLF_STOP_MAX_MS); past it the process exits with code 124 without cleanup
+[federate__take_reader-3] [INFO] [1796380227.178533496] [ros2_lf_binding.corr]: rcllf corr: LF stop requested with 0 join(s) pending; each ends within 1500 ms, pending at stop if its sample is still in flight
+[federate__take_reader-3] [INFO] [1796380227.178557566] [ros2_lf_binding]: rclcpp shut down (signal); requesting LF stop
+[federate__take_reader-3] [INFO] [1796380227.178823246] [take_reader]: TSR t=1796380227177789305 v=26
+[federate__take_reader-3] [INFO] [1796380227.179086175] [ros2_lf_binding]: rcllf ingress: thread joined
+[federate__take_reader-3] [INFO] [1796380227.179308295] [ros2_lf_binding.corr]: rcllf corr: stop drain waited 0 ms (bound 750 ms) for 0 reliable publisher(s) to be acknowledged; 0 not acknowledged
+[federate__take_reader-3] [INFO] [1796380227.179325545] [ros2_lf_binding.corr]: rcllf corr: stop drain waited 0 ms (bound 750 ms) for samples in flight; 0 writer(s) still owe one; 0 sample(s) taken by the drain
+[federate__take_reader-3] [INFO] [1796380227.179338675] [ros2_lf_binding]: ros2_lf_take_stats: reason=shutdown mode=per-sub timeout_ms=10(env) sub_first_try=22 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
+[federate__take_reader-3] [INFO] [1796380227.179375795] [ros2_lf_binding]: ros2_lf_ingress_batch: path=thread calls=0 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
+[federate__take_reader-3] [INFO] [1796380227.179383675] [ros2_lf_binding]: ros2_lf_ingress_batch: path=worker calls=0 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
+[federate__take_reader-3] [INFO] [1796380227.179390505] [ros2_lf_binding]: ros2_lf_ingress_batch: path=publish calls=0 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
+[federate__take_reader-3] [INFO] [1796380227.179560435] [ros2_lf_binding.corr]: rcllf corr: {"event":"reconcile","epoch":5403431229490918103,"publications":94,"accepted":94,"failed":0,"admitted_origin":0,"refused_origin":0,"untracked":94,"refused":{},"edges":[],"stalls":0,"retained":0,"carrier":0,"identity_faults":0,"duplicate_tokens":0,"rejected_tokens":0,"missing_total":0,"reconciled":true}
+[federate__take_reader-3] [INFO] [1796380227.179575205] [ros2_lf_binding.corr]: rcllf corr: untracked_by_topic {"/clock":23,"/lf_clock":23,"/parameter_events":19,"/rosout":29}
+[federate__take_writer-2] [INFO] [1796380227.178874456] [ros2_lf_binding]: rcllf ingress: thread joined
+[federate__take_writer-2] [INFO] [1796380227.179224405] [ros2_lf_binding.corr]: rcllf corr: stop drain waited 0 ms (bound 750 ms) for 0 reliable publisher(s) to be acknowledged; 0 not acknowledged
+[federate__take_writer-2] [INFO] [1796380227.179250685] [ros2_lf_binding.corr]: rcllf corr: stop drain waited 0 ms (bound 750 ms) for samples in flight; 0 writer(s) still owe one; 0 sample(s) taken by the drain
+[federate__take_writer-2] [INFO] [1796380227.179267205] [ros2_lf_binding]: ros2_lf_take_stats: reason=shutdown mode=per-sub timeout_ms=10(env) sub_first_try=0 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
+[federate__take_writer-2] [INFO] [1796380227.179349995] [ros2_lf_binding]: ros2_lf_ingress_batch: path=thread calls=0 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
+[federate__take_writer-2] [INFO] [1796380227.179360325] [ros2_lf_binding]: ros2_lf_ingress_batch: path=worker calls=0 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
+[federate__take_writer-2] [INFO] [1796380227.179367915] [ros2_lf_binding]: ros2_lf_ingress_batch: path=publish calls=0 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
+[federate__take_writer-2] [INFO] [1796380227.179560395] [ros2_lf_binding.corr]: rcllf corr: {"event":"reconcile","epoch":14890298839257088063,"publications":132,"accepted":132,"failed":0,"admitted_origin":0,"refused_origin":0,"untracked":132,"refused":{},"edges":[],"stalls":0,"retained":0,"carrier":0,"identity_faults":0,"duplicate_tokens":0,"rejected_tokens":0,"missing_total":0,"reconciled":true}
+[federate__take_writer-2] [INFO] [1796380227.179599875] [ros2_lf_binding.corr]: rcllf corr: untracked_by_topic {"/clock":28,"/lf_clock":28,"/parameter_events":20,"/rosout":34,"/take":22}
+[federate__take_reader-3] [INFO] [1796380227.191593273] [ros2_lf_binding]: rcllf: 1 signal(s) during shutdown, counted; they bound the process end
+[federate__take_reader-3] [INFO] [1796380227.191606663] [ros2_lf_binding]: rcllf: rmw context finalized at shutdown
+[federate__take_writer-2] [INFO] [1796380227.191708292] [ros2_lf_binding]: rcllf: 1 signal(s) during shutdown, counted; they bound the process end
+[federate__take_writer-2] [INFO] [1796380227.191719662] [ros2_lf_binding]: rcllf: rmw context finalized at shutdown
+[RTI-1] RTI: Federate 1 has resigned.
+[RTI-1] RTI: Federate 0 has resigned.
+[federate__take_reader-3] ---- Start execution on Fri Dec 04 10:30:23 2026 ---- plus 477293136 nanoseconds
+[federate__take_reader-3] Fed 1 (take_reader_main): Connected to localhost:15045.
+[federate__take_reader-3] Fed 1 (take_reader_main): Starting timestamp is: 1796380224477789305.
+[federate__take_reader-3] Fed 1 (take_reader_main): Connection to the RTI closed with an EOF.
+[federate__take_reader-3] Fed 1 (take_reader_main): ---- Elapsed logical time (in nsec): 2,700,000,000
+[federate__take_reader-3] Fed 1 (take_reader_main): ---- Elapsed physical time (in nsec): 2,713,968,027
+[federate__take_writer-2] ---- Start execution on Fri Dec 04 10:30:23 2026 ---- plus 474204612 nanoseconds
+[federate__take_writer-2] Fed 0 (take_writer_main): Connected to localhost:15045.
+[federate__take_writer-2] Fed 0 (take_writer_main): Starting timestamp is: 1796380224477789305.
+[federate__take_writer-2] Fed 0 (take_writer_main): WARNING: ---- There are 1 unprocessed future events on the event queue.
+[federate__take_writer-2] Fed 0 (take_writer_main): WARNING: ---- The first future event has timestamp (2800000000, 0) after start tag.
+[federate__take_writer-2] Fed 0 (take_writer_main): WARNING: ---- Cleared 1 unprocessed events from the event queue.
+[federate__take_writer-2] Fed 0 (take_writer_main): ---- Elapsed logical time (in nsec): 2,700,000,000
+[federate__take_writer-2] Fed 0 (take_writer_main): ---- Elapsed physical time (in nsec): 2,714,008,707
+[RTI-1] RTI is exiting.
+[INFO] [federate__take_writer-2]: process has finished cleanly [pid 2669]
+[INFO] [federate__take_reader-3]: process has finished cleanly [pid 2670]
+[INFO] [RTI-1]: process has finished cleanly [pid 2668]

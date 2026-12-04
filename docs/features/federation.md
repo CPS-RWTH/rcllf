@@ -483,9 +483,10 @@ counts, and exits with code 3.
 | Code | Process | Meaning |
 |---|---|---|
 | 0 | federate, RTI | Clean end. |
-| 1 | federate | A fatal error, for example a reader QoS that rcllf refuses. |
+| 1 | federate | A fatal error, for example a reader QoS that rcllf refuses, or no RTI accepted the federate within one minute. |
 | 1 | RTI | A federate reported an error. |
 | 2 | RTI | The RTI got SIGINT itself. The guard in the generated launch file prevents this. |
+| 2 | federate | The federate got SIGINT before it joined the federation. |
 | 3 | federate | rcllf refused to start or found a broken run: an endpoint match warm-up or peer check timed out, a peer was lost, or the end-of-run check failed (`burst_exceeded`, `worker_lag_exceeded`, `complete_accounting`, `local_undelivered`). A refused external input, stamp anchor or synchronizer input exits 3 too. |
 | 4 | RTI guard | A federate's connection closed before it resigned, although the RTI ended with 0. |
 | 124 | federate | The startup bound ([`RCLLF_STARTUP_TIMEOUT_MS`](../reference/environment-variables.md#rcllf_startup_timeout_ms)) or the stop bound expired. A Compose federate service whose `FED_TIMEOUT` fired exits 124 too. |
@@ -503,6 +504,13 @@ ends after `FED_TIMEOUT` seconds.
 **A federate repeats `Writing to socket ... failed. Broken pipe`.**
 Its connection to the RTI broke, usually because the RTI exited. Restart the RTI before
 the next run.
+
+**A federate exits 1 with `Failed to join the federation through the RTI at <host>:<port> within 60000000000 ns: <reason>`.**
+The federate tried the RTI once every 500 ms for one minute. `the RTI belongs to another
+federation` means the RTI on that port runs with another `FEDERATION_ID`, often a run
+that is still alive: stop it, or give each federation its own RTI port. `the RTI rejected
+the federate` means the RTI does not accept the federate's ID: a federate with that ID is
+already connected, or the ID is beyond the RTI's federate count (`-n`).
 
 **The RTI logs `WARNING: Failed to accept the socket. Resource temporarily unavailable. Trying again.`**
 The RTI's listening socket has a 10 s receive timeout, so the warning appears once per

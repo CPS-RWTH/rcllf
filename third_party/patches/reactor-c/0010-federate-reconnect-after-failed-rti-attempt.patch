@@ -1,0 +1,118 @@
+From: rcllf local patch
+Subject: [PATCH] federate: reconnect after a failed attempt to join through the RTI
+
+lf_connect_to_rti opened its connection to the RTI once, before its retry loop.
+When an attempt failed (the RTI belongs to another federation, the RTI rejected
+the federate or resigned, or a write or read failed), the loop retried on the
+same connection. The RTI closes a connection it rejects, so every retry wrote
+to a closed socket, failed at once and logged "Writing to socket ... failed.
+With error: `Broken pipe`" in a loop without delay until CONNECT_TIMEOUT
+(1 minute). With a second federation's RTI on the port, one federate wrote
+746,451,617 bytes of output in 20 s. When the loop then ran out its timeout,
+the function went on as if the federate had joined.
+
+Each failed attempt now closes the connection, waits CONNECT_RETRY_INTERVAL and
+opens a new one. A loop that ends at CONNECT_TIMEOUT without an acknowledgment
+exits with an error that names the RTI address and the last reason. A loop
+ended by termination (exit() running on another thread) sends nothing on the
+connection it may no longer hold and waits for the exit.
+
+Rcllf-Marker-For: 0010-federate-reconnect-after-failed-rti-attempt
+Rcllf-Marker-Scope: federated
+---
+--- a/core/federated/federate.c
++++ b/core/federated/federate.c
+@@ -1980,7 +1980,28 @@ void lf_connect_to_rti(const char* hostname, int port) {
+   _fed.net_to_RTI = net;
+ 
+   instant_t start_connect = lf_time_physical();
+-  while (!CHECK_TIMEOUT(start_connect, CONNECT_TIMEOUT) && !_lf_termination_executed) {
++  // rcllf patch: every failed attempt below closes the connection and opens a new one
++  // after CONNECT_RETRY_INTERVAL. Retrying on the old connection, which the RTI has
++  // closed after a rejection, wrote to a closed socket in a loop without delay until
++  // CONNECT_TIMEOUT. A loop that ends without an acknowledgment exits with the reason.
++  bool rcllf_acknowledged = false;
++  const char* rcllf_last_failure = "no attempt";
++  for (int rcllf_attempt = 0; !CHECK_TIMEOUT(start_connect, CONNECT_TIMEOUT) && !_lf_termination_executed;
++       rcllf_attempt++) {
++    if (rcllf_attempt > 0) {
++      shutdown_net(_fed.net_to_RTI, false);
++      _fed.net_to_RTI = NULL;
++      lf_sleep(CONNECT_RETRY_INTERVAL);
++      if (CHECK_TIMEOUT(start_connect, CONNECT_TIMEOUT) || _lf_termination_executed) {
++        break;
++      }
++      net = connect_to_net((net_params_t)&params);
++      if (net == NULL) {
++        lf_print_error_and_exit("Failed to connect to the RTI at %s:%d again after: %s.", hostname, port,
++                                rcllf_last_failure);
++      }
++      _fed.net_to_RTI = net;
++    }
+ 
+     // Have connected to an RTI, but not sure it's the right RTI.
+     // Send a MSG_TYPE_FED_IDS message and wait for a reply.
+@@ -2018,11 +2039,13 @@ void lf_connect_to_rti(const char* hostname, int port) {
+ 
+     // No need for a mutex here because no other threads are writing to this network abstraction.
+     if (write_to_net(_fed.net_to_RTI, 2 + sizeof(uint16_t), buffer)) {
++      rcllf_last_failure = "sending the federate ID failed";
+       continue; // Try again, possibly on a new port.
+     }
+ 
+     // Next send the federation ID itself.
+     if (write_to_net(_fed.net_to_RTI, federation_id_length, (unsigned char*)federation_metadata.federation_id)) {
++      rcllf_last_failure = "sending the federation ID failed";
+       continue; // Try again.
+     }
+ 
+@@ -2035,6 +2058,7 @@ void lf_connect_to_rti(const char* hostname, int port) {
+     LF_PRINT_DEBUG("Waiting for response to federation ID from the RTI.");
+ 
+     if (read_from_net(_fed.net_to_RTI, 1, &response)) {
++      rcllf_last_failure = "the RTI closed the connection before answering";
+       continue; // Try again.
+     }
+     if (response == MSG_TYPE_REJECT) {
+@@ -2045,21 +2069,41 @@ void lf_connect_to_rti(const char* hostname, int port) {
+       read_from_net_fail_on_error(_fed.net_to_RTI, 1, &cause, "Failed to read the cause of rejection by the RTI.");
+       if (cause == FEDERATION_ID_DOES_NOT_MATCH || cause == WRONG_SERVER) {
+         lf_print_warning("Connected to the wrong RTI. Will try again");
++        rcllf_last_failure = "the RTI belongs to another federation";
+         continue;
+       }
++      rcllf_last_failure = "the RTI rejected the federate";
++      continue;
+     } else if (response == MSG_TYPE_ACK) {
+       // Trace the event when tracing is enabled
+       tracepoint_federate_from_rti(receive_ACK, _lf_my_fed_id, NULL);
+       LF_PRINT_LOG("Received acknowledgment from the RTI.");
++      rcllf_acknowledged = true;
+       break;
+     } else if (response == MSG_TYPE_RESIGN) {
+       lf_print_warning("RTI resigned. Will try again");
++      rcllf_last_failure = "the RTI resigned";
+       continue;
+     } else {
+       lf_print_warning("RTI gave unexpect response %u. Will try again", response);
++      rcllf_last_failure = "the RTI gave an unexpected response";
+       continue;
+     }
+   }
++  if (!rcllf_acknowledged) {
++    static const char rcllf_marker[] __attribute__((section("rcllf_reactor_c_patches"), used, unused)) =
++        "rcllf-reactor-c-patch:0010-federate-reconnect-after-failed-rti-attempt";
++    if (_lf_termination_executed) {
++      // exit() runs its handlers on another thread (a SIGINT there). This federate never
++      // joined and may hold no connection, so it sends nothing and waits for the exit.
++      while (true) {
++        lf_sleep(SEC(1));
++      }
++    }
++    lf_print_error_and_exit("Failed to join the federation through the RTI at %s:%d within " PRINTF_TIME
++                            " ns: %s.",
++                            hostname, port, CONNECT_TIMEOUT, rcllf_last_failure);
++  }
+ 
+   // Call a generated (external) function that sends information
+   // about connections between this federate and other federates

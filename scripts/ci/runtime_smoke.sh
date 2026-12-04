@@ -19,6 +19,8 @@ set -eo pipefail
 source /opt/ros/jazzy/setup.bash
 cd packages
 source install/setup.bash
+# The take_skip runtime tests keep every run's log here; the job uploads output/.
+take_skip_logs="${RCLLF_TAKE_SKIP_LOG_DIR:-$(cd .. && pwd)/output/take-skip}"
 # Entries come in on fd 3: the builds and launches below read stdin.
 while IFS= read -r entry <&3; do
   [ -z "$entry" ] && continue
@@ -32,7 +34,7 @@ while IFS= read -r entry <&3; do
   (
     cd ../tools/colcon_lf
     RCLLF_REQUIRE_RUNTIME_SMOKE=1 RCLLF_TAKE_SKIP_FEDERATED="${federate:+1}" \
-      python3 -m pytest tests/runtime -v -m runtime -k "$kexpr"
+      RCLLF_TAKE_SKIP_LOG_DIR="$take_skip_logs" python3 -m pytest tests/runtime -v -m runtime -k "$kexpr"
   )
   echo "::endgroup::"
 done 3<<< "$ENTRIES"

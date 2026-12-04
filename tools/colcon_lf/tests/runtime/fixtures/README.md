@@ -54,3 +54,21 @@ both subscriber nodes heard `t1k1`..`t10k1` in tick order, and at several
 ticks `corr_sub_2` logged before `corr_sub_1`. The negative test
 `test_stale_check_fails_on_a_wrong_sample_not_on_node_order` derives its wrong
 logs from this one in the test body.
+
+## `take_skip_xfed_sigint_lost_line.log`
+
+The full launch output of one real `control_one` run of `take_skip_fixture`'s
+`take_one` launch across federates, built with
+`LF_LAUNCH=take_one FEDERATE=per-node docker/lf_build.sh take_skip_fixture` and
+captured on 2026-12-04 in the CI image of that day
+(container network, `HOME=/tmp/home-vscode`) with the environment `_check` sets for
+`control_one`. The capture ran `ros2 launch lf_generated_take_skip_fixture_takeone_federated
+lf_takeone_federated.launch.py` in its own process group and sent SIGINT to that group
+2700.5 ms after the federation's start (tick 0's time minus 100 ms), 0.5 ms after
+tick 26's tag; one run of 44 in a sweep of offsets from -1 ms to +1 ms around that tag.
+The reader logged `TSR ... v=26` at tick 26's time; the launch output has no
+`TSW tick=26` line, while the writer's own ROS log file
+(`~/.ros/log/federate__take_writer_<pid>_<ms>.log`) has it at 1796380227.178182407,
+before its `signal_handler` line. `test_a_writer_line_launch_dropped_after_the_window_is_mapped_by_the_period`
+parses it; `test_a_writer_line_missing_inside_the_window_still_fails` removes the
+tick 20 writer line in the test body.

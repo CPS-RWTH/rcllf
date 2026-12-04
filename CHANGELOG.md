@@ -5,6 +5,21 @@ This file lists what each rcllf release contains. The format follows
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor release may change the
 command line, the generated code and the configuration files.
 
+## [0.2.2] - 2026-12-04
+
+Patch release. A federate that cannot join through the RTI it reached retries at a
+bounded rate and exits with the reason. The container image changes: rebuild it or pull
+the new one.
+
+### Fixed
+
+- A federate that reaches an RTI of another federation, or an RTI that rejects it, closes
+  the connection, waits 500 ms and connects again, until the connect timeout (1 minute).
+  It then exits with the RTI address and the reason. Before, it retried on the closed
+  connection without delay, wrote hundreds of megabytes of `Broken pipe` errors and, at
+  the timeout, ran on as if it had joined. The fix is the reactor-c patch
+  `third_party/patches/reactor-c/0010-federate-reconnect-after-failed-rti-attempt.patch`.
+
 ## [0.2.1] - 2026-12-04
 
 Patch release. The bna_example run check agrees with correct one-process runs again, and

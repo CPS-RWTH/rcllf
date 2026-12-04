@@ -26,6 +26,13 @@ k = 3 for corr_publisher, and `corr_many_k2_execution.yaml` is the negative
 case (k = 2 under `many`, `burst_exceeded` at reconcile). The CI
 entries in `.github/workflows/ci.yml` name the file per case.
 
+`ros2 launch` can drop the lines a child writes in the last millisecond before the
+SIGINT that stops a run, while the child's own ROS log file
+(`~/.ros/log/<executable>_<pid>_<ms>.log`) keeps them. A check reads lines from
+before the stop: `launch_and_capture` sends SIGINT `settle_s` after its `until`
+condition holds, and lines after that are not evidence
+(`test_runtime_take_skip.parse`, fixture `take_skip_xfed_sigint_lost_line.log`).
+
 `RCLLF_REQUIRE_RUNTIME_SMOKE=1` turns a not-yet-built case's skip into a
 collection error (CI always sets this — same pattern as
 `RCLLF_REQUIRE_ROS_TESTS`).

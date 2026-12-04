@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -68,6 +69,12 @@ def patched_lfc(tmp_path_factory) -> Path:
     return copy / "bin" / "lfc"
 
 
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 def test_three_microsteps_reach_the_receiving_federate(patched_lfc, tmp_path):
     src = tmp_path / "src" / "Collide.lf"
     src.parent.mkdir()
@@ -75,14 +82,33 @@ def test_three_microsteps_reach_the_receiving_federate(patched_lfc, tmp_path):
     build = subprocess.run([str(patched_lfc), str(src)], capture_output=True, text=True,
                            timeout=600)
     assert build.returncode == 0, build.stdout + build.stderr
-    run = subprocess.run([str(tmp_path / "bin" / "Collide")], capture_output=True, text=True,
-                         timeout=120)
+    # The RTI and the federates run on a free port: the launcher script in bin/ takes the
+    # default RTI port, which another federation on the host may hold.
+    bindir = tmp_path / "fed-gen" / "Collide" / "bin"
+    port = _free_port()
+    rti = subprocess.Popen([str(bindir / "RTI"), "-n", "2", "-p", str(port), "-i", "collide"],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    feds = {name: subprocess.Popen([str(bindir / f"federate__{name}"), "-r", f"localhost:{port}",
+                                    "-i", "collide"],
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            for name in ("s", "d")}
+    out = {}
+    try:
+        for name, p in feds.items():
+            out[name] = p.communicate(timeout=120)[0]
+        out["rti"] = rti.communicate(timeout=30)[0]
+    finally:
+        for p in (*feds.values(), rti):
+            if p.poll() is None:
+                p.kill()
+    stdout = out["d"]
+    stderr = "".join(f"--- {n}\n{o}" for n, o in out.items() if n != "d")
     got = [tuple(int(x) for x in m) for m in
-           re.findall(r"^RECV (\d+) (\d+) (\d+)$", run.stdout, flags=re.M)]
+           re.findall(r"^RECV (\d+) (\d+) (\d+)$", stdout, flags=re.M)]
     values = [v for _, _, v in got]
     assert sorted(values) == [1, 2, 3], (
         f"received values {values}, expected [1, 2, 3]: a message of a colliding "
-        f"microstep was lost on the delayed federated link\n{run.stdout}{run.stderr}"
+        f"microstep was lost on the delayed federated link\n{stdout}{stderr}"
     )
     # Each message got its own microstep of t+d.
     assert sorted((t, m) for t, m, _ in got) == [(1_000_000, 0), (1_000_000, 1),

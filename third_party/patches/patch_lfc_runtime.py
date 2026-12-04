@@ -59,6 +59,7 @@ REQUIRED_PATCHES = (
     "0007-federate-dnet-handler-env-mutex",
     "0008-rcllf-marker-0007-federate",
     "0009-rti-federate-upstream-failed-notice",
+    "0010-federate-reconnect-after-failed-rti-attempt",
 )
 
 
