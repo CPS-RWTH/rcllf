@@ -112,6 +112,9 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
+    env:
+      RCLLF_FULL: 'true'
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -119,15 +122,18 @@ jobs:
           submodules: recursive
 
       - name: Build workspace
+        if: env.RCLLF_FULL == 'true'
         uses: ./.github/actions/build-workspace
         with:
           save-cache: "true"
 
       - name: Run tests (includes ament linting; same as scripts/lint.sh)
+        if: env.RCLLF_FULL == 'true'
         shell: bash
         run: scripts/ci/lint.sh colcon-test
 
       - name: Check colcon-lf shards partition the suite
+        if: env.RCLLF_FULL == 'true'
         shell: bash
         run: scripts/ci/lint.sh shards
 
@@ -145,6 +151,7 @@ jobs:
         run: scripts/ci/lint.sh lf-eval
 
       - name: Check the support matrix is current
+        if: env.RCLLF_FULL == 'true'
         shell: bash
         run: scripts/ci/lint.sh matrices
 
@@ -207,6 +214,7 @@ jobs:
       matrix:
         include:
           - group: pubsub-service-reentrant
+            loads: lf_eval
             entries: |
               pubsub_example service_example:pubsub or negative or service
               correspondence_fixture:corr_reentrant::corr_reentrant
@@ -250,12 +258,19 @@ jobs:
             hooks: "true"
             entries: |
               correspondence_fixture:corr_shared_join and not deferred::corr_shared_join
+          - group: bna
+            hooks: "true"
+            loads: lf_eval
+            entries: |
+              bna_example:bna::bringup
           - group: sync-oracle
+            loads: lf_eval
             hooks: "true"
             entries: |
               sync_oracle_showcase:sync_oracle and not forkjoin::corpus
               sync_oracle_showcase:sync_oracle and forkjoin::forkjoin
           - group: tf2-acq
+            loads: lf_eval
             entries: |
               tf2_acq_example:tf2_acq
           - group: brake-fusion
@@ -265,6 +280,7 @@ jobs:
             entries: |
               fusion_example:fusion_example::bringup
           - group: semantic-trace
+            loads: lf_eval
             hooks: "true"
             semantic: "1"
             entries: |
@@ -279,6 +295,9 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
       options: --shm-size 1g
 
+    env:
+      RCLLF_SMOKE_RUN: 'true'
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -286,11 +305,13 @@ jobs:
           submodules: recursive
 
       - name: Build workspace
+        if: env.RCLLF_SMOKE_RUN == 'true'
         uses: ./.github/actions/build-workspace
         with:
           corr-test-hooks: ${{ matrix.hooks || 'false' }}
 
       - name: Run runtime smoke tests, ${{ matrix.group }}
+        if: env.RCLLF_SMOKE_RUN == 'true'
         shell: bash
         env:
           WORKSPACE: ${{ github.workspace }}
@@ -301,7 +322,7 @@ jobs:
         run: scripts/ci/runtime_smoke.sh
 
       - name: Upload test results
-        if: always()
+        if: always() && env.RCLLF_SMOKE_RUN == 'true'
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:

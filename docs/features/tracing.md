@@ -79,33 +79,29 @@ docker compose run --rm dev lf-eval analyze output/experiments/trace_<timestamp>
 
 `analyze` derives the chains from `system.json`, or takes one with `--chain A->B->C`. It
 writes `metrics.json` and `plots/*.png` to `--out` and prints one summary table per
-metric. For a 10 s run of the generated `pubsub_example`, recorded into
+metric. For an 11 s run of the generated `pubsub_example`, recorded into
 `/tmp/out/trace_lfc` and labeled `mode: "lfc"`, part of the output reads:
 
 ```text
 System: bringup (2 nodes) [/workspace/packages/lf-analysis/pubsub_example/bringup/system.json]
 Chain (derived): PublisherNode -> SubscriberNode
 Reading /tmp/out/trace_lfc ...
-  semantic: trace_lfc: FileNotFoundError: [Errno 2] No such file or directory: '/tmp/out/trace_lfc/semantic_events.jsonl'
-  mode=lfc nodes=2 callbacks=40 span=10.0s
+  mode=lfc nodes=2 callbacks=44 span=11.1s
 ...
 == e2e_latency ==
   run        mode  chain                          n   mean_ms  p95_ms  p99_ms  pairing           unresolved  startup  coverage  complete
   ---------  ----  -----------------------------  --  -------  ------  ------  ----------------  ----------  -------  --------  --------
-  trace_lfc  lfc   PublisherNode->SubscriberNode  20  0.59     0.719   1.145   message_identity  0           0        1         True    
+  trace_lfc  lfc   PublisherNode->SubscriberNode  22  0.619    0.673   1.358   message_identity  0           0        1         True    
 ...
 ```
 
 The derived chain is `PublisherNode -> SubscriberNode`. The table gives the latency from
-the publisher's callback start to the subscriber's callback end: 20 samples, a mean of
-0.59 ms. `pairing` and `complete` say how each subscriber callback was tied to the
+the publisher's callback start to the subscriber's callback end: 22 samples, a mean of
+0.62 ms. `pairing` and `complete` say how each subscriber callback was tied to the
 publish it consumed, as defined under
-[End-to-end latency](../reference/lf-eval-metrics.md#end-to-end-latency). The
-`semantic:` line reports that `lf-eval` cannot find `semantic_events.jsonl`: it reads
-the `rcllf` events from a `tracing/` folder, and the `tracer` service writes them to
-`ust/`. The
-[identity metrics](#metrics) of the run are then `incomplete`, and the other metrics are
-computed as usual.
+[End-to-end latency](../reference/lf-eval-metrics.md#end-to-end-latency). The `tracer`
+service writes no run manifest, so the [identity metrics](#metrics) of the run are
+`incomplete(no_run_manifest)`.
 
 `lf-eval analyze` takes these options:
 
@@ -212,9 +208,7 @@ The [`rcllf` events](../reference/trace-schema.md) of the generated program name
 message, so `lf-eval` follows a message from its publish to the reaction that consumed
 it by identity, with no timestamp comparison. It reports these results as
 [identity metrics](../reference/lf-eval-metrics.md#identity-metrics), each with three
-[status codes](../reference/trace-schema.md#status-codes). `lf-eval` reads these events
-from a `tracing/` folder in the run directory; a run recorded with the `tracer` service
-has `ust/` instead, which leaves its identity metrics `incomplete`.
+[status codes](../reference/trace-schema.md#status-codes).
 
 ## Next steps
 

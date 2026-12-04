@@ -145,11 +145,25 @@ def load_jsonl(path: Path) -> tuple[list[SemEvent], ReadStats]:
     return [SemEvent(**json.loads(line)) for line in lines[1:] if line.strip()], stats
 
 
+def is_ctf_trace(path: Path) -> bool:
+    """True for an LTTng session directory: `ust/` or `kernel/`, or a CTF `metadata` file."""
+    path = Path(path)
+    return (path / "ust").is_dir() or (path / "kernel").is_dir() or (path / "metadata").is_file()
+
+
 def read_run(run_dir: Path) -> tuple[list[SemEvent], ReadStats]:
-    """Events of a run directory: `tracing/` CTF if present, else `semantic_events.jsonl`."""
+    """Events of a run directory, read from the first of:
+
+    1. `tracing/`, the CTF trace of an `lf-bench` run;
+    2. the run directory itself when it is an LTTng session (`docker/trace.sh` writes
+       `ust/` straight into it);
+    3. `semantic_events.jsonl`.
+    """
     run_dir = Path(run_dir)
     if (run_dir / "tracing").is_dir():
         return read_ctf(run_dir / "tracing")
+    if is_ctf_trace(run_dir):
+        return read_ctf(run_dir)
     return load_jsonl(run_dir / "semantic_events.jsonl")
 
 

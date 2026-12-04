@@ -277,12 +277,10 @@ of that run. A drop on the `ros2` channel fails only the claims that read `ros2`
 drop on `rcllf` only those that read `rcllf`. Each failure names its reason in
 brackets, for example `incomplete(no_run_manifest)`.
 
-`lf-eval` reads the `rcllf` events from a `tracing/` folder in the run directory. A run
-recorded with `docker/trace.sh` (the `tracer` service) has `ust/` instead, so its
-analysis ends with one claim of kind `analysis` that is
-`incomplete(analyzer_error:FileNotFoundError)`. A run without a run manifest is
-`incomplete(no_run_manifest)`. A stock run has no provider, so its claims are
-`unsupported(provider_absent)`.
+`lf-eval` reads the `rcllf` events of a run directory from its `tracing/` folder, or from
+the `ust/` folder that `docker/trace.sh` (the `tracer` service) writes into it. A run
+without a run manifest is `incomplete(no_run_manifest)`; `docker/trace.sh` writes none.
+A stock run has no provider, so its claims are `unsupported(provider_absent)`.
 
 **Integrity reasons:** `no_run_manifest`, `discarded:<channel>`,
 `discards_unknown:<channel>`, `crosscheck_discard`, `missing_producer:<executable>`,

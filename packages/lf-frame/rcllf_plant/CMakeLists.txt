@@ -47,13 +47,30 @@ if(NOT MUJOCO_ROOT)
   set(_mj_name mujoco-${MUJOCO_VERSION})
   set(_mj_tar ${CMAKE_BINARY_DIR}/${_mj_name}-linux-${_mj_arch}.tar.gz)
   if(NOT EXISTS ${CMAKE_BINARY_DIR}/${_mj_name}/lib/libmujoco.so.${MUJOCO_VERSION})
-    file(DOWNLOAD
-      https://github.com/google-deepmind/mujoco/releases/download/${MUJOCO_VERSION}/${_mj_name}-linux-${_mj_arch}.tar.gz
-      ${_mj_tar}
-      EXPECTED_HASH SHA256=${MUJOCO_SHA256}
-      STATUS _mj_status)
-    list(GET _mj_status 0 _mj_code)
-    if(NOT _mj_code EQUAL 0)
+    # Three attempts: one reset connection must not fail the build. The hash is
+    # checked here, not by EXPECTED_HASH, which turns a failed attempt into an error.
+    set(_mj_ok FALSE)
+    foreach(_mj_try RANGE 1 3)
+      file(DOWNLOAD
+        https://github.com/google-deepmind/mujoco/releases/download/${MUJOCO_VERSION}/${_mj_name}-linux-${_mj_arch}.tar.gz
+        ${_mj_tar}
+        STATUS _mj_status)
+      list(GET _mj_status 0 _mj_code)
+      if(_mj_code EQUAL 0)
+        file(SHA256 ${_mj_tar} _mj_hash)
+        if(_mj_hash STREQUAL MUJOCO_SHA256)
+          set(_mj_ok TRUE)
+          break()
+        endif()
+        set(_mj_status "SHA-256 ${_mj_hash}, expected ${MUJOCO_SHA256}")
+      endif()
+      message(WARNING "MuJoCo download attempt ${_mj_try} of 3 failed: ${_mj_status}")
+      file(REMOVE ${_mj_tar})
+      if(_mj_try LESS 3)
+        execute_process(COMMAND ${CMAKE_COMMAND} -E sleep 5)
+      endif()
+    endforeach()
+    if(NOT _mj_ok)
       message(FATAL_ERROR "MuJoCo download failed: ${_mj_status}")
     endif()
     file(ARCHIVE_EXTRACT INPUT ${_mj_tar} DESTINATION ${CMAKE_BINARY_DIR}

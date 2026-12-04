@@ -139,8 +139,8 @@ class TraceEvent:
     :param timestamp_ns: CTF clock value in nanoseconds.
     :param fields: normalised event payload.
     :param cpu_id: the ``cpu_id`` stream context, when present.
-    :param pid: ``vpid`` context, when the session enabled it (often absent —
-        ``docker/trace.sh`` does not add ``--context`` options).
+    :param pid: ``vpid`` context, when the session enabled it (``docker/trace.sh``
+        and ``lf-bench`` do; a session created without ``add-context`` has none).
     :param tid: ``vtid`` context, when present.
     :param procname: ``procname`` context, when present.
     """

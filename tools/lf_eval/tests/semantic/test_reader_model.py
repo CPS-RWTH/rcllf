@@ -15,10 +15,19 @@
 
 from __future__ import annotations
 
-from lf_eval.semantic import schema
-from lf_eval.semantic.model import build_epochs
+import shutil
+from pathlib import Path
 
+import pytest
+
+from lf_eval.semantic import reader, schema
+from lf_eval.semantic.model import build_epochs
+from lf_eval.semantic.reader import read_ctf, read_run
+
+from ..dev_only import requires_golden
 from .golden_support import Golden
+
+CTF_GOLDEN = Path(__file__).parent / "golden" / "sentry_fixed_ctf"
 
 
 def test_golden_epoch_tables():
@@ -85,3 +94,50 @@ def test_no_cutoff_sentinel_is_never_read_as_a_tag():
     # of the schema-1.2 corr_w3_missing golden (recorded 2026-10-11, before
     # local edges lost their cutoff): publish tag 200 ms + d 1 ms + T 100 ms.
     assert schema.cutoff_elapsed(1791679325306523092, 1791679325005523092) == 301_000_000
+
+
+@pytest.mark.parametrize("layout", ["tracing", "ust", "kernel", "metadata", "jsonl"])
+def test_read_run_picks_the_trace_of_each_run_layout(tmp_path, monkeypatch, layout):
+    """`tracing/` (lf-bench), an LTTng session written into the run directory
+    (`docker/trace.sh`: `ust/`, `kernel/`, or the CTF directory itself), then the jsonl."""
+    run = tmp_path / "run"
+    run.mkdir()
+    if layout == "metadata":
+        (run / "metadata").write_text("/* CTF 1.8 */\n")
+    elif layout == "jsonl":
+        (run / "semantic_events.jsonl").write_text("")
+    else:
+        (run / layout).mkdir()
+    monkeypatch.setattr(reader, "read_ctf", lambda d: ("ctf", Path(d)))
+    monkeypatch.setattr(reader, "load_jsonl", lambda f: ("jsonl", Path(f)))
+    want = {"tracing": ("ctf", run / "tracing"), "jsonl": ("jsonl", run / "semantic_events.jsonl")}
+    assert read_run(run) == want.get(layout, ("ctf", run))
+
+
+@requires_golden(CTF_GOLDEN)
+def test_a_trace_sh_run_directory_is_read_from_its_ust_folder(tmp_path):
+    """`docker/trace.sh` writes the LTTng session into the run directory.
+
+    The recorded CTF golden placed at `<run>/ust/uid/1000/64-bit/`, the layout
+    `lttng create --output=<run>` produces, reads the same rcllf events as the
+    golden itself.
+    """
+    pytest.importorskip("bt2")
+    golden = CTF_GOLDEN
+    want, want_stats = read_ctf(golden)
+    assert want and not want_stats.read_error, want_stats
+    run = tmp_path / "trace_20261203_120000"
+    shutil.copytree(golden, run / "ust" / "uid" / "1000" / "64-bit")
+    got, stats = read_run(run)
+    assert (got, stats) == (want, want_stats)
+
+
+@requires_golden(CTF_GOLDEN)
+def test_tracing_folder_comes_before_the_run_directory_and_the_jsonl(tmp_path):
+    pytest.importorskip("bt2")
+    golden = CTF_GOLDEN
+    run = tmp_path / "run"
+    shutil.copytree(golden, run / "tracing")
+    (run / "ust").mkdir()
+    (run / "semantic_events.jsonl").write_text("not read\n")
+    assert read_run(run) == read_ctf(golden)

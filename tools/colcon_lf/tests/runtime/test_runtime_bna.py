@@ -7,7 +7,7 @@ Expected values come from the example source through
 after-delay 0) and its hand table, never from a previous run.
 
 The schedule, the hand tables and the bna_example README assume d = 0
-(admissions at (k * 100 ms, 1 + j)).
+(admissions at (k * 100 ms, 0) in one process).
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def _run(monkeypatch, **env) -> rts.LaunchResult:
     case = rts.require_case("bna")
     for k, v in env.items():
         monkeypatch.setenv(k, v)
-    # Both lone EXPIRED outcomes (1401 ms and 1601 ms) close the schedule.
+    # Both lone EXPIRED outcomes (1450 ms and 1650 ms) close the schedule.
     return rts.launch_and_capture(
         case, 1.5, until=lambda log: len(_EXPIRED.findall(log)) >= 2, settle_s=0.5)
 

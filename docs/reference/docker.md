@@ -123,11 +123,11 @@ Each release publishes
 `<version>-<target>`:
 
 ```bash
-docker pull ghcr.io/cps-rwth/rcllf:0.2.0-deps      # what the Compose services run
-docker pull ghcr.io/cps-rwth/rcllf:0.2.0-dev       # dev target, without the packages' dependencies
-docker pull ghcr.io/cps-rwth/rcllf:0.2.0-tracing   # tracing target
-docker pull ghcr.io/cps-rwth/rcllf:0.2.0-base      # base target
-docker pull ghcr.io/cps-rwth/rcllf:0.2.0-lf-rti    # the RTI alone (the rti service)
+docker pull ghcr.io/cps-rwth/rcllf:0.2.1-deps      # what the Compose services run
+docker pull ghcr.io/cps-rwth/rcllf:0.2.1-dev       # dev target, without the packages' dependencies
+docker pull ghcr.io/cps-rwth/rcllf:0.2.1-tracing   # tracing target
+docker pull ghcr.io/cps-rwth/rcllf:0.2.1-base      # base target
+docker pull ghcr.io/cps-rwth/rcllf:0.2.1-lf-rti    # the RTI alone (the rti service)
 ```
 
 The Compose services expect the `deps` target under the local name
@@ -135,7 +135,7 @@ The Compose services expect the `deps` target under the local name
 and does not build:
 
 ```bash
-docker tag ghcr.io/cps-rwth/rcllf:0.2.0-deps ghcr.io/cps-rwth/rcllf:dev
+docker tag ghcr.io/cps-rwth/rcllf:0.2.1-deps ghcr.io/cps-rwth/rcllf:dev
 ```
 
 Do not run `docker compose pull dev`. The `:dev` tag in the registry is the `dev`

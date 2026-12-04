@@ -15,7 +15,8 @@ logger = logging.getLogger(__name__)
 
 Backend = Literal["bt2", "cli"]
 
-# Subdirectory that docker/trace.sh writes CTF data into, relative to a run dir.
+# Subdirectory that holds the CTF trace of an lf-bench run, relative to the run dir.
+# docker/trace.sh writes the trace into the run directory itself.
 TRACING_SUBDIR = "tracing"
 
 

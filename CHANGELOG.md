@@ -5,6 +5,25 @@ This file lists what each rcllf release contains. The format follows
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a minor release may change the
 command line, the generated code and the configuration files.
 
+## [0.2.1] - 2026-12-04
+
+Patch release. The bna_example run check agrees with correct one-process runs again, and
+the MuJoCo download no longer fails a build on one network error.
+
+### Fixed
+
+- `python3 -m lf_eval.bna.schedule run.log` (the bna_example check) expected the samples
+  of a one-process run at microstep 1, as in a federated run. The runtime admits them at
+  microstep 0, so the check reported `input_mismatch at event 0` for every correct
+  one-process run. The default mode now expects microstep 0, and the bna_example README
+  table shows the one-process tags; `--mode federated` keeps microstep 1.
+- `rcllf_plant` tries the MuJoCo download up to three times and checks its SHA-256 after
+  each try. Before, one dropped connection failed the CMake configure step.
+- `lf-eval analyze` reads the `rcllf` events of a run recorded with the `tracer` service
+  (`docker/trace.sh`), whose LTTng trace sits in `ust/` of the run directory. Before, it
+  found no `rcllf` events in such a run and reported its semantic analysis as
+  `incomplete(analyzer_error:FileNotFoundError)`.
+
 ## [0.2.0] - 2026-12-03
 
 Analyzer and runtime release. The analyzer reads node classes with a template base class,

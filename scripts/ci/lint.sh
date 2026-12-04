@@ -14,6 +14,7 @@
 #   lf-eval      the trace metrics suite; it needs no ROS build
 #   matrices     the support matrix is current
 set -eo pipefail
+extra_jobs=""
 
 ros_env() {
   source /opt/ros/jazzy/setup.bash
@@ -49,7 +50,7 @@ case "${1:-}" in
     python3 -m colcon_lf.features.docs_table --check
     ;;
   *)
-    echo "usage: $0 colcon-test | shards | ros2lf | lf-eval | matrices" >&2
+    echo "usage: $0 colcon-test | shards | ros2lf | lf-eval | matrices${extra_jobs}" >&2
     exit 2
     ;;
 esac

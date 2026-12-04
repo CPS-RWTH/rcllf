@@ -64,7 +64,7 @@ callback, a take for another subscription) or when its message was published twi
 A run of the generated program is paired from the ROS trace in the same way, unless its
 run directory holds three more inputs: the `rcllf_trace_manifest.json` that the
 analyzer writes next to `system.json` (in `packages/lf-analysis/<package>/<launch>/`),
-the run's `system.json`, and the `rcllf` events in a `tracing/` folder. Then `lf-eval`
+the run's `system.json`, and the `rcllf` events of the run. Then `lf-eval`
 pairs the run from the `rcllf` dispatch events: a `CORR_SUB` dispatch names the message
 it consumes by writer GID and ordinal, and a `publication` event names the dispatch
 that produced it. The hop records name the source in `identity_source`:

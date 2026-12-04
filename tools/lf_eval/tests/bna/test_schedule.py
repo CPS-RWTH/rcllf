@@ -4,11 +4,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from lf_eval.bna import oracle, schedule as s
 
 CLOSE_MS = 2000
+TRACES = Path(__file__).parent / "traces"
 
 
 def _with_close(drop=None, mode="single", stamp_lag=None):
@@ -61,16 +64,41 @@ def test_check_accepts_the_expected_trace(drop, mode):
     assert s.check(_fake_trace(drop, mode=mode), drop, mode) is None
 
 
-def test_the_federated_program_is_the_one_process_program():
-    # At d = 0 the per-node layout admits every sample at the
-    # tag one process does, so a one-process trace passes the federated check.
-    assert s.inputs(mode="federated") == s.inputs(mode="single")
-    assert s.check(_fake_trace(), None, "federated") is None
+def _recorded(name):
+    return s.trace_records((TRACES / name).read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("name, drop", [("single.log", None), ("single_drop.log", s.DROP)])
+def test_recorded_one_process_runs_pass_the_check(name, drop):
+    trace = _recorded(name)
+    assert s.check(trace, drop) is None
+    # Checked against the per-node layout, the first admission is one microstep off.
+    assert s.check(trace, drop, "federated") == (
+        "input_mismatch at event 0: expected {'ev': 'admit', 'input': 0, 'stamp': 0, "
+        "'key': '0:anchor:1', 'tag': [0, 1]}, implementation {'ev': 'admit', 'input': 0, "
+        "'stamp': 0, 'key': '0:anchor:1', 'tag': [0, 0]}")
+
+
+def test_one_process_and_federated_differ_in_microsteps_and_a6():
+    # The same samples, admitted at microstep 0 in one process and 1 + j across
+    # federates. Only A6 changes outcome: C9 reaches the one-process policy
+    # before A6's deadline at (800, 0), and the federated one just after it.
+    def untagged(mode):
+        return [{k: v for k, v in r.items() if k != "tag"} for r in s.inputs(mode=mode)]
+    assert untagged("single") == untagged("federated")
+    assert {r["tag"][1] for r in s.inputs(mode="single") if "tag" in r} == {0}
+    one = {r[1]: r[2] for r in s.HAND}
+    fed = {r[1]: r[2] for r in s.HAND_FEDERATED}
+    assert {k for k in one if one[k] != fed[k]} == {"A6"}
+    assert (one["A6"], fed["A6"]) == ("REJECTED(missing)", "REJECTED(timeout)")
 
 
 def test_check_reports_a_missing_wake():
     report = s.check(_fake_trace(wakes=False))
-    assert report == "missing_wake: outcome A5 REJECTED(timeout) at [700000000, 0] has no wake event"
+    # One process admits at (700, 0) and (800, 0) too; A12's deadline at 1400 ms
+    # is the first outcome at a tag no input carries.
+    assert report == ("missing_wake: outcome A12 REJECTED(timeout) at [1400000000, 0] has no "
+                      "wake event")
 
 
 def test_check_reports_a_wrong_outcome():
@@ -101,10 +129,14 @@ def test_replay_report_compares_replayed_outputs_with_the_trace():
                                         ("decentralized", s.HAND_DECENTRALIZED_RAISE)])
 def test_oracle_reproduces_the_raised_hand_table(mode, hand):
     # max_stamp_lag 0 on the candidate input decides A9 at the
-    # loss report (900 ms, 1) instead of at C11's admission (1000 ms, 1).
+    # loss report (900 ms) instead of at C11's admission (1000 ms).
     assert s.table(oracle.run(_with_close(s.DROP, mode, stamp_lag=0))) == hand
-    assert ("D", "A9", "MATCHED C9", 1000, 1) in s.HAND_DROP
-    assert ("D", "A9", "MATCHED C9", 900, 1) in hand
+    step = s.MODES[mode][1]
+    assert ("D", "A9", "MATCHED C9", 1000, step) in {"single": s.HAND_DROP,
+                                                       "federated": s.HAND_FEDERATED_DROP,
+                                                       "decentralized":
+                                                       s.HAND_DECENTRALIZED_DROP}[mode]
+    assert ("D", "A9", "MATCHED C9", 900, step) in hand
 
 
 def test_check_tells_a_raised_trace_from_a_plain_drop():
@@ -120,8 +152,9 @@ def test_decentralized_burst_shares_the_first_microstep():
     # at (400, 1); only C7's LATE verdict moves, from (400, 2) to (400, 1).
     dec = [r for r in s.inputs(mode="decentralized") if r.get("key", "").endswith(":7")]
     assert [r["tag"] for r in dec if r["input"] == 1] == [[400 * s.MS, 1]]
-    assert ("S", "C7", "LATE", 400, 2) in s.HAND
+    assert ("S", "C7", "LATE", 400, 2) in s.HAND_FEDERATED
     assert ("S", "C7", "LATE", 400, 1) in s.HAND_DECENTRALIZED
-    assert [r for r in s.HAND if r[1] != "C7"] == [r for r in s.HAND_DECENTRALIZED if r[1] != "C7"]
+    assert ([r for r in s.HAND_FEDERATED if r[1] != "C7"]
+            == [r for r in s.HAND_DECENTRALIZED if r[1] != "C7"])
     assert s.check(_fake_trace(mode="decentralized"), None, "decentralized") is None
     assert s.check(_fake_trace(mode="decentralized"), None, "federated") is not None

@@ -19,7 +19,7 @@ commands that run a package under rcllf.
 <!-- doccheck skip reason=host -->
 
 ```bash
-git clone --branch v0.2.0 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.2.1 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev

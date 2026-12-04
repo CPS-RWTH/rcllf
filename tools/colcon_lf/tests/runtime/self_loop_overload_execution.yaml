@@ -1,0 +1,10 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+# test_runtime_self_loop.py: the worker lag bound L of the overload system.
+# The node busy-waits 15 ms per 10 ms tick, so value k is drained at least
+# 5k ms late; L = 60 ms is passed from k = 13 on, on any machine. The
+# generator refuses L below T; the local self edge has no cutoff, so T only
+# bounds L here.
+defaults:
+  maxwait_ms: 30
+  max_worker_lag_ms: 60

@@ -2,8 +2,7 @@
 # Licensed under the Apache License, Version 2.0
 """The :class:`Run` object — one experiment directory, loaded.
 
-An experiment run directory (produced by ``docker/trace.sh``, see
-``docs/features/tracing.md``) looks like::
+An ``lf-bench`` run directory looks like::
 
     <UTC-timestamp>_<mode>_<scenario>_r<repeat>/
       metadata.yaml     # timestamp, mode, duration, system, label, hostname, ...
@@ -11,6 +10,9 @@ An experiment run directory (produced by ``docker/trace.sh``, see
       bags/recording/   # ros2 bag (mcap) — not read by lf_eval
       logs/
       cpu_proc.json     # optional, written by `lf-eval sample-cpu`
+
+A run recorded with ``docker/trace.sh`` (``docs/features/tracing.md``) is the LTTng
+session directory itself: ``ust/`` and an optional ``metadata.yaml``.
 
 ``mode`` is an **open string**, not a closed enum: ``load_metadata`` passes any
 value through unchanged. :data:`MODES` is a documented tuple of well-known
