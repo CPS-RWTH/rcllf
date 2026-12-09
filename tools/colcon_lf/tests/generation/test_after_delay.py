@@ -21,7 +21,6 @@ from pathlib import Path
 import pytest
 
 from colcon_lf.generation.lf_emitter import _ns_to_lf_time, emit_lf_system
-from colcon_lf.generation.lf_generator import generate_lf_system
 from ..corr_declared import generate_declared
 from colcon_lf.output.serializer import deserialize_system_graph
 from colcon_lf.verb.generate import DEFAULT_AFTER_DELAY, _resolve_after_delay

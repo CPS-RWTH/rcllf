@@ -22,7 +22,7 @@ listed in `docs/reference/trace-schema.md`.
 from __future__ import annotations
 
 from fnmatch import fnmatch
-from typing import Any, Optional, Sequence
+from typing import Optional, Sequence
 
 from lf_eval.semantic import schema
 from lf_eval.semantic.model import Epoch

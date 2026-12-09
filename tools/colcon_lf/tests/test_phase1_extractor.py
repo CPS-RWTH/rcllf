@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import warnings
 
-import pytest
 
 from colcon_lf.comm_analysis.models import TopicConnection
 from colcon_lf.graph.models import SCHEMA_VERSION, SystemGraph

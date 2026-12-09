@@ -18,7 +18,7 @@
 // transforms of cases T1 to T7 at fixed acquisition stamps; the expected
 // outcomes are derived by hand in README.md and corpus/t1_t7_expected.tsv.
 // The outcome callback only logs: it runs in the reaction that decided it,
-// which declares no publisher (docs/features/tf2.md).
+// which declares no publisher (docs/guides/synchronizers-and-tf2.md).
 
 #include <chrono>
 #include <cinttypes>

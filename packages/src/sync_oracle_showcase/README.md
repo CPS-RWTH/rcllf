@@ -5,7 +5,7 @@ A converted `ExactTime` or `ApproximateTime` synchronizer is
 compatible with stock `message_filters` when, fed the same rows in the
 lf_arrival_order, it emits the same signal and drop stream as the stock header
 run off-line (oracle O1). User docs:
-`docs/features/message-filters.md`.
+`docs/guides/synchronizers-and-tf2.md`.
 
 ## Contents
 

@@ -19,7 +19,7 @@ import logging
 import warnings
 
 from colcon_lf.comm_analysis.endpoints import endpoint_key_map
-from colcon_lf.comm_analysis.models import ServiceConnection, SystemCommunication
+from colcon_lf.comm_analysis.models import SystemCommunication
 from colcon_lf.generation.binding_key import build_binding_keys
 from colcon_lf.generation.lf_model import (
     CorrEdge,
@@ -47,13 +47,9 @@ from colcon_lf.generation.lf_time import parse_lf_time_ns
 from colcon_lf.generation.node_identity import NodeIdentity, build_node_identities
 from colcon_lf.graph.models import SystemGraph
 from colcon_lf.node_analysis.models import (
-    ActionClientInfo,
-    ActionServerInfo,
     CallbackGroupInfo,
     CallbackInfo,
     NodeInfo,
-    ServiceClientInfo,
-    ServiceServerInfo,
 )
 from colcon_lf.generation.lf_gen_common import (  # noqa: F401
     DEFAULT_AFTER_DELAY_NS,
@@ -1232,7 +1228,7 @@ def _build_reactor_with_groups(
                     f"under LF (reactor instances are singletons). If parallel "
                     f"self-invocation is required, declare a reactor bank in "
                     f"your .lf source. "
-                    f"See docs/design/callback-groups.md#reactor-bank-escape-hatch.",
+                    f"See docs/start/how-it-works.md#reactor-bank-escape-hatch.",
                     UserWarning,
                     stacklevel=2,
                 )

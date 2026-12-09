@@ -2,11 +2,11 @@
 
 <!-- doccheck page cwd=/workspace/packages -->
 
-Every generated system has a file `execution.yaml` that sets how it runs. In the steps
-below you edit it for two bundled examples: you move the first tick of a timer, fix the
-number of threads, change a setting of one subscription, override that setting for one
-run and undo it. For each change you see where it lands in the generated program and
-how to check it.
+Every generated system has a file `execution.yaml` that sets how it runs. You edit it
+for two bundled examples, check each change in the generated program and in a run,
+and find the key for a behavior you want. The
+[`execution.yaml` reference](../reference/execution-yaml.md) lists every key with its
+default.
 
 Run the commands in the dev container (`docker compose run --rm dev`), in
 `/workspace/packages`.
@@ -63,7 +63,9 @@ acknowledged_hazards: []
 
 `execution.yaml` is the file you edit. It starts empty, so every value is the built-in
 default. `execution.reference.yaml` lists every node and subscription of the system
-with its current value and is rewritten on every run.
+with its current value and is rewritten on every run. For a first setup,
+`colcon lf-configure --interactive` asks for the values key by key and writes
+`execution.yaml`.
 
 ## 2. Run it unchanged
 
@@ -105,7 +107,9 @@ grep -nE "workers|timeout:|timer t_" \
 
 The two values of the timer are the time of the first tick and the period.
 
-## 3. Change the file
+<a id="3-change-the-file"></a>
+
+## 3. Fix the number of threads and move a timer
 
 Replace `execution.yaml` with:
 
@@ -122,14 +126,17 @@ nodes:
         offset: "1500 msec"
 ```
 
-`workers` fixes the number of threads on which the LF runtime runs callbacks. Without
-it the runtime picks a number from the host's cores, so the same program runs with a
-different number of threads on another machine. `workers: 1` runs all callbacks one
-after the other.
+[`workers`](../reference/execution-yaml.md#workers) fixes the number of threads on
+which the LF runtime runs callbacks. Without it the runtime picks a number from the
+host's cores, so the same program runs with a different number of threads on another
+machine. `workers: 1` runs all callbacks one after the other. Too few workers are a
+risk on a slow host: with one worker, a 1 ms tag whose callbacks take more than 1 ms
+of CPU falls further behind wall-clock time at every tag, until the lag exceeds
+[`max_worker_lag_ms`](../reference/execution-yaml.md#correspondence-bounds).
 
-`timers` moves the first tick of the timer `timer_callback` of node `timer_node` to
-1.5 s after the start. The node name and the timer name come from
-`execution.reference.yaml`.
+[`timers`](../reference/execution-yaml.md#timer-start-offsets-and-periods) moves the
+first tick of the timer `timer_callback` of node `timer_node` to 1.5 s after the
+start. The node name and the timer name come from `execution.reference.yaml`.
 
 ## 4. Regenerate and check
 
@@ -293,7 +300,12 @@ inside one process, so each message is already there when the callback runs. The
 settings act where a message can still be on its way when the callback runs, which is
 on a topic that rcllf does not admit and on a connection between two processes. There
 they decide what the callback gets when a message is
-[late or missing](../features/missing-messages.md).
+[late or missing](../guarantees/delivery.md).
+
+Keep `maxwait_ms` as short as the transport allows. A callback that waits under
+`block` holds
+[every later callback of its tag](../reference/execution-yaml.md#the-block-timing-footgun)
+for that time.
 
 ## 7. Override for one run
 
@@ -346,25 +358,167 @@ topic whose messages come from outside the system, which the package declares un
 `external_topics`, as `pubsub_example/lf/subscriber_node.execution.yaml` does.
 
 Both files apply. Where both set the same key at the same scope, the file in
-`lf-analysis/` wins. The [layer rules](../features/execution-config.md#layers) cover a
+`lf-analysis/` wins. The [layer rules](../reference/execution-yaml.md#layers) cover a
 key set at different scopes in the two files and the lists that merge.
 
-## Where to go next
+## Delay a connection
 
-The [`execution.yaml` reference](../features/execution-config.md) lists every key with
-its default. For the rest, choose by what you need:
+A connection has a logical delay of 0: the subscriber's callback runs at the logical
+time of the publish. `after_delay` under `defaults` gives every connection another
+delay, and a `connections` entry gives one topic, service or action its own delay and
+records where the value comes from:
+
+```yaml
+defaults:
+  after_delay: "1 msec"
+connections:
+  /sentry/image:
+    after_delay: "400 usec"
+    reason: measured
+    source: "run <dir>: camera_node timer callback max 390 us"
+```
+
+`colcon lf-generate --after-delay "5 msec"` sets the default for one generation. Keys:
+[`after_delay`](../reference/execution-yaml.md#the-after-delay-default),
+[`connections`](../reference/execution-yaml.md#per-connection-after-delays).
+
+## Let a timer see the messages of its own tag
+
+A timer and a subscription of one node can fire at the same tag. The timer callback
+runs first by default and sees the state before the messages of that tag.
+`subscriptions_first` runs the subscription callbacks first:
+
+```yaml
+nodes:
+  /fusion_ties_consumer:
+    reaction_order: subscriptions_first
+```
+
+Versions before v0.1.0 ran subscriptions first. Set the key under `defaults` to keep
+that order for an older system. Key:
+[`reaction_order`](../reference/execution-yaml.md#reaction-order-at-one-tag).
+
+## Try several timer offsets with one build
+
+The offset of step 3 is built into the program, so each new value needs a
+regeneration. `offset_runtime: true` makes the offset an option of the program start:
+
+```yaml
+nodes:
+  timer_node:
+    timers:
+      timer_callback:
+        offset_runtime: true
+```
+
+Start the program with
+`RCLLF_TIMER_OFFSETS="timer_node/timer_callback=1500 msec" ros2 lf launch timer_example timer_node`
+and change the value from run to run. Key:
+[`offset_runtime`](../reference/execution-yaml.md#offsets-set-at-program-start). For a
+timer whose period the code computes at run time, state the period as in
+[Timer period from a parameter](change-your-code.md#timer-period-from-a-parameter).
+
+## Leave a lifecycle node inactive at start
+
+rcllf configures and activates every managed lifecycle node at startup. For a node
+that a supervisor in the same process or `ros2 lifecycle set` activates, turn that
+off:
+
+```yaml
+nodes:
+  lifecycle_node:
+    auto_transition: false
+```
+
+The node runs no callback until it is active. Key:
+[`auto_transition`](../reference/execution-yaml.md#lifecycle-auto-transition).
+
+## Generate a system that has a hazard
+
+`colcon lf-generate` refuses a system with an error-level hazard. Listing the code
+under [`acknowledged_hazards`](../reference/execution-yaml.md#acknowledged_hazards)
+lets generation go on and leaves the construct as it is.
+[Hazards and their codes](change-your-code.md#hazards) shows the entry, and the table
+row of each code states what an acknowledgement leaves you with.
+
+## Take a topic from outside the system
+
+A topic whose publisher runs outside the generated system, such as a sensor driver or
+a rosbag, goes under `external_topics`:
+
+```yaml
+external_topics:
+  - /chatter
+```
+
+[Talk to nodes outside rcllf](external-topics.md) has the behavior of such a
+subscription and the form that takes the tag from `header.stamp`. Key:
+[`external_topics`](../reference/execution-yaml.md#external_topics).
+
+## Get a topic admitted that the analyzer refuses
+
+A topic is an admitted edge of
+[publication correspondence](../guarantees/delivery.md) only when rcllf knows how
+many messages a callback publishes and how often it runs. `correspondence.json` names
+the reason for an edge that is not admitted. Declare what the analyzer cannot prove:
+
+```yaml
+defaults:
+  require_admitted: true              # refuse generation while an edge is not admitted
+nodes:
+  corr_publisher:
+    max_publishes_per_invocation: 3   # for burst_unbounded: at most 3 publishes per run
+subscriptions:
+  corr_ping_echo:
+    /corr/pong:
+      min_input_period_ms: 200        # for rate_unbounded: at most one message per 200 ms
+```
+
+[Keys for publication correspondence](../reference/execution-yaml.md#correspondence-bounds)
+lists every reason with its key.
+
+## Report a publish that leaves late
+
+An output deadline on a publisher, for example of an actuator command, reports every
+publish that leaves later after its tag than the bound:
+
+```yaml
+publishers:
+  /actuation_node:
+    /actuation:
+      output_deadline_ns: 20000000
+      basis: "run <dir>: actuation publish max lateness 17 ms"
+```
+
+The message is still published. rcllf logs the publish as `actuation_late` and
+records it in the trace. Key:
+[`publishers`](../reference/execution-yaml.md#publishers-output-deadline).
+
+## Stop when a record between two processes is lost
+
+In a system that runs as several processes, a receiver that misses the record of what
+a sender published reports a CONTROL_FAILURE and keeps running by default, because the
+activations before and after the missing one are intact. For a system that must not
+act on a partial view of its inputs, stop instead:
+
+```yaml
+defaults:
+  control_failure_policy: stop
+```
+
+Key:
+[`control_failure_policy`](../reference/execution-yaml.md#control-failure-policy).
+
+## Next { #where-to-go-next }
 
 - **A callback gets no message or an old one.**
-  [Publication Correspondence](../features/correspondence.md) says on which topics a
-  callback receives exactly the message that was published for it, and
-  [Missing Messages](../features/missing-messages.md) what happens when a message is
-  late or lost.
+  [Message delivery](../guarantees/delivery.md) says on which topics a callback
+  receives exactly the message that was published for it and what happens when a
+  message is late or lost.
 - **The system must run as several processes or on several machines.**
-  [Run as Several Processes (Federation)](../features/federation.md).
+  [Split into several processes](federation.md).
 - **Test runs should be faster than real time.**
-  [Fast Mode](../features/fast-mode.md).
+  [Simulate a plant, run faster than real time](simulation.md).
 - **A node fuses several inputs or looks up transforms.**
-  [message_filters Synchronizers](../features/message-filters.md),
-  [BoundedNearestToAnchor Synchronizer](../features/bna-synchronizer.md) and
-  [tf2 Lookups](../features/tf2.md).
-- **Something failed.** [Troubleshooting](../reference/troubleshooting.md).
+  [Use synchronizers and tf2](synchronizers-and-tf2.md).
+- **Something failed.** [Troubleshooting](troubleshooting.md).

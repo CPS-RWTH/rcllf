@@ -1,7 +1,7 @@
-# lf-eval Metrics
+# lf-eval metrics
 
-`lf-eval analyze` computes the metrics below from a trace recorded as in
-[Record and Analyze a Trace](../features/tracing.md).
+`lf-eval analyze` computes these metrics from a
+[recorded trace](../guides/inspect.md#recording-a-trace).
 
 ## Terms
 
@@ -32,7 +32,7 @@ generated program, `stock` for a stock ROS 2 run.
 | `drops` | publish and take events | [Drops](#drops) |
 | `output_count` | `outputs.jsonl` | counts the published values per output topic |
 | `reproducibility` | callback events, across several runs | compares each node's callback sequence across runs of one mode |
-| `topology` | `system.json` and the trace | diffs the static pub/sub graph against the one seen at run time, see [Check the Model Against a Real Run](../features/soundness.md) |
+| `topology` | `system.json` and the trace | diffs the static pub/sub graph against the one seen at run time, as the [soundness checker](../guides/inspect.md) does |
 
 Every metric gets one or more runs and returns a summary table and plot data. A metric
 whose inputs are missing returns a result with `available=False` and a note, and
@@ -183,7 +183,7 @@ quantities, so the metric gives no verdict on the gap.
 **What it needs.** The trace estimate needs `callback_start` and `callback_end` pairs;
 it is the time spent in callbacks divided by the trace span. The `/proc` estimate needs
 a `cpu_proc.json` in the run directory, written by
-[`lf-eval sample-cpu`](../features/tracing.md#measure-cpu-from-proc) during the same
+[`lf-eval sample-cpu`](../guides/inspect.md#measure-cpu-from-proc) during the same
 run.
 
 !!! warning "The trace estimate is callback wall-clock time"
@@ -226,7 +226,7 @@ The `rcllf` provider of the generated program records the identity of every mess
 tracks, so these metrics never pair by timestamps. They land in the `semantic` block of
 `metrics.json` (`rcllf.semantic_report/1`) and in the report's "Claims" table. Each
 claim carries three statuses, listed in the
-[Semantic Trace Schema](trace-schema.md#status-codes).
+[trace schema](trace-schema.md#status-codes).
 
 | Metric | Content |
 |---|---|
@@ -273,10 +273,3 @@ decorator runs at import time.
 - Nodes are attributed through the trace's handle chain (`rcl_node_init` gives the node
   name) or a symbol name pattern, never through the `procname`, `vpid` and `vtid`
   contexts.
-
-## Next steps
-
-- [Record and Analyze a Trace](../features/tracing.md): record a run and compute these
-  metrics.
-- [Semantic Trace Schema](trace-schema.md): the `rcllf` events the identity metrics
-  read.

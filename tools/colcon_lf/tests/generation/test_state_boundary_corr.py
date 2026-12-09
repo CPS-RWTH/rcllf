@@ -17,7 +17,7 @@ import pytest
 from colcon_lf.exec_config.policies import REGISTRY, KEY_REQUIRE_ADMITTED
 
 from .test_correspondence_emission import (
-    MSG, CallbackInfo, NodeInfo, PublisherInfo, SubscriberInfo, TimerInfo, _graph, _pub, _sub,
+    MSG, CallbackInfo, NodeInfo, PublisherInfo, SubscriberInfo, TimerInfo, _graph, _sub,
     _tc, generate_declared,
 )
 from ..corr_declared import declared

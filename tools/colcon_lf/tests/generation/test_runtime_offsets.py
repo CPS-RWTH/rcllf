@@ -27,7 +27,7 @@ import pytest
 
 from colcon_lf.federation.partition import FederationMap
 from colcon_lf.generation import rcllf_timer_offsets as rto
-from colcon_lf.verb.generate import _generate_federated, _generate_one
+from colcon_lf.verb.generate import _generate_federated
 
 from ..corr_declared import declared
 from .test_correspondence_emission import _graph, _pub, _sub, _tc

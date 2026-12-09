@@ -11,7 +11,7 @@ hide:
 
 <p class="rlf-tagline"><strong>Deterministic ROS 2 nodes, coordinated by Lingua Franca.</strong></p>
 
-[Get Started :material-arrow-right:](getting-started/index.md){ .md-button .md-button--primary }
+[Get Started :material-arrow-right:](start/quickstart.md){ .md-button .md-button--primary }
 
 </div>
 
@@ -20,28 +20,7 @@ generates a [Lingua Franca](https://www.lf-lang.org/) (LF) program that calls yo
 existing callbacks in a fixed, repeatable order. Your node code stays unchanged, and
 ROS 2 still carries the messages over DDS.
 
-## Try it
-
-rcllf is tested in Docker on x86_64 Linux and is experimental on
-[arm64 boards such as the NVIDIA Jetson](getting-started/arm64-jetson.md). You need
-Git, Docker 20.10 or later, Docker Compose v2 or later and about 8 GB of free memory.
-
-```bash
-git clone --branch v0.2.2 https://github.com/CPS-RWTH/rcllf.git
-cd rcllf
-git submodule update --init third_party/reactor-c
-docker compose build dev
-docker compose run --rm dev
-# inside the container:
-cd packages && source install/setup.bash
-colcon lf --package pubsub_example && source install/setup.bash
-ros2 lf launch pubsub_example bringup
-```
-
-Every 500 ms the publisher node logs a `Publishing:` line, and the subscriber node then
-logs an `I heard:` line with the same values.
-
-## What rcllf makes repeatable
+## What you get
 
 Stock ROS 2 means the same nodes started with `ros2 launch` and the normal ROS 2
 executor, without rcllf. Under stock ROS 2, the executor runs callbacks in the order
@@ -49,8 +28,7 @@ in which timer events and messages arrive. Two runs of the same system can there
 run the callbacks in a different order, and a callback can receive a different
 message. rcllf makes the order of callbacks and the received messages repeatable, both
 when the system runs in one process and when rcllf splits it into
-[several processes](features/federation.md) with the default settings. The timing
-stays as it is under stock ROS 2.
+[several processes](guides/federation.md) with the default settings.
 
 <div class="grid cards" markdown>
 
@@ -74,7 +52,7 @@ stays as it is under stock ROS 2.
 
     A subscriber's callback receives exactly the message that each publish produced,
     in every run. rcllf guarantees this, as
-    [publication correspondence](features/correspondence.md), for a publish that meets
+    [publication correspondence](guarantees/delivery.md), for a publish that meets
     two conditions:
 
     1. The publish is called from a timer callback or a subscription callback.
@@ -98,19 +76,32 @@ stays as it is under stock ROS 2.
 
 </div>
 
-## Where to go next
+## Try it
 
-- **You are new to rcllf.** The [Quickstart](getting-started/index.md) runs two
-  examples as stock ROS 2 and under rcllf. Getting Started continues from there, and
-  the [examples](examples/index.md) follow.
-- **You want to convert your own system.** Read the Quickstart and
-  [How rcllf Works](getting-started/how-rcllf-works.md), then
-  [Run rcllf on Your Workspace](guides/bring-your-own-code.md).
-- **You want to check the guarantees.**
-  [Time, Order and Guarantees](design/time-and-coordination.md#three-kinds-of-determinism)
-  states the exact conditions and limits of the order, the received message and the
-  timing, and [Why rcllf](design/design-principles.md)
-  compares rcllf with other real-time ROS 2 work.
-- **You are looking something up.** The Reference tab starts with
-  [Troubleshooting](reference/troubleshooting.md). The
-  [Support Matrix](features/support-matrix.md) lists the supported ROS 2 features.
+In the [dev container](start/install.md), one command converts a package and builds
+the result, and a second runs it:
+
+```bash
+colcon lf --package pubsub_example && source install/setup.bash
+ros2 lf launch pubsub_example bringup
+```
+
+The [Quickstart](start/quickstart.md) starts the container and shows the log of this
+run next to a stock ROS 2 run.
+
+## Where to go
+
+- **[Start](start/install.md).** Install rcllf, run the
+  [Quickstart](start/quickstart.md), and read
+  [how rcllf works](start/how-it-works.md), when it fits and how it relates to other
+  real-time ROS 2 work.
+- **[Tutorials](tutorials/index.md).** Example systems in order, from a single timer to
+  a braking system with a simulator.
+- **[Use it on your system](guides/run-on-your-workspace.md).** Convert your own
+  workspace, configure the execution, split a system into several processes, and look
+  up an error under [Troubleshooting](guides/troubleshooting.md).
+- **[Guarantees](guarantees/index.md).** The exact conditions and limits of the order,
+  the received message and the timing, and the
+  [Support Matrix](guarantees/support-matrix.md) of ROS 2 features.
+- **[Reference](reference/cli.md).** The commands, `execution.yaml`, environment
+  variables, diagnostic codes and the trace schema.

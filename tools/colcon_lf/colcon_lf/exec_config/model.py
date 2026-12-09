@@ -282,7 +282,7 @@ class ExecConfig:
             # separately (maintainer decision P3).
             # A block key written without a value (YAML null) is absent, the
             # rule every block of the file follows (`defaults:`, `nodes:`, ...;
-            # docs/features/execution-config.md "Other validation rules").
+            # docs/reference/execution-yaml.md "Other validation rules").
             body = dict(body)
             timers_raw = body.pop(KEY_TIMERS, None)
             tf2_raw = body.pop(KEY_TF2, None)

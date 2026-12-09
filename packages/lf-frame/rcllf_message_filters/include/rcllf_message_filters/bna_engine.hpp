@@ -16,7 +16,7 @@
 /// @brief Bounded Nearest-to-Anchor decision engine.
 ///
 /// Pure C++17, no ROS, no clock. Implements the BNA rules
-/// (docs/features/bna-synchronizer.md): every event comes
+/// (docs/guides/synchronizers-and-tf2.md): every event comes
 /// with an explicit tag, and every admitted sample gets exactly one terminal
 /// outcome, reported through the record callback. The Python oracle
 /// (tools/lf_eval/lf_eval/bna/oracle.py) is the reference this engine is

@@ -354,9 +354,6 @@ def _build_launch_cluster(
     that ``node_cluster_map`` stores the outermost cluster — which is the
     one that ``ltail``/``lhead`` invisible edges should reference.
     """
-    file_path = file_info.get("file_path", "unknown")
-    package = file_info.get("package", "?")
-    filename = file_path.rsplit("/", 1)[-1] if "/" in file_path else file_path
 
     def _populate(container: graphviz.Digraph, oc: str | None) -> None:
         for launch_node in file_info.get("nodes", []):

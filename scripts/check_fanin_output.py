@@ -11,7 +11,7 @@ Under rcllf the two samples of one period then share a release tag, and the
 fan-in group orders them by rank: ``gg_pub_a`` (rank 0) before ``gg_pub_b``
 (rank 1). So delivery i (from 0) must be ``pub`` = "a" for even i and "b" for
 odd i, with ``seq`` = i // 2, and its ``i`` field must be i. This is the
-Quickstart's step 4 claim (``docs/getting-started/index.md``).
+claim of the two-publisher run (``docs/start/how-it-works.md``).
 
 Every line that logs ``gg_rx`` must hold exactly one JSON object that parses.
 At least ``--min`` deliveries are required. Prints the counts and exits 1

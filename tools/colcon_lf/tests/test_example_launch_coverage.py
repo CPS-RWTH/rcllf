@@ -3,7 +3,7 @@
 """Launch analysis of example launch files that a docs page shows.
 
 ``multi_service_example``, ``reentrant_fanout_example`` and
-``action_example/launch/dual.launch.py`` are named in ``docs/examples/`` but
+``action_example/launch/dual.launch.py`` are named in ``docs/tutorials/`` but
 no other test parses them. These checks keep their launch files from rotting:
 each must parse and yield the nodes the docs page describes.
 

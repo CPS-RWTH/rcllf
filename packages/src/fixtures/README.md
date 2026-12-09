@@ -8,7 +8,7 @@ resolved-model gate. They are not documented, not maintained as user examples an
 may show patterns you should not copy (several exist to be refused).
 
 For examples to learn from, start with `packages/src/` and the
-[examples documentation](../../../docs/examples/index.md).
+[examples documentation](../../../docs/tutorials/index.md).
 
 | Package | Loaded by |
 |---|---|

@@ -39,7 +39,7 @@
 /// `[oldest_common, latest_common]` (see available()). The outcome callback runs inside the LF
 /// reaction that decided it (a request, an ingest or the wake reaction); it
 /// must not publish, since those reactions declare no publisher effects
-/// (docs/features/tf2.md).
+/// (docs/guides/synchronizers-and-tf2.md).
 
 #ifndef RCLLF_TF2__ACQUISITION_LOOKUP_HPP_
 #define RCLLF_TF2__ACQUISITION_LOOKUP_HPP_

@@ -5,7 +5,7 @@
 These tests run the analyze, configure and generate command sequence for
 one example package per system part (timers, publishers/subscriptions,
 components, launch files), and the ``lf-analyze`` command without
-``--format`` that ``docs/getting-started/first-lf-run.md`` and
+``--format`` that ``docs/tutorials/first-run.md`` and
 ``docs/reference/cli.md`` show. **If a test here fails after a CLI change,
 update the docs pages that show the command and this file together.**
 
@@ -203,7 +203,7 @@ class TestPortingGuideVerifyItWorked:
         # ros2lf/api/discovery.py must recognize this exact
         # --target-lfc output (source launch file under lf-generated/,
         # not yet colcon-built) as a launchable-once-built "lfc" layout —
-        # this is the same package/stem docs/getting-started/first-lf-run.md
+        # this is the same package/stem docs/tutorials/first-run.md
         # walks through, and pre-fix, discovery only checked the stock-mode
         # paths this sequence never writes. No colcon build here (too heavy
         # for this suite, per its own docstring); a discovery-API-level
@@ -322,7 +322,7 @@ def test_bring_your_own_code_stage1_analyze_no_format_flag():
     """lf-analyze without --format, as the docs show it.
 
     docs/reference/cli.md runs ``colcon lf-analyze --package pubsub_example
-    --launch-file bringup.launch.py``, and docs/getting-started/first-lf-run.md
+    --launch-file bringup.launch.py``, and docs/tutorials/first-run.md
     runs ``colcon lf-analyze`` the same way. Both omit ``--format`` entirely
     (default: ``all``, per the verb's argparse default), pinned separately
     from the ``--format json`` runs above. Re-analyzing the

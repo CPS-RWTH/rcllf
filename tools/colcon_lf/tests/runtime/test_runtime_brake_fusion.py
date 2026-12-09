@@ -196,7 +196,7 @@ def _check_deaths(log: str, tolerate_lag: bool = False) -> str | None:
     243 to 703 ms in five failing CI runs), cause
     not found. As a deliberate fallback that
     one invariant is a documented known limitation
-    (docs/examples/brake-fusion.md): the run is reported, not failed. The
+    (docs/tutorials/full-systems.md): the run is reported, not failed. The
     return value is that report, None for a clean run.
 
     Any other exit fails: another code, an exit 3 with any other broken
@@ -221,7 +221,7 @@ def _check_deaths(log: str, tolerate_lag: bool = False) -> str | None:
             lag_report = (
                 f"rcllf exit 3 on worker_lag_exceeded alone, worst lag {worst_text} "
                 f"(L = 200 ms): known limitation on small shared runners, "
-                f"see docs/examples/brake-fusion.md; this run's stop is not checked")
+                f"see docs/tutorials/full-systems.md; this run's stop is not checked")
             continue
         assert code == "-2", (
             f"{died}, broken invariants {broken}, cmd {cmd}\n{log[-3000:]}")

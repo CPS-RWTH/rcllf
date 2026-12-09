@@ -1,0 +1,15 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+#
+# Python lint for tools/ and scripts/ (CI job `docs`, `scripts/ci/docs.sh lint-python`).
+# Only the pyflakes rules: unused imports and variables, undefined names, redefinitions.
+# The packages under packages/ are linted by ament_flake8 in `colcon test`.
+[lint]
+select = ["F"]
+
+[lint.per-file-ignores]
+# A package __init__ re-exports names on purpose.
+"__init__.py" = ["F401"]
+# A test imports a pytest fixture and then names it as an argument.
+"**/tests/**" = ["F811"]
+"**/test/**" = ["F811"]

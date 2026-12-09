@@ -1,6 +1,6 @@
 # Copyright 2026 rcllf Contributors
 # Licensed under the Apache License, Version 2.0
-"""Generate ``docs/features/support-matrix.md`` from the feature ``REGISTRY``.
+"""Generate ``docs/guarantees/support-matrix.md`` from the feature ``REGISTRY``.
 
 Hand-written support claims could drift from the registry silently; this
 generator makes the table a mechanical projection of
@@ -10,7 +10,7 @@ what the registry actually declares.
 
 Run as a script::
 
-    python3 -m colcon_lf.features.docs_table              # writes docs/features/support-matrix.md
+    python3 -m colcon_lf.features.docs_table              # writes docs/guarantees/support-matrix.md
     python3 -m colcon_lf.features.docs_table --out FILE    # writes FILE instead
     python3 -m colcon_lf.features.docs_table --check       # exit 1 if the committed
                                                            # file is stale (no write)
@@ -27,6 +27,7 @@ import difflib
 import sys
 from pathlib import Path
 
+from colcon_lf.features import limits as _limits
 from colcon_lf.features.diagnostics import Severity, Support
 from colcon_lf.features.evidence import (
     EVIDENCE,
@@ -59,7 +60,7 @@ DEPLOYMENT_STATEMENT = (
     "**Deployment.** Every node of a launch file in one process, and one process per "
     "node (`--federate per-node`) under centralized coordination, are supported. "
     "Per-process partitions, a custom federation YAML, federation across hosts and "
-    "decentralized coordination are experimental ([Federation](federation.md))."
+    "decentralized coordination are experimental ([Federation](../guides/federation.md))."
 )
 
 _SUPPORT_BADGE = {
@@ -76,7 +77,7 @@ _OUTCOME_TEXT = {
 }
 
 _DEFAULT_OUT = (
-    Path(__file__).resolve().parents[4] / "docs" / "features" / "support-matrix.md"
+    Path(__file__).resolve().parents[4] / "docs" / "guarantees" / "support-matrix.md"
 )
 
 
@@ -121,6 +122,20 @@ def _limits_cell(module: FeatureModule) -> str:
     return ", ".join(f"[{lid}](#{lid.lower()})" for lid in ids) if ids else "none"
 
 
+def _details(lid: str) -> str:
+    """The links to the pages that hold the detail of limit ``lid``, as a sentence."""
+    slug = next(slug for slug, found in LIMIT_IDS.items() if found == lid)
+    pages = _limits.LIMIT_DETAILS.get(slug, ())
+    if not pages:
+        return ""
+    # The page is docs/guarantees/support-matrix.md, so a path below docs/ gets "../".
+    links = ", ".join(
+        f"[{text}]({path.removeprefix('guarantees/') if path.startswith('guarantees/') else '../' + path})"
+        for text, path in pages
+    )
+    return f" Details: {links}."
+
+
 def _table_row(module: FeatureModule) -> str:
     cells = [
         module.title,
@@ -148,7 +163,8 @@ def render() -> str:
         "converts it (**Supported**), converts it and prints a diagnostic (**Warns**) "
         "or stops generation with an error (**Rejected**). The Evidence column states "
         "how far testing reaches; on your own system, the "
-        "[Soundness Checker](soundness.md) traces a real run and compares it with the "
+        "[soundness checker](../guides/inspect.md#soundness) traces a real run and "
+        "compares it with the "
         "extracted model. Each code in the Diagnostic codes column is explained in "
         "[Diagnostic Codes](../reference/diagnostic-codes.md). The "
         "Playground example column names a package under `packages/src` or "
@@ -179,15 +195,16 @@ def render() -> str:
     lines.append("## Stated limits")
     lines.append("")
     lines.append(
-        f"rcllf states {len(LIMITS)} limits, L1 to {list(LIMITS)[-1]}. Each one bounds "
-        "the features that cite it in the Limits column."
+        f"rcllf states {len(LIMITS)} limits. Each one bounds the features that cite it in "
+        "the Limits column. A number stays with its limit, so the number of a removed "
+        "limit is not used again."
     )
     lines.append("")
     lines.append("| Limit | Statement |")
     lines.append("|---|---|")
     for lid, text in LIMITS.items():
         anchor = f'<a id="{lid.lower()}"></a>'
-        lines.append(f"| {anchor}{lid} | {text} |")
+        lines.append(f"| {anchor}{lid} | {text}{_details(lid)} |")
     lines.append("")
     return "\n".join(lines)
 
@@ -209,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
         "--out",
         type=Path,
         default=_DEFAULT_OUT,
-        help="Output path (default: docs/features/support-matrix.md relative to repo root).",
+        help="Output path (default: docs/guarantees/support-matrix.md relative to repo root).",
     )
     parser.add_argument(
         "--check",

@@ -68,7 +68,6 @@ from lf_eval.metrics.stats import (
     coefficient_of_variation,
     ks_2samp,
     pair_forward,
-    summarize,
 )
 from lf_eval.model.chain import Chain
 from lf_eval.model.run import Run

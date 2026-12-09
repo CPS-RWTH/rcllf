@@ -2,3 +2,4 @@
 # CI docs job (.github/workflows/ci.yml).
 # mkdocs itself comes in as a dependency of mkdocs-material.
 mkdocs-material==9.7.6
+mkdocs-redirects==1.2.2

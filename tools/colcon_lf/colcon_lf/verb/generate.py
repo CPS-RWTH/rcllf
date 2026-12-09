@@ -115,8 +115,8 @@ class GenerateVerb(VerbExtensionPoint):
                 "Default 'after' delay (declared logical-time offset, LET-style) "
                 "for inter-node topic connections, e.g. '5 msec'. Overrides "
                 "execution.yaml's defaults.after_delay; a per-link after_delay_ns "
-                "in system.json still wins. Default: '0' (see the execution-config "
-                "docs for what d = 0 means per edge kind)."
+                "in system.json still wins. Default: '0' (see the execution.yaml "
+                "reference for what d = 0 means per edge kind)."
             ),
         )
         parser.add_argument(
@@ -153,7 +153,7 @@ class GenerateVerb(VerbExtensionPoint):
                 "Coordination mode for --federate output. 'centralized' (default): "
                 "the RTI mediates every cross-federate tag advance, never tardy. "
                 "'decentralized': peer-to-peer, STP-offset based, tardy messages "
-                "are possible (LF regime 3, docs/design/time-and-coordination.md). "
+                "are possible (LF regime 3, docs/guarantees/index.md). "
                 "Only meaningful with --federate. When omitted, a custom "
                 "federation.yaml's own 'coordination:' key is used if present, "
                 "else centralized."
@@ -206,7 +206,7 @@ class GenerateVerb(VerbExtensionPoint):
                 "program with the reactor-c argument '-f true', so logical time "
                 "advances as fast as the reactions allow instead of waiting for "
                 "physical time. Outputs stay those of the real-time run; see "
-                "docs/features/fast-mode.md. (Not the 'fast' target property: "
+                "docs/guides/simulation.md. (Not the 'fast' target property: "
                 "lfc refuses it in programs with physical actions, which every "
                 "rcllf program has.)"
             ),
@@ -601,11 +601,6 @@ def _generate_one(
         print(
             f"  Federation: {n_fed} federates [{', '.join(fmap.federate_names)}] "
             f"(coordination: {effective_coordination})"
-        )
-        cross = sum(
-            1 for n1, f1 in fmap.node_to_federate.items()
-            for n2, f2 in fmap.node_to_federate.items()
-            if f1 != f2
         )
         try:
             from colcon_lf.exec_config.resolve import resolve_corr_bounds

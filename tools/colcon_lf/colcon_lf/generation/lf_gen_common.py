@@ -28,7 +28,7 @@ from colcon_lf.node_analysis.models import NodeInfo
 # Default declared logical-time offset (LF `after`, LET-style) used when no
 # per-link value is given. Not a latency measurement; a measured DDS WCET may
 # inform the choice of a link's after_delay_ns, but the value itself is the
-# logical-time contract, not the measurement. See docs/concepts/time-and-coordination.md.
+# logical-time contract, not the measurement. See docs/guarantees/index.md.
 DEFAULT_AFTER_DELAY_NS = 0
 
 

@@ -36,7 +36,6 @@ import yaml
 from lf_eval.cli import main as lf_eval_main
 from lf_eval.semantic import fixed_input, schema
 from lf_eval.semantic.fixed_input import (
-    REQUIRED_INPUTS,
     CorpusError,
     CtfIdentityError,
     canonical_trace,

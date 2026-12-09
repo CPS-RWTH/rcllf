@@ -93,10 +93,10 @@ class TestCheckMode:
 
 class TestCommittedFile:
     def test_committed_support_matrix_is_current(self):
-        """Guards against the committed docs/features/support-matrix.md drifting
+        """Guards against the committed docs/guarantees/support-matrix.md drifting
         from the registry — the same check CI's drift step performs."""
         repo_root = Path(__file__).resolve().parents[4]
-        committed = repo_root / "docs" / "features" / "support-matrix.md"
+        committed = repo_root / "docs" / "guarantees" / "support-matrix.md"
         assert committed.exists(), f"{committed} not found — generate it first"
         assert committed.read_text() == docs_table.render()
 
@@ -117,7 +117,7 @@ class TestEvidenceClasses:
     def test_check_names_a_limit_slug_not_in_the_limits(self, monkeypatch, tmp_path, capsys):
         out = tmp_path / "support-matrix.md"
         monkeypatch.setitem(
-            evidence.EVIDENCE, "core.actions", (evidence.Evidence.EXPERIMENTAL, ("no-such-limit",))
+            evidence.EVIDENCE, "core.actions", (evidence.Evidence.EXAMPLE_TESTED, ("no-such-limit",))
         )
         assert docs_table.main(["--out", str(out), "--check"]) == 1
         assert (
@@ -137,5 +137,18 @@ class TestEvidenceClasses:
 
     def test_rendered_limits_are_the_shipped_rows(self):
         page = docs_table.render()
-        for index, (_, text) in enumerate(limits.LIMIT_ROWS, start=1):
-            assert f'| <a id="l{index}"></a>L{index} | {text} |' in page
+        for lid, _, text in limits.numbered():
+            assert f'| <a id="{lid.lower()}"></a>{lid} | {text}' in page
+        assert '<a id="l4">' not in page
+
+    def test_a_limit_links_the_pages_with_its_detail(self):
+        page = docs_table.render()
+        assert ("Details: [Missing messages](delivery.md#when-a-message-is-missing), "
+                "[Federation limits](../guides/federation.md#known-limitations). |") in page
+        assert "[Feedback loops](delivery.md#feedback-loops)" in page
+        assert "[Porting guide, actions](../guides/change-your-code.md#actions)" in page
+
+    def test_the_example_tested_class_is_the_only_name_for_it(self):
+        page = docs_table.render()
+        assert "| Supported | example-tested |" in page
+        assert "| experimental |" not in page

@@ -2,8 +2,44 @@
 
 This file lists what each rcllf release contains. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
-[Semantic Versioning](https://semver.org/). Before 1.0.0, a minor release may change the
-command line, the generated code and the configuration files.
+[Semantic Versioning](https://semver.org/). Before 1.0.0:
+
+- A **patch release** (`0.x.Y`) keeps the command line, the exit codes, the configuration
+  file formats and the diagnostic codes. The same input and configuration give a program
+  that runs the same callbacks at the same logical times. It fixes defects and may change
+  the documentation. It may need the new container image, and its entry says so.
+- A **minor release** (`0.X.0`) may change any of these. Its entry lists each such change
+  under "Upgrade" with what to do.
+
+The image `ghcr.io/cps-rwth/rcllf:<version>-deps` is the tested environment of the tag
+`v<version>`. An entry names the versions the release was tested with.
+
+## [0.2.3] - 2026-12-09
+
+Tested with ROS 2 Jazzy (apt snapshot 2026-10-05, `rclcpp` 28.1.22, Fast DDS 2.14.7),
+`lfc` 0.12.1 and reactor-c `2f63540d` with the ten patches in
+`third_party/patches/reactor-c/`.
+
+### Changed
+
+- The README links the documentation site, maps the repository layout, names the paper and
+  states how the repeatability properties are checked. `packages/`, `packages/lf-frame/`,
+  `tools/` and `scripts/` have a README each.
+- This file states what a patch and a minor release keep stable. `CONTRIBUTING.md` names
+  the check behind each house rule and says where a contributor is credited.
+- The support matrix names the evidence class of an example without an evaluation run
+  `example-tested`. "Experimental" now only means outside the supported scope.
+- The stated limits are shorter and link to the pages with the detail. Limit L4 is
+  removed: it described runs of the paper evaluation and bounded no feature. The numbers
+  L5 to L8 stay, and a number is never used for another limit.
+- The documentation site has five tabs: Start, Tutorials, Use it on your system, Guarantees and
+  Reference. Pages that covered one subject are merged, the FAQ is part of
+  Troubleshooting, and the pages for contributors are in `docs/internals/` in the
+  repository. Every page address of v0.2.2 redirects to its new place.
+- [How the Guarantees Are Checked](docs/guarantees/evidence.md) lists the software a guarantee
+  depends on.
+- CI checks four more house rules: unused Python imports and variables (`ruff`), a limit of
+  1500 lines per source file, spelling in the docs, and the links of every README.
 
 ## [0.2.2] - 2026-12-04
 

@@ -14,7 +14,7 @@
 # (always exits 0 unless something in the pipeline itself breaks); pass
 # --strict to also fail non-zero on a topology "missing_from_model" finding
 # (a runtime edge the static analyzer never extracted — the dangerous class,
-# see docs/features/soundness.md).
+# see docs/guides/inspect.md).
 #
 # Usage:
 #   scripts/soundness_check.sh <package> [launch-stem] [--strict] [--duration N]

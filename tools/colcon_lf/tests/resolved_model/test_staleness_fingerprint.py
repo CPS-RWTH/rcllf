@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from colcon_lf.resolved_model.resolve import GENERATOR_OWNED_SYSTEM_JSON_KEYS, input_sha256
+from colcon_lf.resolved_model.resolve import GENERATOR_OWNED_SYSTEM_JSON_KEYS
 from colcon_lf.verb.generate import COMPONENT_INSTANCES_KEY
 
 

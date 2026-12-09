@@ -83,13 +83,13 @@ RULES = [
 # Named masks for a variation that the page itself states, applied to both sides of
 # the fences that name them.
 MASKS = {
-    # Plain ROS 2 fan-in (Quickstart step 4): which publisher arrives first varies, and
+    # Plain ROS 2 fan-in (How rcllf Works, two publishers): which publisher arrives first varies, and
     # so does the first seq, by when the processes start and discover each other (a
     # run on a loaded host delivered seq 10 first; the page shows seq 0).
     "fanin-order": [(re.compile(r'"i":\d+,"pub":"[ab]","seq":\d+'),
                      '"i":<i>,"pub":<pub>,"seq":<seq>')],
     # What the LF runtime prints on Ctrl-C depends on when the SIGINT arrives
-    # (Your First LF Run, step 5).
+    # (Your First LF Run, step 6).
     "ctrl-c-time": [(re.compile(r"timestamp \(\d+, \d+\)"), "timestamp (<t>, <m>)"),
                     (re.compile(r"Elapsed logical time \(in nsec\): [\d,]+"),
                      "Elapsed logical time (in nsec): <n>")],

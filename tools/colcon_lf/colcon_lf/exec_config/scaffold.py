@@ -23,7 +23,6 @@ from typing import TYPE_CHECKING
 
 import yaml
 
-from colcon_lf.exec_config.model import ExecConfig
 from colcon_lf.exec_config.policies import (
     REGISTRY,
     SCOPE_NODES,

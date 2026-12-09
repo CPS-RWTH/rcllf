@@ -36,7 +36,7 @@ from colcon_lf.comm_analysis.models import (
 )
 from colcon_lf.generation.binding_header_emitter import collect_rid_table, emit_rid_init_cpp
 from colcon_lf.generation.lf_emitter import emit_lf_system
-from colcon_lf.generation.lf_generator import _stub_add, generate_lf_system
+from colcon_lf.generation.lf_generator import _stub_add
 from ..corr_declared import declared, generate_declared
 from colcon_lf.graph.models import SystemGraph
 from colcon_lf.launch_analysis.models import LaunchFileInfo, LaunchGraph, LaunchNodeAction

@@ -45,7 +45,7 @@ from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from lf_eval.model.chain import Chain
-from lf_eval.model.run import METADATA_FILENAME, Run
+from lf_eval.model.run import METADATA_FILENAME
 from lf_eval.model.system import SystemModel, load_system
 from lf_eval.plots import style
 

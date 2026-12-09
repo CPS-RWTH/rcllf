@@ -16,7 +16,7 @@ has its own launch file. `lf/approx_fusion_node.execution.yaml` and
 
 The four node sources can also be built as one component library, in which
 case `main()` is compiled out (`FUSION_COMPONENT_ONLY`); the standalone
-executables keep it. See `docs/examples/fusion-example.md` for what the
+executables keep it. See `docs/tutorials/sensor-fusion.md` for what the
 analyzer reports.
 
 ```bash

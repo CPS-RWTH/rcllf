@@ -7,7 +7,7 @@
 # The docs-check job of ci.yml: run the marked docs pages with
 # scripts/docs_check.py in this container, after scripts/ci/build_workspace.sh.
 # Run from the repository root, as root, inside the dev image. Arguments go to
-# scripts/docs_check.py (for example --pages getting-started/index.md).
+# scripts/docs_check.py (for example --pages start/quickstart.md).
 set -eo pipefail
 
 # The pages run in /workspace, where the dev container mounts the checkout. A CI

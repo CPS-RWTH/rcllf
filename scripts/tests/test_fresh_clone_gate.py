@@ -148,7 +148,7 @@ def test_doc_links_reads_every_readme(tmp_path):
     # The support matrix and its target resolve; a package README one level short fails.
     files = {
         'scripts/check_doc_links.py': (ROOT / 'scripts' / 'check_doc_links.py').read_text(),
-        'docs/features/support-matrix.md': '# Matrix\n\nSee [tf2](tf2.md).\n',
+        'docs/guarantees/support-matrix.md': '# Matrix\n\nSee [tf2](../features/tf2.md).\n',
         'docs/features/tf2.md': '# tf2\n',
         'packages/src/ex/README.md': '# ex\n\nSee [tf2](../../docs/features/tf2.md).\n',
     }

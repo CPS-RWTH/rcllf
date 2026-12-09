@@ -315,14 +315,14 @@ def test_combo_pipeline_no_edge_collisions(tmp_path):
     """No two inter-node routing segments share the same x and overlap in y."""
     svg_text = _render(COMBO_PIPELINE, tmp_path)
     collisions = _check_no_overlapping_segments(svg_text)
-    assert collisions == [], f"Edge collisions detected:\n" + "\n".join(collisions)
+    assert collisions == [], "Edge collisions detected:\n" + "\n".join(collisions)
 
 
 def test_fanout_no_edge_collisions(tmp_path):
     """Three edges from one source to three sinks have non-overlapping vertical segments."""
     svg_text = _render(FANOUT, tmp_path)
     collisions = _check_no_overlapping_segments(svg_text)
-    assert collisions == [], f"Edge collisions detected:\n" + "\n".join(collisions)
+    assert collisions == [], "Edge collisions detected:\n" + "\n".join(collisions)
 
 
 def test_fanout_has_three_routing_paths(tmp_path):

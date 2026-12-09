@@ -1,7 +1,7 @@
 # tf2_acq_example
 
 Showcase of tf2 acquisition-time lookups under rcllf (see
-[docs/features/tf2.md](../../../docs/features/tf2.md)).
+[Use Synchronizers and tf2](../../../docs/guides/synchronizers-and-tf2.md#tf2-lookups)).
 
 - `tf_source_node` broadcasts `world -> sensor_link` on `/tf` every 20 ms with
   `x = t` (1 m/s, t in seconds since its first tick) for ticks 0 to 15, a

@@ -56,7 +56,7 @@ at the same place every time.
 
 ## Run it
 
-Inside the dev container (see Getting Started), from the workspace's
+Inside the dev container (see the Quickstart), from the workspace's
 `packages/` directory, after `colcon build`:
 
 Stock:

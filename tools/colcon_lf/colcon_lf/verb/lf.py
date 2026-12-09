@@ -1,7 +1,7 @@
 # Copyright 2026 rcllf Contributors
 # Licensed under the Apache License, Version 2.0
 
-"""Colcon verb: ``colcon lf`` — all-in-one: analyze → generate → build.
+"""Colcon verb: ``colcon lf`` — all-in-one: analyze → configure → generate → build.
 
 Runs the full LF pipeline for the workspace or a specific package.
 
@@ -14,14 +14,13 @@ Usage::
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 from colcon_core.plugin_system import satisfies_version
 from colcon_core.verb import VerbExtensionPoint
 
 
 class LfVerb(VerbExtensionPoint):
-    """Run the full LF pipeline: analyze, generate, build."""
+    """Run the full LF pipeline: analyze, configure, generate, build."""
 
     def __init__(self):  # noqa: D107
         super().__init__()

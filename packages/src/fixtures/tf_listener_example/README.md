@@ -32,5 +32,5 @@ node concern than the broadcaster.
 `RCLLF-R002 tf2_direct_lookup`: `lookupTransform(..., tf2::TimePointZero)` answers with
 whatever the Buffer holds when the reaction runs, so the value at a tag depends on
 arrival time. The deterministic form uses `rcllf_tf2::AcquisitionLookup`;
-see `tf2_acq_example` and [docs/features/tf2.md](../../../../docs/features/tf2.md). The
+see `tf2_acq_example` and [Use Synchronizers and tf2](../../../../docs/guides/synchronizers-and-tf2.md#tf2-lookups). The
 broadcasters of `tf_broadcaster_example` generate without a refusal.

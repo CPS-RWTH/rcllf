@@ -6,7 +6,7 @@
 Expected values come from ``packages/src/pubsub_example/src/publisher_node.cpp``,
 not from an earlier run. Publication k (from 0) carries temp=20+k,
 humidity=40+k and pressure=1013+k, one every 500 ms. The getting-started page
-(``docs/getting-started/first-lf-run.md``, step 5) says every ``Publishing`` is
+(``docs/tutorials/first-run.md``, step 6) says every ``Publishing`` is
 followed by the matching ``I heard`` at the same logical time. So the log must
 show
 

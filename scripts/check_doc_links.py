@@ -16,7 +16,7 @@ broken link, naming page, line and target.
 
 Usage::
 
-    python3 scripts/check_doc_links.py docs/features/support-matrix.md
+    python3 scripts/check_doc_links.py docs/guarantees/support-matrix.md
 """
 
 from __future__ import annotations

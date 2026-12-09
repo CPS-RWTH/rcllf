@@ -179,7 +179,6 @@ class TestP3OverrideSatisfiesR001:
             f"carry the 5 msec execution.yaml override, so the binding refuses at bind")
 
     def test_falsify_hash_changes_with_override(self, sentry_system_json, tmp_path):
-        import json
 
         from colcon_lf.exec_config.model import ExecConfig
         from colcon_lf.output.serializer import deserialize_system_graph

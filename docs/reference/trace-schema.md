@@ -1,4 +1,4 @@
-# Semantic Trace Schema
+# Trace schema
 
 The `rcllf` LTTng provider (schema `rcllf.events/1`) records the events of the
 generated program: the identity of every tracked publication, followed through
@@ -13,9 +13,8 @@ The source of truth is
 
 ## Read the events of a run { #produce-one }
 
-Trace the generated program (see
-[Record a trace](../features/tracing.md#recording-a-trace)), then print the `rcllf`
-events of the run with `babeltrace2`:
+[Record a trace](../guides/inspect.md#recording-a-trace) of the generated program, then
+print the `rcllf` events of the run with `babeltrace2`:
 
 ```bash
 babeltrace2 output/experiments/trace_<timestamp>/ust | grep rcllf:dispatch_end
@@ -108,10 +107,11 @@ says so.
 
 ### `dispatch_end`
 
-`cutoff` (1.2) is the absolute cutoff tag in ns of the expectation that the dispatch
-joined: its publish tag plus the edge's delay `d` plus its timeout `T` (see
-[Missing Messages](../features/missing-messages.md)). It is -1 when the expectation has
-no cutoff:
+`cutoff` (1.2) is the absolute
+[cutoff](../guarantees/delivery.md#between-processes-the-cutoff) in ns of the
+expectation that the dispatch joined: its publish tag plus the edge's delay `d`, its
+timeout `T` and the clock bound of a link between hosts. It is -1 when the expectation
+has no cutoff:
 
 - on a `local_now` edge, where writer and reader are in one process and the outcome is
   decided when the publish returns, so a missing message is `LOST` at once;
@@ -134,7 +134,7 @@ the LTTng copies of `cutoff_elapsed` and `missing_hook` in the
 ### `external_arrival`
 
 <a id="fields-added-in-11-external-arrivals"></a>
-A subscription on an [external topic](../features/external-topics.md) has no publisher
+A subscription on an [external topic](../guides/external-topics.md) has no publisher
 inside the system. The ingress thread takes each of its messages and emits one
 `external_arrival`. `record_id` is a counter per process and also the payload of the LF
 physical action that the binding schedules at that moment, so `arrival_physical_ns` is
@@ -157,9 +157,9 @@ subscription, so the binding runs no callback for it either. Its `dispatch_end` 
 also carries an `external_lifecycle_drop` record with the `rid` and `record_id`.
 
 <a id="fields-added-in-15-stamp-anchored-arrivals"></a>
-A topic declared with `anchor: stamp` (see
-[Anchoring a topic at `header.stamp`](../features/external-topics.md#anchoring-a-topic-at-headerstamp))
-is inserted at a tag derived from the message's `header.stamp`. Each of its messages
+A topic declared with
+[`anchor: stamp`](../guides/external-topics.md#anchoring-a-topic-at-headerstamp) is
+inserted at a tag derived from the message's `header.stamp`. Each of its messages
 emits one `external_arrival` whose `disposition` (1.5) says what became of it:
 
 - `stamp_ns` is `header.stamp` in ns.
@@ -189,9 +189,9 @@ not a reaction of the user node.
 
 ### `actuation_late`
 
-A topic with `publishers.<node>.<topic>.output_deadline_ns` in `execution.yaml` (see
-[output deadline](../features/execution-config.md#publishers-output-deadline)) is
-checked in the publication gate right before the real publish. A publish whose
+A topic with
+[`publishers.<node>.<topic>.output_deadline_ns`](execution-yaml.md#publishers-output-deadline)
+in `execution.yaml` is checked in the publication gate right before the real publish. A publish whose
 `lateness_ns = physical_ns - tag_time` exceeds `bound_ns` emits one `actuation_late`
 and is published anyway. `rid` is the publishing reaction, `topic` the resolved topic,
 `tag_time` and `tag_microstep` the reaction's absolute tag, and `physical_ns` the
@@ -200,7 +200,7 @@ and is published anyway. `rid` is the publishing reaction, `topic` the resolved 
 ### `tf2_request` and `tf2_outcome`
 
 These are the LTTng copies of the `RCLLF_TF2` `tf_request` and `tf_outcome` JSON lines
-that an [`rcllf_tf2::AcquisitionLookup`](../features/tf2.md) writes.
+that an [`rcllf_tf2::AcquisitionLookup`](../guides/synchronizers-and-tf2.md) writes.
 The transform itself is only in the JSON line.
 
 - `node` is the lookup's node name, `adapter` (1.8) the lookup's construction ordinal
@@ -247,8 +247,8 @@ seen.
 - `rcllf_trace_ext_disposition` (schema 1.5): `ARRIVAL` = 0, `ADMITTED` = 1, `LATE` = 2, `OVERRUN` = 3, `COLLISION` = 4, `AFTER_STOP` = 5, `REFUSED` = 6, `TF_MIXED_STAMPS` = 7 (schema 1.7)
 
 Outcome, sample outcome and origin codes are the ordinals of the correspondence enums in
-`src/correspondence.hpp`; the outcomes are defined under
-[Publication Correspondence](../features/correspondence.md#outcomes). `NONE` (255)
+`src/correspondence.hpp`. [Message delivery](../guarantees/delivery.md#outcomes)
+defines the outcomes. `NONE` (255)
 marks the `dispatch_end` of a timer or legacy entry, which has no expectation. New codes
 are appended; existing codes keep their numbers.
 
@@ -263,8 +263,8 @@ it. Every expectation ends in exactly one `terminal`.
 
 ## Status codes { #status-codes }
 
-`lf-eval` gives every correspondence, chain and hop latency claim three statuses (see
-[identity metrics](lf-eval-metrics.md#identity-metrics)):
+`lf-eval` gives every correspondence, chain and hop latency claim of the
+[identity metrics](lf-eval-metrics.md#identity-metrics) three statuses:
 
 | Status | Values | Fails when |
 |---|---|---|
@@ -309,7 +309,7 @@ of kind `analysis`).
 Besides the LTTng provider, the correspondence runtime prints one JSON line per event
 when [`RCLLF_TRACE_CALLBACKS`](environment-variables.md#rcllf_trace_callbacks) is set,
 each with `"event":"corr"` and a `kind`. The fields for
-[missing messages](../features/missing-messages.md):
+[missing messages](../guarantees/delivery.md#what-the-log-says):
 
 | `kind` | Field | Meaning |
 |---|---|---|
@@ -319,7 +319,7 @@ each with `"event":"corr"` and a `kind`. The fields for
 | `missing_hook` | `edge`, `gid`, `ordinal` | The missing message. |
 | `missing_hook` | `total` | The logical count passed to every callback as `total_count`. |
 | `missing_hook` | `hooks` | The same list as `missing_hooks`. One record per missing message whose callbacks ran. |
-| `silence_deadline` | `edge` | The drain edge of the subscription whose [deadline window](../features/missing-messages.md#a-producer-that-falls-silent) ended with no message. |
+| `silence_deadline` | `edge` | The drain edge of the subscription whose [deadline window](../guarantees/delivery.md#a-producer-that-falls-silent) ended with no message. |
 | `silence_deadline` | `window_start_elapsed`, `window_end_elapsed` | The window, elapsed ns; the record's tag is its end. |
 | `silence_deadline` | `period_ns`, `total` | The QoS deadline D, and the `total_count` passed to `deadline_callback`. |
 | `silence_deadline` | `hook` | `deadline` (the callback ran), `inactive` (the node was not active) or `shutdown` (shutdown had begun). |
@@ -351,9 +351,3 @@ each with `"event":"corr"` and a `kind`. The fields for
     The traced output checks (`tools/colcon_lf/tests/runtime/test_runtime_semantic_trace.py`)
     run only with `RCLLF_RUN_SEMANTIC_TRACE=1`, since they start their own
     `lttng-sessiond`.
-
-## Next steps
-
-- [lf-eval Metrics](lf-eval-metrics.md): the metrics computed from these events.
-- [Publication Correspondence](../features/correspondence.md): what the outcomes mean
-  for a running program.

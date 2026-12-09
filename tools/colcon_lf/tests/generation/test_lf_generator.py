@@ -13,7 +13,7 @@ from colcon_lf.comm_analysis.models import (
     SystemCommunication,
     TopicConnection,
 )
-from colcon_lf.generation.lf_generator import _stub_add, generate_lf_system
+from colcon_lf.generation.lf_generator import _stub_add
 from ..corr_declared import generate_declared
 from colcon_lf.graph.models import SystemGraph
 from colcon_lf.comm_analysis.topic_mapper import build_communication, resolve_name
@@ -615,7 +615,6 @@ class TestReentrantGroupMapping:
 
     def test_self_concurrency_warning_emitted(self):
         """A reentrant callback triggers a UserWarning about self-concurrency."""
-        import warnings
         node = NodeInfo(
             name="n", class_name="WarnMe", package="p", source_file="/f.cpp",
             callbacks=[CallbackInfo(name="reent_cb")],

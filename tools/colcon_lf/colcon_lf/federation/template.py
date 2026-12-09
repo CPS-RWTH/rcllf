@@ -66,7 +66,7 @@ def emit_federation_template(
     for node_name in node_names:
         fed_name = sanitize_lf_identifier(node_name)
         lines.append(f"  {fed_name}:")
-        lines.append(f"    nodes:")
+        lines.append("    nodes:")
         lines.append(f"      - {node_name}")
         lines.append("")
 
@@ -74,7 +74,7 @@ def emit_federation_template(
         "# Optional: coordination mode for this federation. 'centralized' (default,",
         "# RTI-mediated, never tardy) or 'decentralized' (peer-to-peer, STP-offset",
         "# based, tardy messages are possible). --coordination on the command line",
-        "# overrides this. See docs/design/time-and-coordination.md.",
+        "# overrides this. See docs/guarantees/index.md.",
         "# coordination: centralized",
         "",
         "# Optional: per-link cross-federate after-delay overrides. Each value is a",

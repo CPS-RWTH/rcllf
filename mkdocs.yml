@@ -9,12 +9,12 @@ repo_name: CPS-RWTH/rcllf
 site_dir: site
 
 # This is the user site, the one the release ships. Development-only pages (the
-# evaluation section and the nav2 case study) are excluded here, so a link to them from
-# a user page fails `mkdocs build --strict` in this repo too. The development site adds
-# them back: `mkdocs build --strict -f mkdocs.dev.yml`.
+# evaluation section) and the contributor pages in internals/ are excluded here, so a
+# link to them from a user page fails `mkdocs build --strict` in this repo too. The
+# development site adds them back: `mkdocs build --strict -f mkdocs.dev.yml`.
 exclude_docs: |
   design/evaluation/
-  guides/nav2-case-study.md
+  internals/
 
 theme:
   name: material
@@ -43,82 +43,99 @@ extra_css:
 
 nav:
   - Home: index.md
-  - Getting Started:
-      - Quickstart: getting-started/index.md
-      - Your First LF Run: getting-started/first-lf-run.md
-      - How rcllf Works: getting-started/how-rcllf-works.md
-  - Examples:
-      - Overview: examples/index.md
-      - 1. Timers: examples/timer-example.md
-      - 2. Publish and Subscribe: examples/pubsub-example.md
-      - 3. Parameters: examples/parameter-example.md
-      - 4. Services: examples/service-example.md
-      - 5. Actions: examples/action-example.md
-      - 6. Lifecycle Nodes: examples/lifecycle-example.md
-      - 7. Components: examples/component-example.md
-      - 8. Callback Groups: examples/callback-group-example.md
-      - 9. Sensor Fusion: examples/fusion-example.md
-      - 10. A Multi-Package System: examples/system-bringup.md
-      - 11. Closed Loop with a Simulator: examples/brake-fusion.md
-  - Convert Your System:
-      - Run rcllf on Your Workspace: guides/bring-your-own-code.md
-      - What to Change in Your Code: guides/porting-guide.md
-      - Configure Execution: guides/configure-execution.md
-  - Concepts:
-      - Why rcllf: design/design-principles.md
-      - Time, Order and Guarantees: design/time-and-coordination.md
-      - Architecture: design/architecture.md
-      - What the Analyzer Reads: design/extraction.md
-      - The Generated Program: design/lf-generation.md
-      - Callback Groups: design/callback-groups.md
-      - How the Guarantees Are Checked: design/evidence.md
-  - Features:
-      - Overview: features/index.md
-      - Message delivery:
-          - Publication Correspondence: features/correspondence.md
-          - Missing Messages: features/missing-messages.md
-          - External Topics: features/external-topics.md
-      - Running a system:
-          - Fast Mode: features/fast-mode.md
-          - Run as Several Processes (Federation): features/federation.md
-      - Synchronizers and transforms:
-          - message_filters Synchronizers: features/message-filters.md
-          - BoundedNearestToAnchor Synchronizer: features/bna-synchronizer.md
-          - tf2 Lookups: features/tf2.md
-      - Simulation:
-          - Simulated Plants: features/plants.md
-      - Inspecting a system:
-          - System Graphs: features/visualizations.md
-          - Record and Analyze a Trace: features/tracing.md
-          - Check the Model Against a Real Run (Soundness Checker): features/soundness.md
+  - Start:
+      - Install: start/install.md
+      - Quickstart: start/quickstart.md
+      - How rcllf works: start/how-it-works.md
+  - Tutorials:
+      - Overview: tutorials/index.md
+      - Your first run, step by step: tutorials/first-run.md
+      - Timers, topics, parameters: tutorials/basics.md
+      - Services and actions: tutorials/services-and-actions.md
+      - Lifecycle, components, callback groups: tutorials/node-structure.md
+      - Sensor fusion: tutorials/sensor-fusion.md
+      - Full systems: tutorials/full-systems.md
+  - Use it on your system:
+      - Run rcllf on your workspace: guides/run-on-your-workspace.md
+      - What to change in your code: guides/change-your-code.md
+      - Configure execution: guides/configure-execution.md
+      - Split into several processes: guides/federation.md
+      - Use synchronizers and tf2: guides/synchronizers-and-tf2.md
+      - Talk to nodes outside rcllf: guides/external-topics.md
+      - Simulate a plant, run faster than real time: guides/simulation.md
+      - Inspect a system: guides/inspect.md
+      - Troubleshooting: guides/troubleshooting.md
+  - Guarantees:
+      - Time and order: guarantees/index.md
+      - Message delivery: guarantees/delivery.md
+      - Support matrix and limits: guarantees/support-matrix.md
+      - How it is checked, what you have to trust: guarantees/evidence.md
   - Reference:
-      - Help:
-          - Troubleshooting: reference/troubleshooting.md
-          - FAQ: guides/faq.md
-          - Glossary: design/glossary.md
-      - Commands and files:
-          - CLI: reference/cli.md
-          - execution.yaml: features/execution-config.md
-          - Environment Variables: reference/environment-variables.md
-          - system.json: reference/data-model.md
-          - Resolved Configuration Model: reference/resolved-model.md
-      - Support and diagnostics:
-          - Support Matrix: features/support-matrix.md
-          - Diagnostic Codes: reference/diagnostic-codes.md
-      - Tracing:
-          - lf-eval Metrics: reference/lf-eval-metrics.md
-          - Semantic Trace Schema: reference/trace-schema.md
-      - Setup:
-          - Installation and Platforms: getting-started/installation.md
-          - arm64 and NVIDIA Jetson: getting-started/arm64-jetson.md
-          - Docker: reference/docker.md
-      - Internals:
-          - Binding Internals: reference/ros2-lf-binding.md
-          - Code Structure: reference/code-structure.md
-          - "Decision: LF Owns Time (ADR 0001)": design/adr/0001-lf-owns-time.md
-          - "Decision: Reaction IDs (ADR 0002)": design/adr/0002-rid-assignment.md
-          - Changelog: https://github.com/CPS-RWTH/rcllf/blob/main/CHANGELOG.md
-          - Contributing: https://github.com/CPS-RWTH/rcllf/blob/main/CONTRIBUTING.md
+      - CLI: reference/cli.md
+      - execution.yaml: reference/execution-yaml.md
+      - Environment variables: reference/environment-variables.md
+      - Diagnostic codes: reference/diagnostic-codes.md
+      - Trace schema: reference/trace-schema.md
+      - lf-eval metrics: reference/lf-eval-metrics.md
+      - Glossary: reference/glossary.md
+      - Changelog: https://github.com/CPS-RWTH/rcllf/blob/main/CHANGELOG.md
+      - Contributing: https://github.com/CPS-RWTH/rcllf/blob/main/CONTRIBUTING.md
+
+plugins:
+  - search
+  - redirects:
+      redirect_maps:
+        design/adr/0001-lf-owns-time.md: https://github.com/CPS-RWTH/rcllf/blob/main/docs/internals/adr/0001-lf-owns-time.md
+        design/adr/0002-rid-assignment.md: https://github.com/CPS-RWTH/rcllf/blob/main/docs/internals/adr/0002-rid-assignment.md
+        design/architecture.md: start/how-it-works.md#the-steps
+        design/callback-groups.md: start/how-it-works.md#callback-groups
+        design/design-principles.md: start/how-it-works.md#why-replace-the-executor
+        design/evidence.md: guarantees/evidence.md
+        design/extraction.md: start/how-it-works.md#what-the-analyzer-reads
+        design/glossary.md: reference/glossary.md
+        design/lf-generation.md: start/how-it-works.md#the-generated-program
+        design/time-and-coordination.md: guarantees/index.md
+        examples/action-example.md: tutorials/services-and-actions.md#action_example
+        examples/brake-fusion.md: tutorials/full-systems.md#brake_fusion
+        examples/callback-group-example.md: tutorials/node-structure.md#callback_group_example
+        examples/component-example.md: tutorials/node-structure.md#component_example
+        examples/fusion-example.md: tutorials/sensor-fusion.md#fusion_example
+        examples/index.md: tutorials/index.md
+        examples/lifecycle-example.md: tutorials/node-structure.md#lifecycle_example
+        examples/parameter-example.md: tutorials/basics.md#parameter_example
+        examples/pubsub-example.md: tutorials/basics.md#pubsub_example
+        examples/service-example.md: tutorials/services-and-actions.md#service_example
+        examples/system-bringup.md: tutorials/full-systems.md#system_bringup
+        examples/timer-example.md: tutorials/basics.md#timer_example
+        features/bna-synchronizer.md: guides/synchronizers-and-tf2.md#bna
+        features/correspondence.md: guarantees/delivery.md
+        features/execution-config.md: reference/execution-yaml.md
+        features/external-topics.md: guides/external-topics.md
+        features/fast-mode.md: guides/simulation.md#fast-mode
+        features/federation.md: guides/federation.md
+        features/index.md: guarantees/support-matrix.md
+        features/message-filters.md: guides/synchronizers-and-tf2.md
+        features/missing-messages.md: guarantees/delivery.md#when-a-message-is-missing
+        features/plants.md: guides/simulation.md
+        features/soundness.md: guides/inspect.md#soundness
+        features/support-matrix.md: guarantees/support-matrix.md
+        features/tf2.md: guides/synchronizers-and-tf2.md#tf2-lookups
+        features/tracing.md: guides/inspect.md#recording-a-trace
+        features/visualizations.md: guides/inspect.md
+        getting-started/arm64-jetson.md: start/install.md#arm64-and-nvidia-jetson
+        getting-started/first-lf-run.md: tutorials/first-run.md
+        getting-started/how-rcllf-works.md: start/how-it-works.md
+        getting-started/index.md: start/quickstart.md
+        getting-started/installation.md: start/install.md
+        guides/bring-your-own-code.md: guides/run-on-your-workspace.md
+        guides/faq.md: guides/troubleshooting.md
+        guides/porting-guide.md: guides/change-your-code.md
+        reference/code-structure.md: https://github.com/CPS-RWTH/rcllf/blob/main/docs/internals/code-structure.md
+        reference/data-model.md: https://github.com/CPS-RWTH/rcllf/blob/main/docs/internals/system-json.md
+        reference/docker.md: start/install.md#docker-compose-services
+        reference/resolved-model.md: https://github.com/CPS-RWTH/rcllf/blob/main/docs/internals/resolved-model.md
+        reference/ros2-lf-binding.md: https://github.com/CPS-RWTH/rcllf/blob/main/docs/internals/binding.md
+        reference/troubleshooting.md: guides/troubleshooting.md
 
 markdown_extensions:
   - admonition

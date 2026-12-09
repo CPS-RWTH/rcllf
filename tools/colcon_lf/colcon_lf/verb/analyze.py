@@ -306,7 +306,7 @@ class AnalyzeVerb(VerbExtensionPoint):
                 print(f"  Warning: Visualization failed: {exc}", file=sys.stderr)
             print(f"  -> {sj.parent}/viz/")
 
-        print(f"\n==> Done")
+        print("\n==> Done")
         return 0
 
 

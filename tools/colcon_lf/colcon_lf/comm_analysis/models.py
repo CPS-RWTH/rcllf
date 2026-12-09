@@ -29,7 +29,7 @@ class TopicConnection:
     # in nanoseconds. None = use generator default. This is a contract on when
     # the value becomes visible in logical time, not a latency measurement.
     # Measured DDS WCET or a user override may inform the choice of value;
-    # not extracted here. See docs/concepts/time-and-coordination.md.
+    # not extracted here. See docs/guarantees/index.md.
     after_delay_ns: int | None = None
 
 

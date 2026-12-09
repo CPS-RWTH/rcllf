@@ -536,7 +536,7 @@ def emit_node_factories_cpp(entries: list[dict]) -> str:
                 entry.get("remappings", ()), entry.get("param_args", ()),
             )
         )
-        lines.append(f"  {{")
+        lines.append("  {")
         lines.append(
             f"    const std::vector<std::string> ros_args = {args_literal};"
         )

@@ -91,7 +91,7 @@ public:
   using M0Event = typename Super::M0Event;
   using M1Event = typename Super::M1Event;
 
-  /// Times in nanoseconds. See docs/features/bna-synchronizer.md.
+  /// Times in nanoseconds. See docs/guides/synchronizers-and-tf2.md.
   BoundedNearestToAnchor(
     int64_t delta, int64_t lateness0, int64_t lateness1, int64_t capacity0,
     int64_t capacity1, int64_t retention, int64_t timeout)

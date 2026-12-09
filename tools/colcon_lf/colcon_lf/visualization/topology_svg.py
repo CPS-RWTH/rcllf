@@ -497,7 +497,6 @@ def render_topology_svg(system_data: dict, output_path: Path) -> Path:
 
         if abs(y1 - y2) < 1:
             # Truly horizontal edge — draw direct with tiny y offset per lane
-            lane_idx_first = edge_to_lane.get(idx, 0) if my_gaps else 0
             y_off = 0.0
             svg.path(f'M{x1:.1f},{y1+y_off:.1f} L{x2:.1f},{y2+y_off:.1f}')
             continue
@@ -509,7 +508,6 @@ def render_topology_svg(system_data: dict, output_path: Path) -> Path:
         # (This is safe because the interval assignment guarantees no overlap
         # in each individual gap's vertical segment.)
         segments = [f'M{x1:.1f},{y1:.1f}']
-        prev_x = x1
         for gi, gap_x in enumerate(my_gaps):
             lx = edge_lanes[idx][gap_x]
             is_last_gap = (gi == len(my_gaps) - 1)
@@ -520,7 +518,6 @@ def render_topology_svg(system_data: dict, output_path: Path) -> Path:
             else:
                 # Intermediate gap: stay at y1 (horizontal pass-through)
                 segments.append(f'L{lx:.1f},{y1:.1f}')
-            prev_x = lx
         segments.append(f'L{x2:.1f},{y2:.1f}')
         svg.path(' '.join(segments))
 

@@ -60,7 +60,7 @@ from typing import Any, Iterable, Optional, Sequence
 from lf_eval.metrics.registry import Metric, MetricResult, register
 from lf_eval.model.chain import Chain
 from lf_eval.model.run import Run
-from lf_eval.model.system import SystemModel, canonical_key
+from lf_eval.model.system import SystemModel
 
 #: Events the runtime side needs: node identity plus pub/sub *init* (not
 #: activity) events, so a topic that never carried traffic during the trace

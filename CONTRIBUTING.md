@@ -20,8 +20,9 @@ maintainers' development repository, where day-to-day development happens. The
 
 Issues and pull requests are welcome on this public repository. A maintainer lands an
 accepted pull request in the development repository, keeping the author credit with a
-`Co-authored-by` trailer. The next export supersedes the public pull request, and the
-public pull request is closed with a link to the release that carries it. Nothing is
+`Co-authored-by` trailer. The commit of the release that carries the change has the same
+trailer, and its `CHANGELOG.md` entry names the contributor. The next export supersedes
+the public pull request, and the public pull request is closed with a link to that release. Nothing is
 merged directly on the public repository, because the next export would overwrite it.
 
 ## Making a change
@@ -44,7 +45,7 @@ start with an issue, so that the approach is agreed before you spend time on it.
     ```
 
 2. **Change the code** on a branch from `main`. Where the code lives:
-   [Code Structure](docs/reference/code-structure.md), and for the extraction and
+   the [internals pages](docs/internals/index.md), and for the extraction and
    generation CLI, [`tools/colcon_lf/README.md`](tools/colcon_lf/README.md).
 3. **Test what you changed** (next section). If your change alters what a generated
    program does, run an example and read its output, not only the tests.
@@ -83,7 +84,7 @@ colcon lf --package pubsub_example && source install/setup.bash
 ros2 lf launch pubsub_example bringup
 ```
 
-The [Quickstart](docs/getting-started/index.md#3-run-it-under-rcllf) shows the output
+The [Quickstart](docs/start/quickstart.md#3-run-it-under-rcllf) shows the output
 to expect.
 
 ### Running on the host
@@ -130,7 +131,21 @@ a parsed source during a session, call `clear_parse_node_cache()` or
 
 ## House style
 
-CI checks most of this, and the reviewer points out the rest.
+| Rule | Checked by | Run it yourself |
+|---|---|---|
+| C++ style and formatting, CMake, XML, Python in `packages/` | `ament_lint_common` in `colcon test` (CI job `lint`) | `scripts/lint.sh` |
+| Copyright header | `ament_copyright` in `colcon test` | `scripts/lint.sh` |
+| No em or en dashes in prose | CI job `docs` | `python3 scripts/check_punctuation.py` |
+| The site builds without warnings | CI job `docs` | `mkdocs build --strict` |
+| Links in the READMEs resolve | CI job `docs` | `scripts/ci/docs.sh links` |
+| The support matrix matches its source | CI job `docs` | `python3 -m colcon_lf.features.docs_table` in `tools/colcon_lf/`, then `git diff` |
+| Documented commands print the documented output | CI job `docs-check` | `python3 scripts/docs_check.py` |
+| No unused imports or variables, no undefined names in `tools/` and `scripts/` | CI job `docs` | `ruff check tools scripts` |
+| A source file has at most 1500 lines | CI job `docs` | `python3 scripts/check_file_size.py` |
+| Spelling in the docs and the READMEs | CI job `docs` | `scripts/ci/docs.sh spelling` |
+| Commit message format, wording of the docs | the reviewer | |
+
+`requirements-lint.txt` pins `ruff` and `codespell`.
 
 ### Code
 
@@ -150,10 +165,10 @@ through `ament_lint_auto` and `ament_lint_common` test dependencies in `package.
 the usual `if(BUILD_TESTING) ... ament_lint_auto_find_test_dependencies()` block in
 `CMakeLists.txt`.
 
-A few files grew large during the prototype phase: `ros2_lf_binding/src/corr_runtime.cpp`,
-`colcon_lf/generation/lf_generator.py` and the biggest binding tests. Splitting them is
-planned. Until then, keep new code out of them where a new file fits, and keep changes to
-them small so they stay reviewable.
+A source file under `tools/`, `packages/` or `scripts/` has at most 1500 lines. The files
+that were larger when the rule came are listed in `scripts/known-large-files.json` with the
+line count each may not pass. New code for one of them goes into another file. After a
+split, `python3 scripts/check_file_size.py --write` lowers or removes the entry.
 
 ### Copyright headers
 
@@ -178,7 +193,7 @@ landing the change.
 Changes to user-facing behavior update the pages under `docs/` that describe it, and the
 site must build with `mkdocs build --strict`.
 
-`docs/features/support-matrix.md` is generated from
+`docs/guarantees/support-matrix.md` is generated from
 `tools/colcon_lf/colcon_lf/features/` (`registry.py`, `evidence.py`, `limits.py`). Do not
 edit it by hand: regenerate it with `python3 -m colcon_lf.features.docs_table` from
 `tools/colcon_lf/` and commit the result. CI checks it for drift.
@@ -190,13 +205,13 @@ block needs a `run` or a `skip reason=...` marker, followed by one blank line.
 `scripts/docs_check.py --help` lists the markers. Run a page in the dev container:
 
 ```bash
-python3 scripts/docs_check.py --pages getting-started/index.md
+python3 scripts/docs_check.py --pages start/quickstart.md
 ```
 
 ```text
-PASS getting-started/index.md:65 (rc 0, stopped, 6.3 s): 6 shown lines matched
+PASS start/quickstart.md:43 (rc 0, stopped, 6.3 s): 6 shown lines matched
 ...
-SUMMARY: PASS (6 blocks, 2 skipped, 1 pages)
+SUMMARY: PASS (3 blocks, 1 skipped, 1 pages)
 ```
 
 The docs follow a terse house style:

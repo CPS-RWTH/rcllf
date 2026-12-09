@@ -1,11 +1,12 @@
-# CLI Reference
+# CLI
 
-The `colcon lf` verbs run the four steps of the pipeline, Analyze, Configure, Generate
-and Build, which [Architecture](../design/architecture.md) explains. The `ros2 lf` verbs
-list and launch the generated programs and scan a workspace. In the container, the
-[Docker Compose services](docker.md#docker-compose-services) run the same commands.
+The `colcon lf` verbs run the four steps of the
+[pipeline](../start/how-it-works.md): Analyze, Configure, Generate and Build. The
+`ros2 lf` verbs list and launch the generated programs and scan a workspace. In the
+container, the [Docker Compose services](../start/install.md#docker-compose-services)
+run the same commands.
 
-## `colcon lf` (All-in-One)
+## `colcon lf` (All-in-One) { #colcon-lf-all-in-one }
 
 Runs the four steps for the workspace or one package: `lf-analyze`, `lf-configure`,
 `lf-generate` and `lf-build`.
@@ -38,7 +39,7 @@ colcon lf-build --package pubsub_example
 | `--workspace` | auto-detect | Colcon workspace root |
 | `--launch-arg NAME:=VALUE` | none | Launch argument value, repeatable; passed to `lf-analyze` |
 | `--after-delay` | `0` | Default `after` delay of the connections, passed to `lf-generate` |
-| `--fast` | off | Fast mode, passed to `lf-generate` (see [Fast mode and logical timeout](#fast-mode-and-logical-timeout)) |
+| `--fast` | off | Fast mode, passed to `lf-generate` ([Fast mode and logical timeout](#fast-mode-and-logical-timeout)) |
 | `--timeout "<LF time>"` | none | Logical timeout, passed to `lf-generate` |
 | `--federate` | off | `per-process`, `per-node` or a `federation.yaml` path, passed to `lf-generate` |
 | `--coordination` | `centralized` | `centralized` or `decentralized`, passed to `lf-generate` |
@@ -52,15 +53,10 @@ manual testing, can carry the line `# rcllf: not-a-system` (in XML,
 `<!-- rcllf: not-a-system -->`). The analysis skips it and the summary lists it as
 `skipped (not-a-system)`. `--launch-file` still selects a marked file.
 
-`colcon lf` processes every launch file of the package. To convert one launch file of a
-package that has several, run the steps yourself and hand `lf-generate` that one
-analysis:
-
-```bash
-colcon lf-analyze --package my_bringup --launch-file minimal_pubsub.launch.py
-colcon lf-generate --system-json lf-analysis/my_bringup/minimal_pubsub/system.json
-colcon lf-build --package my_bringup
-```
+`colcon lf` processes every launch file of the package. To convert one launch file,
+run the steps one by one with `colcon lf-analyze --launch-file` and
+`colcon lf-generate --system-json`
+([Convert one launch file only](../guides/run-on-your-workspace.md#convert-one-launch-file-only)).
 
 ## `colcon lf-analyze`
 
@@ -187,29 +183,20 @@ package colcon-lf did not generate. The package name prefixes `lf_generated_` an
 `lf_wrapper_` are reserved for colcon-lf: a package with such a name counts as tool
 output.
 
-### Docker usage
+### Errors
 
-```bash
-docker compose --profile lf run --rm analyzer   # analyzes all packages
-
-# Or enter the dev container and run manually
-docker compose run --rm dev
-cd packages
-colcon lf-analyze --package pubsub_example --launch-file bringup.launch.py
-```
-
-### Error handling
-
-- **Missing workspace**: provide `--workspace` or run from the workspace directory.
-- **Package not found**: no `package.xml` under `src/` names that package. Check the name and the `--workspace`.
-- **No launch files found**: check that the package has a `launch/` directory with `*.launch.py` files.
-- **Visualization failure**: ensure the `graphviz` system package is installed (provides the `dot` binary).
-- **libclang errors**: ensure the workspace is built with `colcon build --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`.
+| Error | What to do |
+|---|---|
+| Missing workspace | Give `--workspace` or run from the workspace directory. |
+| Package not found | No `package.xml` under `src/` names that package. Check the name and the `--workspace`. |
+| No launch files found | Check that the package has a `launch/` directory with `*.launch.py` files. |
+| Visualization failure | Install the `graphviz` system package, which provides the `dot` binary. |
+| libclang errors | Build the workspace with `colcon build --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`. |
 
 ## `colcon lf-configure`
 
 Scaffolds, validates, and inspects `config/execution.yaml`, the
-[execution policy](../features/execution-config.md), next to each `system.json`.
+[execution policy](execution-yaml.md), next to each `system.json`.
 
 ```bash
 colcon lf-configure                              # All analyses in the workspace
@@ -257,11 +244,11 @@ exactly one of them.
 | `--workspace` | auto-detect | Colcon workspace root |
 | `--after-delay` | `0` | Default `after` delay of the inter-node connections, for example `"5 msec"`. Overrides `defaults.after_delay` of `execution.yaml`; a per-link `after_delay_ns` in `system.json` still wins |
 | `--launch` / `--no-launch` | on | Generate (or skip) the launch files and wrappers |
-| `--federate` | off | `per-process`, `per-node` or a `federation.yaml` path ([Federation](../features/federation.md)) |
+| `--federate` | off | `per-process`, `per-node` or a `federation.yaml` path ([Federation](../guides/federation.md)) |
 | `--coordination` | `centralized` | `centralized` or `decentralized`, only with `--federate`. Without it, a `federation.yaml`'s own `coordination:` key applies |
 | `--emit-federation-template` | off | Write a starter `federation.yaml` next to each `system.json` and generate no code |
 | `--force` | off | Let `--emit-federation-template` overwrite an existing file |
-| `--exec-config` | the analysis dir's `config/execution.yaml`, if present | An [execution config](../features/execution-config.md). A malformed file is an error |
+| `--exec-config` | the analysis dir's `config/execution.yaml`, if present | An [execution config](execution-yaml.md). A malformed file is an error |
 | `--fast`, `--timeout` | off | [Fast mode and logical timeout](#fast-mode-and-logical-timeout) |
 | `--params-file` | none | A ROS 2 parameter file applied at generate time, repeatable (later files win). Feeds the RCLLF-R001/R002/R003 gate |
 
@@ -304,7 +291,7 @@ lf_generated_pubsub_example_publishernodesystem
 lf_generated_pubsub_example_subscribernodesystem
 ```
 
-A [federated build](../features/federation.md) adds one package per federate with the
+A [federated build](../guides/federation.md) adds one package per federate with the
 suffix `_<federate>`.
 
 ### Fast mode and logical timeout
@@ -323,7 +310,7 @@ arguments, after the generated ones:
 RCLLF_LF_ARGS="-f true -o 20 sec" ros2 launch lf_generated_pubsub_example_bringup lf_bringup.launch.py
 ```
 
-`-f true` is reactor-c's [fast mode](../features/fast-mode.md) and `-o 20 sec` its
+`-f true` is reactor-c's [fast mode](../guides/simulation.md) and `-o 20 sec` its
 timeout (value and unit as two words). `-f false` turns a `--fast` program back to real
 time.
 
@@ -405,7 +392,7 @@ writes the result into the first folder, under `eval/<UTC>/`. A results folder h
 `rcllf.result/1` layout: `result.json`, `run_set.json`, `runs/`, `build/` and a
 `SHA256SUMS` manifest. Results folders come from the benchmark orchestrator, which is
 kept outside rcllf. A single trace directory goes to `lf-eval analyze` instead
-([Tracing](../features/tracing.md)).
+([Analyze a trace](../guides/inspect.md#analyzing-a-trace)).
 
 
 ## `ros2 lf report`

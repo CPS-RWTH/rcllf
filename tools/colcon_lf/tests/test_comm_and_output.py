@@ -11,17 +11,12 @@ from __future__ import annotations
 import json
 import tempfile
 from pathlib import Path
-from typing import Any
 
-import pytest
 
 from colcon_lf.comm_analysis.models import (
-    ActionConnection,
-    ServiceConnection,
     SystemCommunication,
-    TopicConnection,
 )
-from colcon_lf.comm_analysis.topic_mapper import build_communication, _resolve_name
+from colcon_lf.comm_analysis.topic_mapper import build_communication
 from colcon_lf.launch_analysis.models import LaunchNodeAction
 from colcon_lf.node_analysis.models import (
     ActionClientInfo,

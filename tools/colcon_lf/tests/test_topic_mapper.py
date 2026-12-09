@@ -19,7 +19,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 
 from colcon_lf.comm_analysis.topic_mapper import build_communication, _resolve_name
 from colcon_lf.launch_analysis.models import LaunchNodeAction

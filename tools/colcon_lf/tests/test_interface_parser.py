@@ -9,9 +9,7 @@ and the type-string-to-file resolver.
 
 from __future__ import annotations
 
-from pathlib import Path
 
-import pytest
 
 from colcon_lf.node_analysis.interface_parser import (
     ActionDef,

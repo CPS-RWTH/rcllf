@@ -178,7 +178,7 @@ STEPS="clone submodules reachable-submodules reachable-image colcon-build colcon
 colcon-build-all pytest-colcon_lf pytest-lf_eval tutorial-run tutorial-output tutorial-fanin \
 docs-check doc-links support-matrix"
 PYTEST_TOOLS=(colcon_lf lf_eval)
-DOC_LINK_PAGES=(docs/features/support-matrix.md)
+DOC_LINK_PAGES=(docs/guarantees/support-matrix.md)
 EXTRA_STEPS=""
 run_extra_steps() { :; }
 if [ -n "$ONLY" ]; then
@@ -352,7 +352,7 @@ fi
 # --- the support matrix agrees with the feature registry and its limits --------
 if want support-matrix; then
     if in_dev "cd tools/colcon_lf && python3 -m colcon_lf.features.docs_table --check" >"$LOGS/support-matrix.log" 2>&1; then
-        pass support-matrix "docs/features/support-matrix.md matches the feature registry, evidence and limits"
+        pass support-matrix "docs/guarantees/support-matrix.md matches the feature registry, evidence and limits"
     else
         fail support-matrix "$(why "$LOGS/support-matrix.log" '^error') (log $LOGS/support-matrix.log)"
     fi

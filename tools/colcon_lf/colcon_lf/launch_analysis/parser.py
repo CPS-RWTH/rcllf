@@ -29,7 +29,6 @@ from typing import Any, Iterator
 
 from colcon_lf.launch_analysis.models import (
     LaunchArgument,
-    LaunchContextState,
     LaunchFileInfo,
     LaunchGraph,
     LaunchGroup,
@@ -1399,7 +1398,7 @@ def _walk_entities(
             LoadComposableNodes,
             PushRosNamespace,
         )
-        from launch_ros.descriptions import ComposableNode
+        from launch_ros.descriptions import ComposableNode  # noqa: F401  (availability check)
     except ImportError as exc:
         raise RuntimeError(
             "launch / launch_ros not available — "
@@ -1617,12 +1616,6 @@ def _walk_entities(
             sub_entities = list(raw_actions) if raw_actions is not None else []
             pushed_ns: str | None = None
             remaining: list[Any] = []
-            # Build a quick lookup of argument defaults already declared
-            arg_defaults = {
-                a.name: a.default_value
-                for a in file_info.arguments
-                if a.default_value is not None
-            }
 
             for sub in sub_entities:
                 if isinstance(sub, PushRosNamespace):

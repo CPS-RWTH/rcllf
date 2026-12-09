@@ -101,7 +101,6 @@ class TestSystemBringup:
         graph = system_graph_builder("system_bringup", "system_bringup.launch.py")
         node_keys = list(graph.nodes.keys())
         # There should be nodes from pubsub, timer, service, and parameter packages
-        node_str = " ".join(node_keys)
         # Check that there are nodes containing recognizable names
         assert len(node_keys) >= 6, f"Expected >= 6 nodes, got: {node_keys}"
 

@@ -551,7 +551,8 @@ REGISTRY: dict[str, PolicySpec] = {
             "tag + d + maxwait_ms (chained), so the worker never waits for "
             "the sample. The dispatch tag is fixed, the latency grows by the "
             "timeout, and only a sample taken in strictly before the cutoff is "
-            "delivered. A self edge stays blocking. Generation-time only."
+            "delivered. An error on a self edge and on an edge inside one "
+            "federate. Generation-time only."
         ),
         runtime=False,
     ),

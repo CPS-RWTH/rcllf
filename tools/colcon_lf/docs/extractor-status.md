@@ -4,7 +4,7 @@ Which C++ constructs the extractor reads, and which it does not yet.
 
 Snapshot of 2026-04-21. Later releases added extractor features that this table
 does not track; the authoritative list is the support matrix
-(`docs/features/support-matrix.md`) and the module registry
+(`docs/guarantees/support-matrix.md`) and the module registry
 (`colcon_lf/features/`).
 
 Legend: ✓ present | ± partial | ✗ missing

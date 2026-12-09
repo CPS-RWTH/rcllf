@@ -414,7 +414,7 @@ jobs:
         run: scripts/ci/binding_release.sh test
 
   build-and-test:
-    needs: [image, lint, colcon-lf, runtime-smoke, binding-release]
+    needs: [image, lint, colcon-lf, runtime-smoke, binding-release, docs]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -456,6 +456,21 @@ jobs:
 
       - name: Docs command check markers
         run: scripts/ci/docs.sh markers
+
+      - name: Install lint tools
+        run: scripts/ci/docs.sh install-lint
+
+      - name: Python lint (tools/, scripts/)
+        run: scripts/ci/docs.sh lint-python
+
+      - name: File size limit
+        run: scripts/ci/docs.sh file-size
+
+      - name: Spelling
+        run: scripts/ci/docs.sh spelling
+
+      - name: README links
+        run: scripts/ci/docs.sh links
 
       - name: Install pytest
         run: pip install pytest

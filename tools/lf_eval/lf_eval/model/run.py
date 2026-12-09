@@ -11,7 +11,7 @@ An ``lf-bench`` run directory looks like::
       logs/
       cpu_proc.json     # optional, written by `lf-eval sample-cpu`
 
-A run recorded with ``docker/trace.sh`` (``docs/features/tracing.md``) is the LTTng
+A run recorded with ``docker/trace.sh`` (``docs/guides/inspect.md``) is the LTTng
 session directory itself: ``ust/`` and an optional ``metadata.yaml``.
 
 ``mode`` is an **open string**, not a closed enum: ``load_metadata`` passes any

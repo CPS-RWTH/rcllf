@@ -41,10 +41,10 @@ def test_r002_texts_cite_no_tracker_numbers():
 
 
 def test_resolved_model_page_does_not_call_tf2_detection_missing():
-    page = (REPO / "docs" / "reference" / "resolved-model.md").read_text()
+    page = (REPO / "docs" / "internals" / "resolved-model.md").read_text()
     assert "detection does not exist" not in page, (
-        "docs/reference/resolved-model.md says tf2/take() detection does not exist")
-    assert "#49" not in page, "docs/reference/resolved-model.md cites a closed tracker issue"
+        "docs/internals/resolved-model.md says tf2/take() detection does not exist")
+    assert "#49" not in page, "docs/internals/resolved-model.md cites a closed tracker issue"
     limitations = page.split("## Limitations", 1)[1]
     # tf2 converts in one form and every other form is refused with
     # an R002 subcode; take() stays detected and refused.
@@ -54,7 +54,7 @@ def test_resolved_model_page_does_not_call_tf2_detection_missing():
                    "refuses `tf_listener` with\n  `tf2_direct_lookup`",
                    # The user page names no tracker number; it points to the tf2
                    # feature page instead.
-                   "rcllf supports tf2 in one form ([tf2 lookups](../features/tf2.md))"):
+                   "rcllf supports tf2 in one form ([tf2 lookups](../guides/synchronizers-and-tf2.md#tf2-lookups))"):
         assert phrase in limitations, (
             f"resolved-model.md Limitations no longer states {phrase!r}")
     # The fail-closed gate section states what an acknowledgement does.

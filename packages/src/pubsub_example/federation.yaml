@@ -1,8 +1,8 @@
 # Copyright 2026 rcllf Contributors
 # Licensed under the Apache License, Version 2.0
 # Decentralized-coordination federation map for pubsub_example
-# (LF regime 3 — see docs/design/time-and-coordination.md and
-# docs/features/federation.md). Equivalent partition to `--federate per-node`
+# (LF regime 3 — see docs/guarantees/index.md and
+# docs/guides/federation.md). Equivalent partition to `--federate per-node`
 # (one federate per node), but as an explicit YAML so `coordination` and a
 # per-link `stp_offset` can be set.
 #
@@ -13,7 +13,7 @@
 # The stp_offset below (1 usec) is deliberately far smaller than any real
 # transport delay (even loopback TCP), so the subscriber federate observes an
 # STP (safe-to-process) violation on every message — this is the "provoke
-# tardiness" fixture referenced by docs/features/federation.md, not a tuned
+# tardiness" fixture referenced by docs/guides/federation.md, not a tuned
 # production value. A real deployment should set stp_offset comfortably above
 # the worst-case observed transport latency (see the `after_overrides`
 # convention this key rides alongside).

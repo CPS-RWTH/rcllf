@@ -5,7 +5,7 @@
 ``nodes.<node>.tf2: null`` and ``nodes.<node>.timers: null`` follow the rule of
 every other block of execution.yaml (``defaults:``, ``nodes:``, ...): the key
 written without a value loads as if it were left out. A null policy value is
-still refused (docs/features/execution-config.md, "Other validation rules").
+still refused (docs/reference/execution-yaml.md, "Other validation rules").
 """
 
 from __future__ import annotations

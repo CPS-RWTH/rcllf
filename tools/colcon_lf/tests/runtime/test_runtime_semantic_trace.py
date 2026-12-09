@@ -156,7 +156,7 @@ def test_rmw_bypass_is_uncovered_and_exits_3(tmp_path):
 # so dropping ordinal 2 makes it missing at its tag (400 ms, 0).
 # /corr/a is a local edge: writer and reader share the
 # CorrBringup process, so it is decided when the publish returns and has no
-# cutoff (docs/features/missing-messages.md "Inside one process: present
+# cutoff (docs/guarantees/delivery.md "Inside one process: present
 # or the run fails"). The dropped sample ends LOST at once, its T of 100 ms
 # (corr_many_execution.yaml) only sizes the lag bound, and the cutoff a timed
 # edge would get, 400 + 0 + 100 = 500 ms after the start tag, does not exist:

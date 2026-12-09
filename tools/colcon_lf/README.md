@@ -7,8 +7,8 @@ generates the Lingua Franca program and its colcon package. The `ros2 lf` verbs 
 next door in `tools/ros2lf/`.
 
 User documentation is on the docs site: [CLI Reference](../../docs/reference/cli.md),
-[Extraction](../../docs/design/extraction.md) and
-[LF Code Generation](../../docs/design/lf-generation.md). This file is the entry point
+[Extraction](../../docs/start/how-it-works.md#what-the-analyzer-reads) and
+[LF Code Generation](../../docs/start/how-it-works.md#the-generated-program). This file is the entry point
 for changing the code.
 
 ## Where things are
@@ -23,7 +23,7 @@ for changing the code.
 | `colcon_lf/exec_config/`, `colcon_lf/resolved_model/` | Execution configuration and the resolved model with its claim status |
 | `colcon_lf/generation/` | The LF program, reaction IDs, binding headers and trace manifest |
 | `colcon_lf/federation/` | `--federate` partitioning and the per-federate packages |
-| `colcon_lf/features/` | The feature registry behind the generated [Support Matrix](../../docs/features/support-matrix.md) |
+| `colcon_lf/features/` | The feature registry behind the generated [Support Matrix](../../docs/guarantees/support-matrix.md) |
 | `colcon_lf/visualization/` | Graphviz views of the analyzed system |
 | `docs/extractor-status.md` | Which C++ constructs the extractor reads |
 | `tests/` | The pytest suite, including runtime tests under `tests/runtime/` |
@@ -48,7 +48,7 @@ service (profile `lf`) runs it once and keeps the log in `output/`.
 When you change what the generator emits, also run the pipeline on an example and read
 its output, not only the tests: `colcon lf --package pubsub_example`, then
 `ros2 lf launch pubsub_example bringup` (expected output in the
-[Quickstart](../../docs/getting-started/index.md#3-run-it-under-rcllf)).
+[Quickstart](../../docs/start/quickstart.md#3-run-it-under-rcllf)).
 
 When you change the feature registry, regenerate the Support Matrix with
 `python3 -m colcon_lf.features.docs_table` from this directory; `--check` says whether

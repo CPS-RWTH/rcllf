@@ -20,7 +20,6 @@ from colcon_lf.graph.hierarchical import (
     launch_parameter_values,
 )
 from colcon_lf.launch_analysis.models import (
-    LaunchArgument,
     LaunchNodeAction,
 )
 from colcon_lf.node_analysis.models import NodeInfo, ParameterInfo
@@ -334,7 +333,6 @@ class TestConditionResultSerialization:
     """Verify condition_result survives JSON round-trip."""
 
     def _roundtrip(self, node: LaunchNodeAction) -> LaunchNodeAction:
-        import json
         from colcon_lf.output.serializer import serialize_to_dict, _from_dict
         data = serialize_to_dict(node)
         return _from_dict(data, LaunchNodeAction)

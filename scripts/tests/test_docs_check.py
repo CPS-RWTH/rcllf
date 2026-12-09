@@ -111,7 +111,7 @@ def test_marker_in_a_fence_is_text():
 
 def test_the_real_docs_markers_parse():
     pages = D.load_pages(ROOT)
-    assert "getting-started/index.md" in [p.path for p in pages]
+    assert "start/quickstart.md" in [p.path for p in pages]
 
 
 # --------------------------------------------------------------------------- matcher
@@ -174,7 +174,7 @@ def test_fanin_mask_applies_only_where_named():
 
 def _fixture_steps():
     """The Quickstart steps 2 and 3 as marked on the page, with the recorded log."""
-    page = next(p for p in D.load_pages(ROOT) if p.path == "getting-started/index.md")
+    page = next(p for p in D.load_pages(ROOT) if p.path == "start/quickstart.md")
     runs = [s for s in page.steps if s.kind == "run" and s.expects]
     with open(os.path.join(FIXTURES, "quickstart-steps-2-3.log"), encoding="utf-8") as f:
         lines = f.readlines()

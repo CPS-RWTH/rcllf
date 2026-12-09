@@ -34,7 +34,6 @@ from colcon_lf.federation.yaml_schema import (
     KEY_MAX_LATENCY,
     KEY_NODES,
     KEY_STP_OFFSET,
-    KEY_SYSTEM,
     KEY_TO,
     MODE_PER_NODE,
     MODE_PER_PROCESS,
@@ -59,8 +58,8 @@ DEFAULT_CROSS_FEDERATE_AFTER_NS = 0
 # longer derived from the after default (it was twice the old 5 ms). Too small
 # and records arrive tardy (counted and dropped by the ingress); too large and
 # the receiver waits longer than it needs to. Soundness does not depend on it.
-# See docs/design/time-and-coordination.md regime 3 and
-# docs/features/federation.md.
+# See docs/guarantees/index.md regime 3 and
+# docs/guides/federation.md.
 DEFAULT_STP_OFFSET_NS = 10_000_000  # 10 ms
 
 # lfc 0.12.1 keeps the last 39 characters of a generated C

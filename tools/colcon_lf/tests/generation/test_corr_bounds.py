@@ -22,7 +22,6 @@ from colcon_lf.exec_config.model import ExecConfig
 from colcon_lf.exec_config.resolve import CorrBoundsConfig, resolve, resolve_corr_bounds
 from colcon_lf.generation.binding_header_emitter import collect_rid_table, emit_rid_init_cpp
 from colcon_lf.generation.lf_generator import generate_lf_system
-from colcon_lf.generation.lf_model import CorrEdge
 from colcon_lf.generation.trace_manifest import build_static_manifest
 
 from ..corr_declared import declared

@@ -1,13 +1,14 @@
-# Diagnostic Codes
+# Diagnostic codes
 
-Every `RCLLF-` diagnostic code has a severity, a stage that raises it, a meaning, a fix,
+Every `RCLLF-` diagnostic code has a severity, a stage that raises it, a meaning, a fix
 and a rule on whether it can be acknowledged. An H code marks a
-[hazard](../guides/porting-guide.md): a construct in the node code that the generated
-program cannot run with rcllf's guarantees. The analyzer finds the H codes, and the
-program checks some of them again when it starts. An R code comes from generation or
-from the running program. Listing a code under `acknowledged_hazards` in
-[execution.yaml](../features/execution-config.md) lets generation go on for the codes
-whose entry allows it.
+[hazard](../guides/change-your-code.md#hazards): a construct in the node code that the
+generated program cannot run with rcllf's guarantees. The analyzer finds the H codes,
+and the program checks some of them again when it starts. An R code comes from
+generation or from the running program. Listing a code under
+[`acknowledged_hazards`](execution-yaml.md#acknowledged_hazards) in `execution.yaml`
+lets generation go on for the codes whose entry allows it. The
+[support matrix](../guarantees/support-matrix.md) names the feature behind each code.
 
 | Code | Title | Severity | Raised at | Can be acknowledged |
 |---|---|---|---|---|
@@ -75,7 +76,7 @@ subscription '<topic>' on node '<node>': QoS reliability could not be determined
 
 **Meaning.** A subscription uses `best_effort` reliability, so the transport may drop a message. A dropped message is not a late one: under logical time it can leave a reaction waiting with no error. The code becomes info when every edge into the subscription is admitted for correspondence, because a drop is then reported as a missing outcome.
 
-**What to do.** Use `reliable` QoS, set `take_mode: block` for the subscription, or accept the risk knowingly; [Missing messages](../features/missing-messages.md) describes what the receiving reaction then sees.
+**What to do.** Use `reliable` QoS, set `take_mode: block` for the subscription, or accept the risk knowingly. [Legacy edges](../guarantees/delivery.md#stale-or-no-message) describes what the receiving reaction then sees.
 
 Message (template):
 
@@ -109,7 +110,7 @@ subscription '<topic>' on node '<node>': queue depth 1 with an in-model publishe
 - Raised at: generate gate
 - Can be acknowledged: Yes.
 
-**Meaning.** The node uses `message_filters` outside the two-input forms that rcllf supports ([message_filters](../features/message-filters.md)). The message lists the reasons, including `sync_input_legacy:<reason>` (an input on a legacy edge) and `sync_input_delay_unequal` (the two inputs carry unequal delays), or asks you to re-run `colcon lf-analyze` when the scan result is missing.
+**Meaning.** The node uses `message_filters` outside the two-input forms that rcllf supports ([message_filters](../guides/synchronizers-and-tf2.md)). The message lists the reasons, including `sync_input_legacy:<reason>` (an input on a legacy edge) and `sync_input_delay_unequal` (the two inputs carry unequal delays), or asks you to re-run `colcon lf-analyze` when the scan result is missing.
 
 **What to do.** Rewrite the node to the two-input form, or list the code under `acknowledged_hazards`; the unsupported synchronizer is then not modelled.
 
@@ -219,7 +220,7 @@ node 'clock_ros_sleep' calls get_clock()->sleep_for() at clock_ros_sleep_node.cp
 
 **Meaning.** A client waits for its response inside the callback (`spin_until_future_complete`, `future.wait_for`, `future.get`, or a loop on `spin_some`/`spin_once`, a condition variable or a flag). Under rcllf the response is a later LF event, so the wait times out on every call.
 
-**What to do.** Use `async_send_request` with a [response callback](../design/architecture.md#communication-primitives). Acknowledging generates the program with the timeouts.
+**What to do.** Use `async_send_request` with a [response callback](../start/how-it-works.md#communication-primitives). Acknowledging generates the program with the timeouts.
 
 Message (real):
 
@@ -237,7 +238,7 @@ node 'blocking_future_client' calls service 'process_data' and blocks on future.
 
 **Meaning.** The node uses the rcllf `BoundedNearestToAnchor` synchronizer, not `ApproximateTime`. It is supported; each input topic needs `stamp_provenance` in `execution.yaml`.
 
-**What to do.** Declare `stamp_provenance` for each input topic of the [BoundedNearestToAnchor synchronizer](../features/bna-synchronizer.md).
+**What to do.** Declare `stamp_provenance` for each input topic of the [BoundedNearestToAnchor synchronizer](../guides/synchronizers-and-tf2.md).
 
 Message (template):
 
@@ -255,7 +256,7 @@ node '<node>' synchronizer <member> uses BoundedNearestToAnchor (<params> ns), t
 
 **Meaning.** An action server sends feedback or a result from a thread it starts (an `execute()` thread from `handle_accepted`, or one started in the constructor). The tag at which the send reaches the client depends on thread scheduling, and at run time the binding refuses the send (`rcllf: refused` in the log, a `refused` trace line).
 
-**What to do.** Queue the goal in `handle_accepted` and advance it from a timer callback, as [action_example](../examples/action-example.md) does. Acknowledging generates the program, but the thread's sends are still refused at run time.
+**What to do.** Queue the goal in `handle_accepted` and advance it from a timer callback, as [action_example](../tutorials/services-and-actions.md) does. Acknowledging generates the program, but the thread's sends are still refused at run time.
 
 Message (template):
 
@@ -404,7 +405,7 @@ node 'tl_pub' publishes on '/tl_latched' in its constructor, a transient_local K
 - Raised at: generate gate
 - Can be acknowledged: No. Listing it in `acknowledged_hazards` does not let generation proceed.
 
-**Meaning.** The [resolved configuration model](resolved-model.md) has a timer whose period the analysis could not resolve.
+**Meaning.** The [resolved configuration model](https://github.com/CPS-RWTH/rcllf/blob/main/docs/internals/resolved-model.md) has a timer whose period the analysis could not resolve.
 
 **What to do.** Supply the period in the launch or source, or set `nodes.<node>.timers.<callback>.period` in `execution.yaml`, and re-run `colcon lf-generate`.
 
@@ -422,7 +423,7 @@ Error: generation refused, RCLLF-R001 timer period unresolved for <node>/<callba
 - Raised at: generate gate
 - Can be acknowledged: Yes; generation then proceeds without making tf2 deterministic.
 
-**Meaning.** A node depends on `tf2` or on `take()` in a way the resolved model cannot make deterministic. The subcodes, each explained under [tf2: What generation refuses](../features/tf2.md#what-generation-refuses), are `tf2_direct_lookup`, `tf2_blocking_lookup`, `tf2_listener_unadmitted`, `tf2_clock_mismatch`, `tf2_stamp_mismatch` and `tf2_stamp_unknown`.
+**Meaning.** A node depends on `tf2` or on `take()` in a way the resolved model cannot make deterministic. The subcodes, each explained under [What generation refuses](../guides/synchronizers-and-tf2.md#what-generation-refuses), are `tf2_direct_lookup`, `tf2_blocking_lookup`, `tf2_listener_unadmitted`, `tf2_clock_mismatch`, `tf2_stamp_mismatch` and `tf2_stamp_unknown`.
 
 **What to do.** Fix the cause the subcode names, for example declare the external topic with `anchor: stamp`, or acknowledge to continue as unsupported.
 
@@ -467,10 +468,3 @@ Message (template):
 ```text
 RCLLF-R004: service '...' has N servers on the graph but M in-system ... Refusing to run.
 ```
-
-## Related pages
-
-- [What to Change in Your Code](../guides/porting-guide.md) gives the fix for each ROS 2
-  construct.
-- The [Support Matrix](../features/support-matrix.md) gives the support state of each
-  feature.

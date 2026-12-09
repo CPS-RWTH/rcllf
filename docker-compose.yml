@@ -167,7 +167,7 @@ services:
   # ---------------------------------------------------------------------------
   # soundness-check: Phase 7 topology-diff checker — analyze -> traced bounded
   # run -> `lf-eval analyze --metrics topology` (see scripts/soundness_check.sh
-  # and docs/features/soundness.md). Advisory by default (always exits 0);
+  # and docs/guides/inspect.md). Advisory by default (always exits 0);
   # set SOUNDNESS_STRICT=1 to fail on a missing_from_model finding.
   # Usage:
   #   docker compose --profile lf run --rm soundness-check
@@ -234,7 +234,7 @@ services:
   #   Same pubsub_example, but LF regime 3 (decentralized coordination)
   #   via packages/src/pubsub_example/federation.yaml — STP-offset based,
   #   no RTI-mediated tag advance, tardy messages possible. See
-  #   docs/design/time-and-coordination.md#regime-3-federated-decentralized.
+  #   docs/guarantees/index.md#regime-3-federated-decentralized.
   #   Usage: docker compose --profile federation run --rm lf-build-federated-decentralized
   #          docker compose --profile federation run --rm lf-pubsub-federated-decentralized
   # ===========================================================================

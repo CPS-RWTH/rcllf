@@ -65,7 +65,7 @@ def emit_lf_system(system: LFSystem) -> str:
     # Preamble block (shared includes / typedefs)
     if system.preamble:
         parts.append("")
-        preamble_lines = [f"preamble {{="]
+        preamble_lines = ["preamble {="]
         for line in system.preamble.splitlines():
             preamble_lines.append(f"{INDENT}{line}" if line.strip() else "")
         preamble_lines.append("=}")
@@ -460,7 +460,7 @@ def emit_federated_top_level(
     decentralized (peer-to-peer, STP-offset based, tardy messages possible).
     ``coordination`` selects which; the actual ``coordination: decentralized``
     target property, when applicable, is expected in ``target_options`` (the
-    caller adds it there). See docs/design/time-and-coordination.md.
+    caller adds it there). See docs/guarantees/index.md.
 
     ``federate_parameters`` maps a federate to the run-time timer offset
     parameters of its reactor. They become parameters of the
@@ -490,7 +490,7 @@ def emit_federated_top_level(
     if coordination == "decentralized":
         parts.append(
             "// Coordination: decentralized (peer-to-peer, STP-offset/tardiness-based, "
-            "RTI for startup/shutdown only). See docs/design/time-and-coordination.md#regime-3-federated-decentralized."
+            "RTI for startup/shutdown only). See docs/guarantees/index.md#regime-3-federated-decentralized."
         )
     else:
         parts.append(

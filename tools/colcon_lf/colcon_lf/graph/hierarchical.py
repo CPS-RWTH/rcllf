@@ -26,7 +26,7 @@ import yaml
 
 from colcon_lf.comm_analysis.topic_mapper import build_communication
 from colcon_lf.graph.models import SystemGraph
-from colcon_lf.launch_analysis.models import LaunchGraph, LaunchNodeAction
+from colcon_lf.launch_analysis.models import LaunchNodeAction
 from colcon_lf.launch_analysis.parser import parse_launch
 from colcon_lf.launch_analysis.ros_arguments import launch_identity
 from colcon_lf.node_analysis.cmake_parser import parse as parse_cmake

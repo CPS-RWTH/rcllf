@@ -908,11 +908,11 @@ class TestMaxIncludeDepth:
             content += "def generate_launch_description():\n"
             if i < chain_len:
                 next_file = launch_dir / f"level_{i + 1}.launch.py"
-                content += f"    return launch.LaunchDescription([\n"
+                content += "    return launch.LaunchDescription([\n"
                 content += f"        IncludeLaunchDescription(PythonLaunchDescriptionSource('{next_file}')),\n"
-                content += f"    ])\n"
+                content += "    ])\n"
             else:
-                content += f"    return launch.LaunchDescription([])\n"
+                content += "    return launch.LaunchDescription([])\n"
             (launch_dir / f"level_{i}.launch.py").write_text(content)
 
         from colcon_lf.launch_analysis.parser import parse_launch, clear_parse_launch_cache

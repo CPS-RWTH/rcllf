@@ -18,10 +18,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from types import SimpleNamespace
 
 from colcon_lf.generation.binding_header_emitter import collect_rid_table
-from colcon_lf.generation.lf_generator import generate_lf_system
 from .corr_declared import declared, generate_declared
 from colcon_lf.generation.trace_manifest import (
     BUILD_INFO_CPP,

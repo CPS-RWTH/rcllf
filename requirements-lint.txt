@@ -1,0 +1,7 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+#
+# Lint tools of the CI `docs` job (scripts/ci/docs.sh install-lint). Pinned so a new
+# release cannot fail CI on an unchanged tree.
+ruff==0.13.2
+codespell==2.4.1

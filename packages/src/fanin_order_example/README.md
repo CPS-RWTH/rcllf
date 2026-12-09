@@ -3,7 +3,7 @@
 Two instances of one publisher class write one topic, and one subscriber reads
 it. Stock ROS 2 delivers the two streams in the order the samples happen to
 arrive. Under rcllf the two edges form one fan-in group, and the delivery order
-follows from the program alone. The [Quickstart](../../../docs/getting-started/index.md#4-two-publishers-one-subscriber)
+follows from the program alone. [How rcllf Works](../../../docs/start/how-it-works.md#two-publishers-one-subscriber)
 runs it both ways.
 
 ## The graph
@@ -106,4 +106,4 @@ program.
 
 
 The rule and its limits:
-[Several publishers into one subscription](../../../docs/design/time-and-coordination.md#several-publishers-into-one-subscription).
+[Several publishers into one subscription](../../../docs/guarantees/index.md#several-publishers-into-one-subscription).

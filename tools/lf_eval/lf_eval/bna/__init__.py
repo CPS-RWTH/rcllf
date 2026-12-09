@@ -4,7 +4,7 @@
 
 ``oracle``
     The standalone reference of the BNA rules
-    (``docs/features/bna-synchronizer.md``).
+    (``docs/guides/synchronizers-and-tf2.md``).
 ``corpus``
     The ``.bna`` text corpus format, its JSONL form and seeded random corpora.
 ``compare``

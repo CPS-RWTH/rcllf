@@ -157,7 +157,7 @@ void request_lf_stop_once()
 // drains, and a blocking write would hang the bound itself. The bound and its
 // exit code are logged when it is armed instead.
 constexpr int64_t kDefaultStopTimeoutMs = 3000;
-constexpr int kStopTimeoutExitCode = 124;  // docs/reference/ros2-lf-binding.md
+constexpr int kStopTimeoutExitCode = 124;  // docs/internals/binding.md
 // RCLLF_STOP_TIMEOUT_MS, read once at init: a signal handler cannot read it.
 std::atomic<int64_t> g_stop_timeout_ms{kDefaultStopTimeoutMs};
 // -1 until armed; then the bound in ms (0: disabled).

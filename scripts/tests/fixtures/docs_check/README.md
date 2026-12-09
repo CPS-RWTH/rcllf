@@ -6,7 +6,7 @@
 
 ```bash
 docker compose run --rm -T -e ROS_DOMAIN_ID=91 -e ENTRYPOINT_SKIP_BUILD=1 dev \
-  python3 scripts/docs_check.py --pages getting-started/index.md
+  python3 scripts/docs_check.py --pages start/quickstart.md
 awk '/@@doccheck-404211ee40 BEGIN 3$/{f=1} f{print} /@@doccheck-404211ee40 TIME 4 /{exit}' \
   "$LOGS/getting-started__index/session.log" \
   | grep -v 'All log files can be found below' > quickstart-steps-2-3.log

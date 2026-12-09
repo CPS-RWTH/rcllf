@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>template_base_fixture</name>
-  <version>0.2.2</version>
+  <version>0.2.3</version>
   <description>A node whose timer, publishers and subscription live in a template base class (EchoBase&lt;std_msgs::msg::Int32&gt;), and a refused form with a value template parameter.</description>
   <maintainer email="harun.teper@cps.rwth-aachen.de">Harun Teper</maintainer>
   <license>Apache-2.0</license>

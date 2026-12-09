@@ -5,14 +5,12 @@
 
 from __future__ import annotations
 
-import pytest
 
 from colcon_lf.comm_analysis.models import SystemCommunication, TopicConnection
 from colcon_lf.generation.lf_emitter import _ns_to_lf_time, emit_lf_system
 from colcon_lf.generation.lf_generator import (
     DEFAULT_AFTER_DELAY_NS,
     STUB_TYPE,
-    generate_lf_system,
 )
 from ..corr_declared import generate_declared
 from colcon_lf.generation.lf_model import (
@@ -20,13 +18,10 @@ from colcon_lf.generation.lf_model import (
     LFPhysicalAction,
     LFReaction,
     LFReactor,
-    LFReactorInstance,
     LFSystem,
-    LFTimer,
 )
 from colcon_lf.graph.models import SystemGraph
 from colcon_lf.node_analysis.models import (
-    CallbackGroupInfo,
     CallbackInfo,
     NodeInfo,
     PublisherInfo,

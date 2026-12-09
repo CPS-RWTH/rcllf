@@ -33,11 +33,11 @@ dropped, and the take is counted as ``waited``. Across federates that case
 expects what ``late_next_on_time`` expects: the fill of a claimed sample
 published late comes with the writer's next link message, so the reader
 holds the sample it has in hand until then and drops it by its record
-(docs/reference/troubleshooting.md, "Across federates"); the wait ends at
+(docs/guarantees/delivery.md, "Between federates"); the wait ends at
 the bound without a delivery.
 
 The expectations below were derived by hand from the drop-by-tag rule in
-docs/reference/troubleshooting.md before the first run. Tag k is the tag of
+docs/guarantees/delivery.md before the first run. Tag k is the tag of
 writer tick k under the default ``after 0``. A take delivers the samples of its
 own tag; a sample of an earlier tag is dropped when it arrives
 (``late_dropped``, ``message_lost``); a lost sample costs nothing.
@@ -326,5 +326,5 @@ def test_a_writer_line_missing_inside_the_window_still_fails():
     msg = str(err.value)
     assert msg.startswith(f"reader time {t20} is no writer tick + 0 ns\n")
     assert "lines near the missing tick:" in msg
-    assert f"+0.000 ms  [federate__take_reader-3] [INFO]" in msg
+    assert "+0.000 ms  [federate__take_reader-3] [INFO]" in msg
     assert "-100.000 ms  [federate__take_writer-2] [INFO]" in msg
