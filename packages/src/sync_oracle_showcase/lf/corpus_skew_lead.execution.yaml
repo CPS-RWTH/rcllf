@@ -1,0 +1,13 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+# rcllf execution config for launch/corpus_skew_lead.launch.py: corpus U2, whose
+# delays_ms gives the link into /sync/in0 after 75 ms. The burst bound is the
+# one of corpus.execution.yaml.
+nodes:
+  corpus_player:
+    max_publishes_per_invocation: 4
+connections:
+  /sync/in0:
+    after_delay: "75 msec"
+    reason: budgeted
+    source: "corpus U2 delays_ms"

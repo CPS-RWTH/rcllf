@@ -185,30 +185,30 @@ class TestShowNamesTheLayer:
         from colcon_lf.verb.configure import configure_one
 
         _, system_json, package, user = _setup(tmp_path)
-        monkeypatch.setenv("ROS2_LF_TAKE_MODE", "block")
-        monkeypatch.delenv("ROS2_LF_TAKE_TIMEOUT_MS", raising=False)
+        monkeypatch.setenv("RCLLF_TAKE_MODE", "block")
+        monkeypatch.delenv("RCLLF_TAKE_TIMEOUT_MS", raising=False)
         assert configure_one(system_json=system_json, show=True) == 0
         out = capsys.readouterr().out
         assert f"      take_mode: \"skip\"  <- user {user} (defaults)" in out
         assert f"      take_timeout_ms: 300  <- package {package} (subscriptions)" in out
         assert f"      - /chatter  <- package {package}" in out
         assert f"      - H2  <- user {user}" in out
-        assert "    env ROS2_LF_TAKE_MODE=block overrides that key" in out
-        assert "ROS2_LF_TAKE_TIMEOUT_MS" not in out
+        assert "    env RCLLF_TAKE_MODE=block overrides that key" in out
+        assert "RCLLF_TAKE_TIMEOUT_MS" not in out
 
     def test_show_says_the_timeout_env_skips_admitted_edges(self, tmp_path, capsys, monkeypatch):
-        # The binding reads ROS2_LF_TAKE_TIMEOUT_MS for an admitted edge only when
+        # The binding reads RCLLF_TAKE_TIMEOUT_MS for an admitted edge only when
         # its generated timeout is negative, which the generator never emits
         # (corr_runtime.cpp, add_edge call), so the message must not claim
         # "every subscription".
         from colcon_lf.verb.configure import configure_one
 
         _, system_json, _, _ = _setup(tmp_path)
-        monkeypatch.delenv("ROS2_LF_TAKE_MODE", raising=False)
-        monkeypatch.setenv("ROS2_LF_TAKE_TIMEOUT_MS", "3600000")
+        monkeypatch.delenv("RCLLF_TAKE_MODE", raising=False)
+        monkeypatch.setenv("RCLLF_TAKE_TIMEOUT_MS", "3600000")
         assert configure_one(system_json=system_json, show=True) == 0
         out = capsys.readouterr().out
-        line = next(ln for ln in out.splitlines() if "ROS2_LF_TAKE_TIMEOUT_MS" in ln)
+        line = next(ln for ln in out.splitlines() if "RCLLF_TAKE_TIMEOUT_MS" in ln)
         assert "for every subscription" not in line
         assert "An admitted correspondence edge keeps its generated timeout" in line
         assert "regenerate" in line

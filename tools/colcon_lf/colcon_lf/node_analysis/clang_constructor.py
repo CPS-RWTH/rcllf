@@ -433,7 +433,7 @@ def _synthesize_lambda_callbacks(
     The name comes from provenance, not from the source: the entity's position
     in the node's creation order, ``lambda_subscription_<i>`` or
     ``lambda_timer_<i>``, the same index ``collect_rid_table`` emits as the
-    RID's creation index, which ``ros2_lf_bind_node`` matches handles by. A
+    RID's creation index, which ``rcllf_bind_node`` matches handles by. A
     service handler lambda is ``lambda_service_<i>`` (services are matched by
     name, not by creation index). Runs
     after ``_analyze_callback_bodies`` so a member function the lambda calls

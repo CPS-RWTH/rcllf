@@ -42,8 +42,8 @@ The log shows the RTI and the two federates, one per node:
 ```text
 [RTI-1] RTI: Number of federates: 2
 [RTI-1] RTI: Listening for federates.
-[federate__publisher_node-2] [INFO] [...] [ros2_lf_binding.corr]: rcllf corr: admitted egress edge 0 (global 0) PublisherNode -> /subscriber_node on '/sensor_data' (d = 0 ns, L = 200000000 ns)
-[federate__subscriber_node-3] [INFO] [...] [ros2_lf_binding.corr]: rcllf corr: admitted ingress edge 0 PublisherNode -> SubscriberNode on '/sensor_data' (d = 0 ns, T = 100000000 ns, ...)
+[federate__publisher_node-2] [INFO] [...] [rcllf_binding.corr]: rcllf corr: admitted egress edge 0 (global 0) PublisherNode -> /subscriber_node on '/sensor_data' (d = 0 ns, L = 200000000 ns)
+[federate__subscriber_node-3] [INFO] [...] [rcllf_binding.corr]: rcllf corr: admitted ingress edge 0 PublisherNode -> SubscriberNode on '/sensor_data' (d = 0 ns, T = 100000000 ns, ...)
 [RTI-1] RTI: All expected federates have connected. Starting execution.
 [federate__publisher_node-2] [INFO] [...] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
 [federate__subscriber_node-3] [INFO] [...] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
@@ -173,8 +173,8 @@ ros2 lf launch pubsub_example bringup
 ```
 
 ```text
-[federate__publisher_node-2] [INFO] [...] [ros2_lf_binding.corr]: rcllf corr: complete_end sent edge 0 (global 0): 4 due of 4 sent
-[federate__subscriber_node-3] [INFO] [...] [ros2_lf_binding.corr]: rcllf corr: complete_end received edge 0 (global 0) from epoch ...: 4 due
+[federate__publisher_node-2] [INFO] [...] [rcllf_binding.corr]: rcllf corr: complete_end sent edge 0 (global 0): 4 due of 4 sent
+[federate__subscriber_node-3] [INFO] [...] [rcllf_binding.corr]: rcllf corr: complete_end received edge 0 (global 0) from epoch ...: 4 due
 [RTI-1] RTI: Federate 0 has resigned.
 [federate__publisher_node-2] Fed 0 (publisher_node_main): ---- Elapsed logical time (in nsec): 2,000,000,000
 [RTI-1] RTI: Federate 1 has resigned.
@@ -295,12 +295,12 @@ Each host needs:
   server where multicast is blocked).
 - Synchronized clocks when an admitted edge crosses hosts. Measure the largest offset
   with chrony or PTP and set it on every host as
-  [`ROS2_LF_XFED_CLOCK_BOUND_NS`](../reference/environment-variables.md#ros2_lf_xfed_clock_bound_ns),
+  [`RCLLF_XFED_CLOCK_BOUND_NS`](../reference/environment-variables.md#rcllf_xfed_clock_bound_ns),
   in decimal nanoseconds. Hosts that share one clock set
-  [`ROS2_LF_XFED_CLOCK_SYNCHRONIZED=1`](../reference/environment-variables.md#ros2_lf_xfed_clock_synchronized)
+  [`RCLLF_XFED_CLOCK_SYNCHRONIZED=1`](../reference/environment-variables.md#rcllf_xfed_clock_synchronized)
   instead. Without either, the receiver refuses the other host's records.
 
-Start all hosts within the startup peer check window, `ROS2_LF_DISCOVERY_TIMEOUT_MS`
+Start all hosts within the startup peer check window, `RCLLF_DISCOVERY_TIMEOUT_MS`
 (5 s by default).
 
 Set the `maxwait_ms` of an admitted cross-host edge above the worst network delay plus
@@ -326,12 +326,12 @@ a lifecycle callback is left out, because it does not exist before logical time 
 Each federate logs one line per endpoint and a summary:
 
 ```text
-ros2_lf_match_warmup: stage=startup topic=/sensor_data side=writer have=1 want=1 matched=1 match_us=1079 lost=0
-ros2_lf_match_warmup: stage=startup targets=1 matched=1 timed_out=0 longest_match_us=1079 timeout_ms=5000
+rcllf_match_warmup: stage=startup topic=/sensor_data side=writer have=1 want=1 matched=1 match_us=1079 lost=0
+rcllf_match_warmup: stage=startup targets=1 matched=1 timed_out=0 longest_match_us=1079 timeout_ms=5000
 ```
 
-[`ROS2_LF_MATCH_WARMUP_MS`](../reference/environment-variables.md#ros2_lf_match_warmup_ms)
-bounds the wait. Its default is the discovery budget `ROS2_LF_DISCOVERY_TIMEOUT_MS`
+[`RCLLF_MATCH_WARMUP_MS`](../reference/environment-variables.md#rcllf_match_warmup_ms)
+bounds the wait. Its default is the discovery budget `RCLLF_DISCOVERY_TIMEOUT_MS`
 (5000). On a timeout, the federate logs a FATAL line that names the topic and the
 counts, and exits with code 3.
 
@@ -375,7 +375,7 @@ value. Under centralized coordination the key has no effect.
   per time, or put the publishers in the subscriber's federate.
 - **Admitted links stay admitted.** A tardy record does not end the run. Each of its
   messages ends `LOST` and runs the subscription's `message_lost` callback once, where
-  `ros2_lf_message_lost_context()` reports `tardy = 1`
+  `rcllf_message_lost_context()` reports `tardy = 1`
   ([Message delivery](../guarantees/delivery.md)). In a fan-in group, a tardy record
   ends `LOST`, and when the group already delivered a later message of that time, the
   run exits with code 3.
@@ -538,7 +538,7 @@ waiting for a federate that starts late.
 
 **A federate exits 3 with `startup refused ... check peer_check ... after 5000 ms`.**
 A cross-federate edge did not see its peer federate within
-`ROS2_LF_DISCOVERY_TIMEOUT_MS`. Start the federates within that window, or raise the
+`RCLLF_DISCOVERY_TIMEOUT_MS`. Start the federates within that window, or raise the
 variable for a launch with many federates. A publisher or subscription that a lifecycle
 node creates in a lifecycle callback does not exist before logical time 0, so the check
 skips its edge and logs `skips its peer check`.
@@ -546,7 +546,7 @@ skips its edge and logs `skips its peer check`.
 **A federate exits 3 with `match warm-up (startup): startup refused: topic '...': the local publisher matched 0 of 1 readers within 5000 ms`.**
 DDS did not match a cross-federate endpoint in time
 ([Endpoint match warm-up](#endpoint-match-warm-up)). Check that the peer federate runs
-with the same `ROS_DOMAIN_ID` and discovery range, or raise `ROS2_LF_MATCH_WARMUP_MS`
+with the same `ROS_DOMAIN_ID` and discovery range, or raise `RCLLF_MATCH_WARMUP_MS`
 when the federates start far apart.
 
 **The subscriber exits 3 with `complete_accounting` after an LF timeout.**

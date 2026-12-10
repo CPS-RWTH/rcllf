@@ -1,0 +1,22 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+# rcllf execution config for launch/bound.launch.py, read by colcon lf-generate.
+#
+# every publish of /actuation by actuation_node is checked just
+# before the real publish. A publish more than output_deadline_ns after its
+# reaction's tag is logged and traced as actuation_late and published anyway.
+publishers:
+  /actuation_node:
+    /actuation:
+      output_deadline_ns: 20000000   # B = 20 ms
+      basis: >-
+        EXAMPLE value for test/test_actuation_late_system.py: a fifth of the
+        100 ms period, below the 30 ms busy wait of ticks 3 and 7 and far
+        above the few-ms reaction start lag of an idle dev container, so the
+        late ticks are exactly the slowed ones. A real actuator takes its
+        bound from the plant's tolerated command latency.
+
+# rosout_watch_node subscribes to /rosout, which no node of the
+# system publishes through a publisher of its own (rcl does, per node logger).
+external_topics:
+  - /rosout

@@ -324,7 +324,7 @@ class TestExternalEmission:
         system = generate_lf_system(_listener_graph(), target_lfc=True)
         text = emit_lf_system(system)
         assert "physical action ext_" not in text
-        assert "ros2_lf_invoke_external_sub" not in text
+        assert "rcllf_invoke_external_sub" not in text
 
     def test_declared_topic_gets_physical_action_and_register(self):
         system = generate_lf_system(
@@ -332,28 +332,28 @@ class TestExternalEmission:
         )
         text = emit_lf_system(system)
         assert "physical action ext_on_msg: int64_t" in text
-        assert "ros2_lf_external_register(self, " in text
+        assert "rcllf_external_register(self, " in text
         assert ", rcllf_external_wake, ext_on_msg);" in text
         assert "lf_schedule_copy(action, 0, &record, 1)" in text  # the wake thunk
-        assert "ros2_lf_invoke_external_sub(self, " in text
+        assert "rcllf_invoke_external_sub(self, " in text
         assert ", ext_on_msg->value);" in text
         # The callback reaction is triggered by the action, not by a port.
         reaction = next(
             r for rr in system.reactors for r in rr.reactions
-            if "ros2_lf_invoke_external_sub" in r.body
+            if "rcllf_invoke_external_sub" in r.body
         )
         assert reaction.triggers == ["ext_on_msg"]
         # No reactor keeps an input port for the external topic.
         for r in system.reactors:
             inputs = [p.name for p in r.ports if p.direction == "input"]
             assert all("chatter" not in n for n in inputs), (r.name, inputs)
-        assert "ros2_lf_invoke_sub(" not in text
+        assert "rcllf_invoke_sub(" not in text
 
     def test_rid_row_carries_the_topic(self):
         """The binding matches the subscription handle by topic at bind time.
 
         Found in the first rcllf run of callback_group_example: an empty topic
-        in the RID row made ros2_lf_bind_node refuse with "RID 5
+        in the RID row made rcllf_bind_node refuse with "RID 5
         (CallbackGroupNode::chatter_callback, sub, topic '') has no unbound
         subscription handle".
         """
@@ -375,7 +375,7 @@ class TestExternalEmission:
         owner = _reactor(system, owners[0])
         assert owner.external_inputs[0][0] == "ext_on_msg"
         assert any(
-            "ros2_lf_invoke_external_sub" in x.body for x in owner.reactions
+            "rcllf_invoke_external_sub" in x.body for x in owner.reactions
         ), owner.name
 
 
@@ -404,7 +404,7 @@ class TestExternalSenders:
         system = generate_lf_system(graph, target_lfc=True, external_topics={"/chatter"})
         (reaction,) = [
             r for rr in system.reactors for r in rr.reactions
-            if "ros2_lf_invoke_external_sub" in r.body
+            if "rcllf_invoke_external_sub" in r.body
         ]
         table = collect_rid_table({r.name: r for r in system.reactors}, graph)
         (row,) = [row for row in table if row[2] == "on_msg"]
@@ -425,11 +425,11 @@ class TestExternalSenders:
         assert port in reaction.effects
         if "action" in kw:
             # An action port carries the count of goals really sent.
-            assert 'ros2_lf_action_sent("analyze", RCLLF_ACTION_GOAL_REQ)' in reaction.body
+            assert 'rcllf_action_sent("analyze", RCLLF_ACTION_GOAL_REQ)' in reaction.body
             assert f"lf_set({port}, " in reaction.body
         else:
             # One write per callback the binding ran.
-            assert "int rcllf_ran = ros2_lf_invoke_external_sub(self, " in reaction.body
+            assert "int rcllf_ran = rcllf_invoke_external_sub(self, " in reaction.body
             assert (f"if (rcllf_ran > 0) {{ {_stub_add(port, 'rcllf_ran')} }}"
                     in reaction.body), reaction.body
         # Bound as the subscription the ingress thread feeds, not as a timer.
@@ -441,20 +441,20 @@ class TestStartupDeclaresExternalTopics:
 
     START = (
         "    char** argv = const_cast<char**>(argv0);\n"
-        "    ros2_lf_runtime_init(argc, argv);\n"
-        "    ros2_lf_runtime_wait_ready();\n"
+        "    rcllf_runtime_init(argc, argv);\n"
+        "    rcllf_runtime_wait_ready();\n"
     )
 
     def test_declarations_come_before_init_and_the_wait(self):
-        # Before init, because init logs the ROS2_LF_TAKE_MODE override that
+        # Before init, because init logs the RCLLF_TAKE_MODE override that
         # leaves external subscriptions out.
         text = _declare_external_topics(self.START, {"/b", "/a"})
         assert text == (
             "    char** argv = const_cast<char**>(argv0);\n"
-            '    ros2_lf_runtime_declare_external_topic("/a");\n'
-            '    ros2_lf_runtime_declare_external_topic("/b");\n'
-            "    ros2_lf_runtime_init(argc, argv);\n"
-            "    ros2_lf_runtime_wait_ready();\n"
+            '    rcllf_runtime_declare_external_topic("/a");\n'
+            '    rcllf_runtime_declare_external_topic("/b");\n'
+            "    rcllf_runtime_init(argc, argv);\n"
+            "    rcllf_runtime_wait_ready();\n"
         )
 
     def test_no_declaration_leaves_the_startup_alone(self):

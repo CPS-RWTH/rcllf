@@ -252,7 +252,7 @@ jobs:
           - group: same-tag
             entries: |
               same_tag_fixture:same_tag_one::st_one
-              same_tag_fixture:xfed::st_one:src/same_tag_fixture/st_one_2fed.federation.yaml
+              same_tag_fixture:xfed::st_one:src/fixtures/same_tag_fixture/st_one_2fed.federation.yaml
               same_tag_fixture:same_tag_chain or same_tag_modularity::st_chain
           - group: shared-join
             hooks: "true"
@@ -263,12 +263,17 @@ jobs:
             loads: lf_eval
             entries: |
               bna_example:bna::bringup
+          - group: self-loop
+            entries: |
+              self_loop_example:self_edge:../tools/colcon_lf/tests/runtime/self_loop_overload_execution.yaml:overload
           - group: sync-oracle
             loads: lf_eval
             hooks: "true"
             entries: |
-              sync_oracle_showcase:sync_oracle and not forkjoin::corpus
+              sync_oracle_showcase:sync_oracle and not forkjoin and not skew::corpus
               sync_oracle_showcase:sync_oracle and forkjoin::forkjoin
+              sync_oracle_showcase:sync_oracle and skew_tie::corpus_skew_tie
+              sync_oracle_showcase:sync_oracle and skew_lead::corpus_skew_lead
           - group: tf2-acq
             loads: lf_eval
             entries: |
@@ -397,7 +402,7 @@ jobs:
           restore-keys: |
             ccache-release-${{ runner.os }}-
 
-      - name: Build ros2_lf_binding (Release)
+      - name: Build rcllf_binding (Release)
         shell: bash
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -409,7 +414,7 @@ jobs:
           path: ${{ github.workspace }}/.ccache
           key: ccache-release-${{ runner.os }}-${{ github.sha }}
 
-      - name: Run ros2_lf_binding tests (Release)
+      - name: Run rcllf_binding tests (Release)
         shell: bash
         run: scripts/ci/binding_release.sh test
 

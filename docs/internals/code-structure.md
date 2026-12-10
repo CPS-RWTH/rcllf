@@ -11,14 +11,14 @@ the parts work together.
 packages (`pubsub_example`, `component_example`, `system_bringup` and similar). They are
 ordinary ROS 2 packages that the analyzer reads and the generator converts.
 
-`packages/lf-frame/ros2_lf_binding/` is the [binding](binding.md): the C++ library
+`packages/lf-frame/rcllf_binding/` is the [binding](binding.md): the C++ library
 through which the reactions of the generated program call the callbacks of your nodes. Its
 key files:
 
 | File | Role |
 |---|---|
-| `include/ros2_lf_binding/ros2_lf_binding.h` | Public API |
-| `include/ros2_lf_binding/node_registry.h` | Node registration interface |
+| `include/rcllf_binding/rcllf_binding.h` | Public API |
+| `include/rcllf_binding/node_registry.h` | Node registration interface |
 | `src/runtime.cpp` | Runtime lifecycle |
 | `src/node_binding.cpp` | Node-to-reactor binding |
 | `src/reaction_dispatch.cpp` | Reaction dispatch into ROS 2 callbacks |
@@ -27,7 +27,7 @@ The other packages under `packages/lf-frame/`:
 
 | Package | Contents |
 |---|---|
-| `ros2_lf_msgs` | The interfaces the binding uses internally |
+| `rcllf_msgs` | The interfaces the binding uses internally |
 | `rcllf_plant` | The simulation plants ([Plants](../guides/simulation.md)), among them the MuJoCo vehicle that `brake_fusion` drives |
 | `rcllf_message_filters` | The [BNA synchronizer](../guides/synchronizers-and-tf2.md), experimental |
 | `rcllf_tf2` | [tf2](../guides/synchronizers-and-tf2.md), experimental |

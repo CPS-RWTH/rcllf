@@ -208,16 +208,7 @@ class TestResolvedModel:
         assert rec.evidence == "registry-default:reaction_order"
 
 
-@pytest.fixture
-def _no_lfc_package_emission(monkeypatch):
-    """The .lf text is written before the lfc package is emitted. The package
-    stages the user's C++ sources, which this synthetic graph does not have."""
-    import colcon_lf.verb.generate as gen
-
-    monkeypatch.setattr(gen, "_emit_lfc_artifacts", lambda **kwargs: "lf_generated_test")
-
-
-@pytest.mark.usefixtures("_no_lfc_package_emission")
+@pytest.mark.usefixtures("no_lfc_package_emission")
 class TestGenerateVerb:
     @pytest.fixture(autouse=True)
     def _capsys(self, capsys):

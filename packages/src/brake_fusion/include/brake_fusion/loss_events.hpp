@@ -36,7 +36,7 @@ typedef struct brake_fusion_lost_ctx
   uint8_t gid[16];
   int32_t tardy;
 } brake_fusion_lost_ctx_t;
-int ros2_lf_message_lost_context(brake_fusion_lost_ctx_t * out) __attribute__((weak));
+int rcllf_message_lost_context(brake_fusion_lost_ctx_t * out) __attribute__((weak));
 }
 
 namespace brake_fusion
@@ -121,7 +121,7 @@ inline void log_loss_event(
     std::chrono::steady_clock::now().time_since_epoch()).count();
   brake_fusion_lost_ctx_t ctx{};
   const bool have_ctx =
-    ros2_lf_message_lost_context != nullptr && ros2_lf_message_lost_context(&ctx) == 1;
+    rcllf_message_lost_context != nullptr && rcllf_message_lost_context(&ctx) == 1;
   if (have_ctx) {
     log.line(
       "\"ev\":\"%s\",\"topic\":\"%s\",\"total\":%" PRId64 ",\"change\":%" PRId64

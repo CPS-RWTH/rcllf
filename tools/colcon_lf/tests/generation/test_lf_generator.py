@@ -15,6 +15,7 @@ from colcon_lf.comm_analysis.models import (
 )
 from colcon_lf.generation.lf_generator import _stub_add
 from ..corr_declared import generate_declared
+from ..features.conftest import make_launch_graph as _make_launch_graph
 from colcon_lf.graph.models import SystemGraph
 from colcon_lf.comm_analysis.topic_mapper import build_communication, resolve_name
 from colcon_lf.launch_analysis.models import LaunchFileInfo, LaunchGraph, LaunchNodeAction
@@ -30,15 +31,6 @@ from colcon_lf.node_analysis.models import (
     SubscriberInfo,
     TimerInfo,
 )
-
-
-def _make_launch_graph() -> LaunchGraph:
-    """Minimal launch graph for testing."""
-    root = LaunchFileInfo(
-        file_path="/fake/bringup.launch.py",
-        package="test_pkg",
-    )
-    return LaunchGraph(root=root, all_nodes=[])
 
 
 def _make_publisher_node() -> NodeInfo:
@@ -611,7 +603,7 @@ class TestReentrantGroupMapping:
         outer = next(r for r in system.reactors if r.name == "NoReact")
         assert outer.reactions == []
         assert outer.startup_body is not None
-        assert "ros2_lf_bind_node" in outer.startup_body
+        assert "rcllf_bind_node" in outer.startup_body
 
     def test_self_concurrency_warning_emitted(self):
         """A reentrant callback triggers a UserWarning about self-concurrency."""
@@ -900,7 +892,7 @@ class TestGenerateAsyncServiceServer:
         reaction = srv_reactions[0]
         assert "process_data_req" in reaction.triggers
         assert "process_data_resp" in reaction.effects
-        assert "ros2_lf_invoke_srv_server" in reaction.body
+        assert "rcllf_invoke_srv_server" in reaction.body
 
     def test_server_reaction_gets_rid(self):
         node = self._make_server_node()
@@ -970,7 +962,7 @@ class TestGenerateAsyncServiceClient:
         assert len(cb_reactions) == 1
         reaction = cb_reactions[0]
         assert "process_data_resp" in reaction.triggers
-        assert "ros2_lf_invoke_srv_client_cb" in reaction.body
+        assert "rcllf_invoke_srv_client_cb" in reaction.body
 
     def test_timer_callback_upgraded_to_srv_send(self):
         node = self._make_client_node()
@@ -984,7 +976,7 @@ class TestGenerateAsyncServiceClient:
         send_reactions = [r for r in all_reactions if r.kind == "srv_send"]
         assert len(send_reactions) == 1
         reaction = send_reactions[0]
-        assert "ros2_lf_invoke_srv_send" in reaction.body
+        assert "rcllf_invoke_srv_send" in reaction.body
 
     def test_request_port_raised_per_request_sent(self):
         """O1-2 (review round 5): one request write per request really sent.
@@ -1003,7 +995,7 @@ class TestGenerateAsyncServiceClient:
         reaction = next(
             r for reactor in system.reactors for r in reactor.reactions if r.kind == "srv_send"
         )
-        assert 'ros2_lf_service_sent(' in reaction.body
+        assert 'rcllf_service_sent(' in reaction.body
         assert '"/process_data"' in reaction.body
         unconditional = _stub_add("process_data_req")
         assert all(
@@ -1051,8 +1043,8 @@ class TestGenerateAsyncServiceClient:
         assert "process_data_req" in sub.effects
         body = sub.body
         # The request write sits inside the if-ran block of the invoke.
-        invoke_at = body.index("ros2_lf_invoke_sub")
-        sent_at = body.index("ros2_lf_service_sent(")
+        invoke_at = body.index("rcllf_invoke_sub")
+        sent_at = body.index("rcllf_service_sent(")
         assert invoke_at < sent_at
         assert body[invoke_at - 4:invoke_at] == "if (", body
 
@@ -1507,7 +1499,7 @@ class TestCountedActionChannels:
     feedback, result and cancel_req on every tick, whether anything was sent
     or not, and the result request had no port at all (the server took it from
     its result poll). Now every channel is an ``int`` port that a reaction
-    raises by what the binding saw it send (``ros2_lf_action_sent``), and the
+    raises by what the binding saw it send (``rcllf_action_sent``), and the
     receiving reaction takes that many samples.
     """
 
@@ -1559,7 +1551,7 @@ class TestCountedActionChannels:
         assert rs.triggers == ["analyze_result_req"]
         assert rs.effects == ["analyze_result"]
         assert (
-            'ros2_lf_invoke_action_result_server(self, RID_ActionServerNode_get_result_callback, '
+            'rcllf_invoke_action_result_server(self, RID_ActionServerNode_get_result_callback, '
             '"analyze", analyze_result_req->value);'
         ) in rs.body
 
@@ -1569,14 +1561,14 @@ class TestCountedActionChannels:
         (goal,) = [r for r in sub.reactions if r.kind == "action_goal_server"]
         assert goal.effects == ["analyze_goal_resp", "analyze_feedback", "analyze_result"]
         assert "analyze_goal_req->value);" in goal.body
-        assert 'ros2_lf_action_sent("analyze", RCLLF_ACTION_GOAL_RESP)' in goal.body
+        assert 'rcllf_action_sent("analyze", RCLLF_ACTION_GOAL_RESP)' in goal.body
         assert "lf_set(analyze_goal_resp, 0)" not in goal.body
         (step,) = [r for r in sub.reactions if r.kind == "timer"]
         assert {"analyze_feedback", "analyze_result"} <= set(step.effects)
         assert step.body.splitlines()[1:] == [
-            '{ int n = ros2_lf_action_sent("analyze", RCLLF_ACTION_FEEDBACK); if (n > 0) '
+            '{ int n = rcllf_action_sent("analyze", RCLLF_ACTION_FEEDBACK); if (n > 0) '
             f'{{ {_stub_add("analyze_feedback", "n")} }} }}',
-            '{ int n = ros2_lf_action_sent("analyze", RCLLF_ACTION_RESULT_RESP); if (n > 0) '
+            '{ int n = rcllf_action_sent("analyze", RCLLF_ACTION_RESULT_RESP); if (n > 0) '
             f'{{ {_stub_add("analyze_result", "n")} }} }}',
         ]
 
@@ -1596,7 +1588,7 @@ class TestCountedActionChannels:
             assert f"{port}->value);" in r.body
             assert r.effects == ["analyze_goal_req", "analyze_result_req", "analyze_cancel_req"]
         send = by_kind["action_goal_send"]
-        assert 'ros2_lf_action_sent("analyze", RCLLF_ACTION_GOAL_REQ)' in send.body
+        assert 'rcllf_action_sent("analyze", RCLLF_ACTION_GOAL_REQ)' in send.body
         assert "lf_set(analyze_goal_req, 0)" not in send.body
 
     def test_writers_in_two_groups_merge_by_sum(self):
@@ -1642,7 +1634,7 @@ class TestCountedActionChannels:
         } <= set(step.effects)
         (stop,) = [r for r in sub.reactions if r.kind == "action_shutdown"]
         assert stop.body.startswith(
-            "ros2_lf_action_server_shutdown(self, RID_ActionServerNode_handle_goal);")
+            "rcllf_action_server_shutdown(self, RID_ActionServerNode_handle_goal);")
         assert stop.effects == [
             "analyze_feedback", "analyze_result", "analyze_b_feedback", "analyze_b_result"]
 
@@ -1656,10 +1648,10 @@ class TestCountedActionChannels:
         assert stop.triggers == ["shutdown"]
         assert stop.reaction_id == -1
         assert stop.body.splitlines() == [
-            "ros2_lf_action_server_shutdown(self, RID_ActionServerNode_handle_goal);",
-            '{ int n = ros2_lf_action_sent("analyze", RCLLF_ACTION_FEEDBACK); '
+            "rcllf_action_server_shutdown(self, RID_ActionServerNode_handle_goal);",
+            '{ int n = rcllf_action_sent("analyze", RCLLF_ACTION_FEEDBACK); '
             f'if (n > 0) {{ {_stub_add("analyze_feedback", "n")} }} }}',
-            '{ int n = ros2_lf_action_sent("analyze", RCLLF_ACTION_RESULT_RESP); '
+            '{ int n = rcllf_action_sent("analyze", RCLLF_ACTION_RESULT_RESP); '
             f'if (n > 0) {{ {_stub_add("analyze_result", "n")} }} }}',
         ]
         assert "shutdown" not in {p.name for p in sub.ports}
@@ -1684,7 +1676,7 @@ class TestCountedActionChannels:
             r for r in sub.reactions
             if r.kind == "action_result_cb" and r.triggers == ["analyze_result"]]
         assert "analyze_b_goal_req" in result_a.effects, result_a.effects
-        assert 'ros2_lf_action_sent("analyze_b", RCLLF_ACTION_GOAL_REQ)' in result_a.body
+        assert 'rcllf_action_sent("analyze_b", RCLLF_ACTION_GOAL_REQ)' in result_a.body
 
     def test_service_callback_claims_the_result_it_sends(self):
         """A service callback that finishes a goal
@@ -1700,7 +1692,7 @@ class TestCountedActionChannels:
         sub = self._reactor(system, "ActionServerNode_DefaultGroup")
         (srv,) = [r for r in sub.reactions if r.kind == "srv_server"]
         assert srv.effects == ["finish_resp", "analyze_feedback", "analyze_result"]
-        assert 'ros2_lf_action_sent("analyze", RCLLF_ACTION_RESULT_RESP)' in srv.body
+        assert 'rcllf_action_sent("analyze", RCLLF_ACTION_RESULT_RESP)' in srv.body
 
     def test_action_with_two_client_nodes_is_refused(self):
         """The counted response ports fan out to every client,
@@ -2095,14 +2087,13 @@ class TestNamespacedActionPortNames:
     def test_action_invokes_carry_declared_name(self, name):
         """The binding resolves this string and binds the waitable of that name;
         ``"fib"`` resolves to ``/fib`` and leaves ``/rebind/fib`` unbound, so the
-        server never takes a goal (lifecycle_rebind_example ``responder_goals``
-        stayed 0)."""
+        server never takes a goal."""
         import re
         system = generate_declared(self._graph(name), target_lfc=True)
         invoked = {
             m.group(1)
             for r in system.reactors for rx in r.reactions
-            for m in re.finditer(r'ros2_lf_invoke_action_\w+\([^,]+,\s*[^,]+,\s*"([^"]*)"',
+            for m in re.finditer(r'rcllf_invoke_action_\w+\([^,]+,\s*[^,]+,\s*"([^"]*)"',
                                  rx.body)
         }
         assert invoked == {name}, (

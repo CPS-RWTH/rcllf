@@ -18,7 +18,7 @@ find_package(custom_interfaces REQUIRED)
 find_package(message_filters REQUIRED)
 
 # The dpkg version strings of the two pinned packages (domain
-# mf-sync/1). The policies are header templates, so the version compiled
+# mf-sync/2). The policies are header templates, so the version compiled
 # against here is the version of the code that runs; versions.hpp is
 # installed, so the lf_generated_* build reads the same strings.
 function(sync_dpkg_version pkg out)

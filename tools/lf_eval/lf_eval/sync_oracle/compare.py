@@ -10,9 +10,13 @@ or ``None`` when the instance is on the domain and equal to O1:
    (``4.11.17-*``, ``28.1.22-*``). Comparing the streams alone would pass when an
    image upgrade moves both sides together.
 2. ``config_mismatch:<field>``: domain, policy, queue, versions, and the corpus
-   digest the player logged against the one O1 read.
+   digest the player logged against the one O1 read. ``config_mismatch:delays``
+   (checked with the domain, once the input edges are known): the input edges'
+   delays differ from the corpus's ``delays_ms``.
 3. ``out_of_domain: ...``: an input without an admitted edge record, a legacy
-   edge on an input topic, unequal input delays, a dispatch outcome other than
+   edge on an input topic, an input fed by edges with different delays, input
+   delays that differ from each other on domain ``mf-sync/1``, a dispatch
+   outcome other than
    MATCHED (LOST, TIMED_OUT, push_overflow, schedule_refused, ...), a binding
    reconcile failure on an input edge (or naming no edge), or an unfinished
    player, or a second subscription of the node on an input topic. Only the
@@ -31,7 +35,8 @@ or ``None`` when the instance is on the domain and equal to O1:
    on that binding invariant: a log that drains an edge the binding never
    printed an admitted line for is outside it.
 4. ``arrival_order_mismatch at dispatch <k>``: the drained (input, row)
-   sequence and its relative (tag, microstep) against lf_arrival_order.
+   sequence and its relative (tag, microstep) against lf_arrival_order under
+   the corpus's input delays.
 5. ``tuple_mismatch at seq <k>``: the signal and drop records against O1's.
 6. ``classification_mismatch at row <r>``: every delivered sample is
    signalled, dropped, overwritten or pending at end exactly once (ExactTime;
@@ -45,13 +50,12 @@ import json
 import re
 from typing import Optional
 
-from lf_eval.sync_oracle.corpus import DOMAIN, arrival_order, row_of
+from lf_eval.sync_oracle.corpus import DOMAINS, arrival_ns, corpus_order, row_of
 from lf_eval.sync_oracle.order import Run, input_of_callback
 
 PINS = {"message_filters": "4.11.17-", "rclcpp": "28.1.22-"}
 CONFIG_FIELDS = ("domain", "policy", "queue", "message_filters", "rclcpp")
 EVENTS = ("signal", "drop")
-TICK_NS = 50_000_000  # corpus_player's timer period (corpus_player.cpp)
 DEFAULT_INPUTS = ("sub_a", "sub_b")
 DEFAULT_TOPICS = ("/sync/in0", "/sync/in1")  # sub_a_/sub_b_.subscribe() in exact/approx_sync_node.cpp
 
@@ -88,8 +92,9 @@ def compare_config(o1: list[dict], node: list[dict], corpus: dict,
     if oc.get("impl") != "header" or "mutant" in oc:
         ran = oc.get("impl") if "mutant" not in oc else f"{oc.get('impl')} mutant {oc['mutant']}"
         return f"config_mismatch:impl O1 ran {ran}, oracle O1 is the header"
-    if oc.get("domain") != DOMAIN:
-        return f"config_mismatch:domain O1 {oc.get('domain')}, declared {DOMAIN}"
+    if oc.get("domain") not in DOMAINS:
+        return (f"config_mismatch:domain O1 {oc.get('domain')}, declared "
+                f"{' or '.join(DOMAINS)}")
     for k in CONFIG_FIELDS:
         if oc.get(k) != nc.get(k):
             return f"config_mismatch:{k} O1 {oc.get(k)}, converted {nc.get(k)}"
@@ -157,7 +162,8 @@ _FAIL_EDGE = re.compile(r"\bedge (\d+)\b")
 
 def check_domain(run: Run, node: str, corpus: dict, player: list[dict],
                  inputs: tuple[str, str] = DEFAULT_INPUTS,
-                 topics: tuple[str, str] = DEFAULT_TOPICS) -> Optional[str]:
+                 topics: tuple[str, str] = DEFAULT_TOPICS,
+                 domain: str = DOMAINS[-1]) -> Optional[str]:
     by_input = input_edges(run, node, topics)
     for i in range(len(topics)):
         if not by_input[i]:
@@ -191,9 +197,17 @@ def check_domain(run: Run, node: str, corpus: dict, player: list[dict],
         if leg["topic"] in topics:
             return (f"out_of_domain: legacy edge {leg['pub']} -> {leg['sub']} on "
                     f"{leg['topic']} ({leg['reason']})")
-    delays = sorted({e["delay_ns"] for e in edges.values()})
-    if len(delays) > 1:
-        return f"out_of_domain: unequal input delays {delays} ns"
+    per_input = [sorted({run.edges[e]["delay_ns"] for e in by_input[i]}, key=str)
+                 for i in range(len(topics))]
+    for i, ds in enumerate(per_input):
+        if len(ds) > 1:
+            return f"out_of_domain: input {i} of {node} is fed by delays {ds} ns"
+    delays = [ds[0] for ds in per_input]
+    if domain == "mf-sync/1" and len(set(delays)) > 1:
+        return f"out_of_domain: unequal input delays {delays} ns (domain mf-sync/1)"
+    if delays != list(corpus["delays_ns"]):
+        return (f"config_mismatch:delays corpus {list(corpus['delays_ns'])} ns, "
+                f"converted input edges {delays} ns")
     for rec in run.dispatch:
         if rec["edge"] in edges and rec.get("outcome") != "MATCHED":
             row = row_of(corpus["rows"], edge_input[rec["edge"]], rec["ordinal"])
@@ -213,18 +227,19 @@ def compare_order(run: Run, node: str, corpus: dict,
                   inputs: tuple[str, str] = DEFAULT_INPUTS) -> Optional[str]:
     """Drained (input, row) sequence and relative (tag, microstep) per dispatch.
 
-    Expected: lf_arrival_order, every row at (tick - first tick) * 50 ms
-    relative to the first dispatch, microstep 0 (one drain firing per tag).
+    Expected: lf_arrival_order, every row at its arrival time (tick * 50 ms
+    plus its input's delay) relative to the first row's, microstep 0 (one
+    drain firing per tag).
     """
-    expected = arrival_order(corpus["rows"])
+    expected = corpus_order(corpus)
     got = []
     for i, d in _input_drains(run, node, inputs):
         row = row_of(corpus["rows"], i, d.get("pub_seq", 0))
         got.append((i, row["row"] if row else None, d["tag"], d["microstep"]))
     t0 = got[0][2] if got else 0
-    k0 = expected[0]["tick"] if expected else 0
+    a0 = arrival_ns(expected[0], corpus["delays_ns"]) if expected else 0
     for k, (e, g) in enumerate(zip(expected, got)):
-        want = (e["input"], e["row"], (e["tick"] - k0) * TICK_NS, 0)
+        want = (e["input"], e["row"], arrival_ns(e, corpus["delays_ns"]) - a0, 0)
         have = (g[0], g[1], g[2] - t0, g[3])
         if want != have:
             return (f"arrival_order_mismatch at dispatch {k}: expected input {want[0]} row "
@@ -263,7 +278,7 @@ def classify(corpus: dict, events: list[dict], policy: str) -> dict[int, list[st
             if s is not None:
                 classes.setdefault(s["row"], []).append(
                     "signalled" if e["ev"] == "signal" else "dropped")
-    order = arrival_order(corpus["rows"])
+    order = corpus_order(corpus)
     for n, r in enumerate(order):
         if classes[r["row"]]:
             continue
@@ -294,9 +309,11 @@ def compare(corpus: dict, o1: list[dict], run: Run, node: str,
     """The first report for one synchronizer instance, or None."""
     mine = run.sync.get(node, [])
     player = run.sync.get(player_node, [])
-    policy = next((r.get("policy") for r in o1 if r.get("ev") == "config"), "")
+    config = next((r for r in o1 if r.get("ev") == "config"), {})
+    policy = config.get("policy", "")
     return (compare_config(o1, mine, corpus, player)
-            or check_domain(run, node, corpus, player, inputs, topics)
+            or check_domain(run, node, corpus, player, inputs, topics,
+                            config.get("domain", DOMAINS[-1]))
             or compare_order(run, node, corpus, inputs)
             or compare_tuples(o1, mine)
             or compare_classes(corpus, o1, mine, policy))

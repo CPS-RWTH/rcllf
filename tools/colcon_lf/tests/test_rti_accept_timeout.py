@@ -20,12 +20,13 @@ import os
 import re
 import shutil
 import signal
-import socket
 import subprocess
 import time
 from pathlib import Path
 
 import pytest
+
+from .lfc_copy import free_port
 
 REPO = Path(__file__).resolve().parents[3]
 REACTOR_C = REPO / "third_party" / "reactor-c"
@@ -62,18 +63,12 @@ def patched_rti(tmp_path_factory) -> Path:
     return build / "RTI"
 
 
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("", 0))
-        return s.getsockname()[1]
-
-
 def test_rti_waits_past_the_accept_timeout(patched_rti, tmp_path):
     log = tmp_path / "rti.log"
     with log.open("w") as out:
         rti = subprocess.Popen(
             # Unbuffered, so the log survives the crash that follows the bug.
-            ["stdbuf", "-o0", "-e0", str(patched_rti), "-n", "2", "-i", "issue259", "-p", str(_free_port())],
+            ["stdbuf", "-o0", "-e0", str(patched_rti), "-n", "2", "-i", "issue259", "-p", str(free_port(""))],
             stdout=out, stderr=subprocess.STDOUT, start_new_session=True,
         )
     try:

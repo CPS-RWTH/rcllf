@@ -1,6 +1,6 @@
 # sync_oracle_showcase
 
-Showcase and oracle for the `message_filters` synchronizer domain **mf-sync/1**.
+Showcase and oracle for the `message_filters` synchronizer domain **mf-sync/2**.
 A converted `ExactTime` or `ApproximateTime` synchronizer is
 compatible with stock `message_filters` when, fed the same rows in the
 lf_arrival_order, it emits the same signal and drop stream as the stock header
@@ -17,6 +17,7 @@ run off-line (oracle O1). User docs:
 | `src/branch_worker.cpp` | P3 fork/join branch: forwards each row after `work_ms` of busy work (`SYNC_WORK_SWAP=1` swaps the two branches' work) |
 | `test/sync_oracle.cpp` | O1: the stock header run off-line on the lf_arrival_order (`--impl ref` and `--mut <name>` for the mutants) |
 | `launch/corpus.launch.py` | Player plus five instances: `exact_q1/2/3`, `approx_q2/3` |
+| `launch/corpus_skew_tie.launch.py`, `launch/corpus_skew_lead.launch.py` | The nodes of `corpus.launch.py` with the input delays of U1 (`/sync/in1` after 50 ms) and U2 (`/sync/in0` after 75 ms), set in `lf/corpus_skew_*.execution.yaml` |
 | `launch/forkjoin.launch.py` | P3: `fork_source` -> `branch_0`, `branch_1` -> `join` (ExactTime, q 3) |
 
 | Corpus | Purpose |
@@ -28,6 +29,8 @@ run off-line (oracle O1). User docs:
 | F1 | Falsification corpus: each mutant of O1 differs on it |
 | N1 | Out of domain (more publishes per invocation than declared): must report `out_of_domain` |
 | P3 | Fork/join: the join output must not depend on branch work |
+| U1 | Unequal input delays `[0, 50]` ms: input 1's rows tie with the next tick's input 0 rows, input 0 first |
+| U2 | Unequal input delays `[75, 0]` ms: input 1 leads, q 1 drops every pair but the last |
 
 ## Capture commands (dev container)
 

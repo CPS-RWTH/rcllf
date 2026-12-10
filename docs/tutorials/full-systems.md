@@ -66,7 +66,7 @@ Six processes start:
 
 `parameter_node.launch.py` takes the file as its `params_file` argument, so the node
 loads `system_params.yaml` and prints `robot_name: system_robot`. Its own
-`config/params.yaml` holds `ros2_lf_robot`.
+`config/params.yaml` holds `rcllf_robot`.
 
 ### Run under rcllf
 
@@ -83,13 +83,13 @@ Launching LF-controlled system: system_bringup/system_bringup
   Package: lf_generated_system_bringup_systembringup
   Launch file: lf_systembringup.launch.py
 ...
-[SystemBringup-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
-[SystemBringup-1] [INFO] [...] [ros2_lf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/robot_1/sensor_data', take_mode=skip timeout_ms=100)
-[SystemBringup-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 2 (TimerNode::timer_callback, period 1000000000 ns)
-[SystemBringup-1] [INFO] [...] [ros2_lf_binding]: Bound service server RID 3 (ServiceServerNode::handle_process_data, service 'process_data')
-[SystemBringup-1] [INFO] [...] [ros2_lf_binding]: Bound srv_send RID 4 (ServiceClientNode::timer_callback, period 1000000000 ns)
-[SystemBringup-1] [INFO] [...] [ros2_lf_binding]: Bound service client RID 5 (ServiceClientNode::process_data_response_callback, service 'process_data')
-[SystemBringup-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 6 (ParameterNode::timer_callback, period 1000000000 ns)
+[SystemBringup-1] [INFO] [...] [rcllf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
+[SystemBringup-1] [INFO] [...] [rcllf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/robot_1/sensor_data', take_mode=skip timeout_ms=100)
+[SystemBringup-1] [INFO] [...] [rcllf_binding]: Bound timer RID 2 (TimerNode::timer_callback, period 1000000000 ns)
+[SystemBringup-1] [INFO] [...] [rcllf_binding]: Bound service server RID 3 (ServiceServerNode::handle_process_data, service 'process_data')
+[SystemBringup-1] [INFO] [...] [rcllf_binding]: Bound srv_send RID 4 (ServiceClientNode::timer_callback, period 1000000000 ns)
+[SystemBringup-1] [INFO] [...] [rcllf_binding]: Bound service client RID 5 (ServiceClientNode::process_data_response_callback, service 'process_data')
+[SystemBringup-1] [INFO] [...] [rcllf_binding]: Bound timer RID 6 (ParameterNode::timer_callback, period 1000000000 ns)
 [SystemBringup-1] [INFO] [...] [robot_1.publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
 [SystemBringup-1] [INFO] [...] [robot_1.subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
 [SystemBringup-1] [INFO] [...] [robot_1.publisher_node]: Publishing: temp=21.0, humidity=41.0, pressure=1014.0
@@ -238,7 +238,7 @@ FASTDDS_BUILTIN_TRANSPORTS=UDPv4 \
 
 </div>
 
-`brake_fusion` has 22 launch files and several execution configs, all described in
+The launch files and execution configs of `brake_fusion` are described in
 its README (`packages/src/brake_fusion/README.md`). The rcllf commands convert one
 launch file, so they run the steps one at a time. `--exec-config` names the execution
 config of this comparison. It requires that all eleven topics between the nodes are

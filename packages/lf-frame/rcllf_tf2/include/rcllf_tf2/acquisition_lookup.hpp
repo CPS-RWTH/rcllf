@@ -24,7 +24,7 @@
 /// `fallback:<name>`) when tf2 still extrapolates, and `failure` when tf2
 /// reports any other error (an unknown frame, no connection). Never "latest".
 ///
-/// Under rcllf (ros2_lf_binding linked, runtime hooks non-null) the request
+/// Under rcllf (rcllf_binding linked, runtime hooks non-null) the request
 /// is evaluated at its tag and again after every /tf or /tf_static ingest
 /// reaction of the node, and the deadline is a logical wake the generated
 /// tf2_wake reaction delivers. Under stock ROS (hooks null) the same rules run
@@ -149,12 +149,12 @@ public:
     if (wait_bound_ <= 0) {
       throw std::invalid_argument("rcllf_tf2::AcquisitionLookup: wait_bound must be positive");
     }
-    if (ros2_lf_tf2_register != nullptr && ros2_lf_tf2_active != nullptr &&
-      ros2_lf_tf2_active())
+    if (rcllf_tf2_register != nullptr && rcllf_tf2_active != nullptr &&
+      rcllf_tf2_active())
     {
       const rcllf_tf2_hooks hooks{this, &AcquisitionLookup::on_wake,
         &AcquisitionLookup::on_ingested, &AcquisitionLookup::on_close};
-      handle_ = ros2_lf_tf2_register(&hooks);
+      handle_ = rcllf_tf2_register(&hooks);
       if (handle_ < 0) {
         throw std::runtime_error(
                 "rcllf_tf2::AcquisitionLookup: construct it in the node's constructor "
@@ -175,8 +175,8 @@ public:
 
   ~AcquisitionLookup()
   {
-    if (handle_ >= 0 && ros2_lf_tf2_unregister != nullptr) {
-      ros2_lf_tf2_unregister(handle_);
+    if (handle_ >= 0 && rcllf_tf2_unregister != nullptr) {
+      rcllf_tf2_unregister(handle_);
     }
   }
 
@@ -192,7 +192,7 @@ public:
   {
     int64_t tag = 0;
     uint32_t micro = 0;
-    if (handle_ >= 0 && ros2_lf_tf2_current != nullptr && ros2_lf_tf2_current(&tag, &micro) != 0) {
+    if (handle_ >= 0 && rcllf_tf2_current != nullptr && rcllf_tf2_current(&tag, &micro) != 0) {
       // Not an LF worker: the request would have no tag, and an outcome
       // decided now would run its callback on this thread.
       throw std::logic_error(
@@ -232,7 +232,7 @@ public:
       if (!try_ok(p, p.request_time, p.request_micro, &done)) {
         pending_.push_back(p);
         if (handle_ >= 0) {
-          ros2_lf_tf2_request_wake(handle_, p.deadline);
+          rcllf_tf2_request_wake(handle_, p.deadline);
         }
       }
     }
@@ -407,12 +407,12 @@ private:
   /// the literals stay the stock-ROS values.
   void apply_configured()
   {
-    if (ros2_lf_tf2_config == nullptr) {
+    if (rcllf_tf2_config == nullptr) {
       return;
     }
     int64_t bound = 0;
     char name[256] = {0};
-    const int rc = ros2_lf_tf2_config(handle_, &bound, name, sizeof(name));
+    const int rc = rcllf_tf2_config(handle_, &bound, name, sizeof(name));
     if (rc < 0) {
       throw std::runtime_error(
               "rcllf_tf2::AcquisitionLookup: execution.yaml on_timeout name is longer than "
@@ -469,7 +469,7 @@ private:
   {
     int64_t t = 0;
     uint32_t m = 0;
-    if (handle_ >= 0 && ros2_lf_tf2_current != nullptr && ros2_lf_tf2_current(&t, &m) == 0) {
+    if (handle_ >= 0 && rcllf_tf2_current != nullptr && rcllf_tf2_current(&t, &m) == 0) {
       *micro = m;
       return t;
     }
@@ -649,8 +649,8 @@ private:
 
   void trace(const std::string & json) const
   {
-    if (handle_ >= 0 && ros2_lf_tf2_trace != nullptr) {
-      ros2_lf_tf2_trace(json.c_str());
+    if (handle_ >= 0 && rcllf_tf2_trace != nullptr) {
+      rcllf_tf2_trace(json.c_str());
     } else {
       std::fprintf(stderr, "RCLLF_TF2 %s\n", json.c_str());
     }

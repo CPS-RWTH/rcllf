@@ -6,7 +6,7 @@ Under rcllf a node's ``get_clock()`` follows LF logical time, which stands
 still while a reaction runs. ``get_clock()->sleep_for(...)`` or
 ``sleep_until(...)`` inside a callback therefore waits for a time that never
 comes, and the program used to hang without a word. The runtime clock gate
-(``ros2_lf_binding/src/clock_gate.cpp``) now ends the program with a message
+(``rcllf_binding/src/clock_gate.cpp``) now ends the program with a message
 naming the node and callback. This module reports the call at analyze time,
 where the source shows it.
 

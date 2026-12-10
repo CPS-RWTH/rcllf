@@ -66,7 +66,7 @@ MODULE = register(
             "Publication correspondence (supported for admitted topic edges, including "
             "cross-federate edges and relays on one clock, or on hosts with a "
             "declared clock offset bound below the edge timeout "
-            "(ROS2_LF_XFED_CLOCK_BOUND_NS). Another host without a declared "
+            "(RCLLF_XFED_CLOCK_BOUND_NS). Another host without a declared "
             "bound is refused. Lifecycle nodes are admitted. Several "
             "publishing nodes into one subscription are admitted as one fan-in group with "
             "one delivery order: release tag, then the rank of the publisher's instance "

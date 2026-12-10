@@ -34,7 +34,7 @@ from colcon_lf.generation.trace_manifest import _edge_row
 from ..corr_declared import generate_declared
 from .test_correspondence_emission import _edge, _graph, _pub, _reactor_block, _sub, _tc
 
-SET = "ros2_lf_binding::set_corr_edge_same_tag(0);"
+SET = "rcllf_binding::set_corr_edge_same_tag(0);"
 
 
 def _system(**gen):

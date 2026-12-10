@@ -521,7 +521,7 @@ class NodeInfo:
     # recognized lifecycle hook (e.g. ActionClientNode::cancel_timer_,
     # created inside goal_response_callback). NOT part of
     # `timers` above and never generated into an LF reaction: the runtime's
-    # single ros2_lf_bind_node() collection pass runs once, from the
+    # single rcllf_bind_node() collection pass runs once, from the
     # startup reaction, before any such callback can ever fire (
     # a timer created after that pass is not in the handle table), so a
     # generated reaction for one of these could never be bound. Facts-only,
@@ -601,12 +601,12 @@ class NodeInfo:
         non-component path instead, because the component path cannot drive its
         lifecycle: `LFComponentManager::load_component` records the node in
         `class_to_id_` only, never in the node registry, so
-        `ros2_lf_transition_node` finds nothing to drive and the node is bound
+        `rcllf_transition_node` finds nothing to drive and the node is bound
         while still `unconfigured`, owning none of the entities its
         `on_configure` / `on_activate` would create.
 
         The non-component path constructs the node itself and registers it via
-        `ros2_lf_register_node`, which is where the configure/activate thunk is
+        `rcllf_register_node`, which is where the configure/activate thunk is
         captured while the concrete type is still visible.
         """
         return self.is_component and not self.is_lifecycle

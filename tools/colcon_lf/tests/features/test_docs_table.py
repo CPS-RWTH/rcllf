@@ -38,7 +38,7 @@ class TestMiddlewareStatement:
 
     def test_statement_matches_the_binding_gate(self):
         repo = Path(__file__).resolve().parents[4]
-        src = repo / "packages/lf-frame/ros2_lf_binding/src/corr_runtime.cpp"
+        src = repo / "packages/lf-frame/rcllf_binding/src/corr_runtime.cpp"
         text = src.read_text()
         assert 'std::strcmp(rmw_id, "rmw_fastrtps_cpp") != 0' in text, (
             "binding startup gate no longer refuses non-Fast-DDS RMWs; update the statement"

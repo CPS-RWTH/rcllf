@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 rcllf Contributors. Licensed under the Apache License, Version 2.0. -->
+<!-- turn off Fast DDS intra-process delivery, so a sample reaches
+     a reader of the same process through the transport's receive thread
+     (asynchronously) instead of inside publish(). Use with
+     FASTDDS_DEFAULT_PROFILES_FILE=<this file>, for stock runs only. rcllf
+     refuses startup of an admitted correspondence edge while an XML profile
+     is set (check xml_profile). -->
+<dds xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <library_settings>
+    <intraprocess_delivery>OFF</intraprocess_delivery>
+  </library_settings>
+</dds>

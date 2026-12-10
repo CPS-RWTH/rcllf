@@ -112,12 +112,12 @@ def test_one_ingress_wake_per_node_and_all_four_reactions():
     assert text.count("logical action ingress_drain") == 2
     for key in ("ANode", "BNode"):
         assert text.count(
-            f'ros2_lf_ingress_register(self, "{key}", rcllf_ingress_wake, ingress_wake);'
+            f'rcllf_ingress_register(self, "{key}", rcllf_ingress_wake, ingress_wake);'
         ) == 1
-        assert text.count(f'ros2_lf_ingress_move("{key}")') == 1
-        assert text.count(f'ros2_lf_ingress_drain_one(self, "{key}")') == 1
-        assert text.count(f'ros2_lf_ingress_close("{key}");') == 1
-        assert text.count(f'ros2_lf_ingress_schedule_refused("{key}");') == 2
+        assert text.count(f'rcllf_ingress_move("{key}")') == 1
+        assert text.count(f'rcllf_ingress_drain_one(self, "{key}")') == 1
+        assert text.count(f'rcllf_ingress_close("{key}");') == 1
+        assert text.count(f'rcllf_ingress_schedule_refused("{key}");') == 2
     # Group-hosted drains read the bind port, see test_bind_order_emission.
     assert text.count("reaction(ingress_wake) rcllf_bound -> ingress_drain") == 2
     assert text.count("reaction(ingress_drain) rcllf_bound -> ingress_drain") == 2
@@ -139,7 +139,7 @@ def test_drain_host_reactions_follow_user_reactions():
     system = generate_lf_system(_graph(_node("a", "ANode")), target_lfc=True)
     text = emit_lf_system(system)
     block = text[text.index("reactor ANode_DefaultGroup"):]
-    assert block.index("ros2_lf_invoke_timer") < block.index("ros2_lf_ingress_register")
+    assert block.index("rcllf_invoke_timer") < block.index("rcllf_ingress_register")
 
 
 def test_ingress_capacity_is_set_before_register_only_when_not_default():
@@ -148,10 +148,10 @@ def test_ingress_capacity_is_set_before_register_only_when_not_default():
     text = emit_lf_system(
         generate_lf_system(graph, target_lfc=True, ingress_capacity={"a": 2, "b": 8})
     )
-    set_a = 'ros2_lf_ingress_set_capacity("ANode", 2);'
+    set_a = 'rcllf_ingress_set_capacity("ANode", 2);'
     assert text.count(set_a) == 1
-    assert text.index(set_a) < text.index('ros2_lf_ingress_register(self, "ANode"')
+    assert text.index(set_a) < text.index('rcllf_ingress_register(self, "ANode"')
     # The default 8 emits nothing, so every existing generated file is unchanged.
-    assert "ros2_lf_ingress_set_capacity(\"BNode\"" not in text
+    assert "rcllf_ingress_set_capacity(\"BNode\"" not in text
     assert emit_lf_system(generate_lf_system(graph, target_lfc=True)).count(
-        "ros2_lf_ingress_set_capacity") == 0
+        "rcllf_ingress_set_capacity") == 0

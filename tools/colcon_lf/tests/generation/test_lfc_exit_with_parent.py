@@ -69,7 +69,7 @@ def test_launch_node_exits_with_the_launch_process(emitted, monkeypatch):  # noq
         "single-process launch file does not set RCLLF_EXIT_WITH_PARENT; "
         "the lfc process outlives a killed ros2 launch"
     )
-    assert set(env) == {"SYSTEM_JSON", "ROS2_LF_EXEC_CONFIG", "RCLLF_EXIT_WITH_PARENT"}
+    assert set(env) == {"SYSTEM_JSON", "RCLLF_EXEC_CONFIG", "RCLLF_EXIT_WITH_PARENT"}
 
 
 def test_nonzero_program_exit_fails_the_launch(emitted, monkeypatch):  # noqa: F811

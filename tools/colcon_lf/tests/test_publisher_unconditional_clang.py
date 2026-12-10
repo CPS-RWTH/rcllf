@@ -126,7 +126,7 @@ def _xtag_lf(tmp_path: Path, body: str) -> str:
 
 def test_publisher_made_only_when_a_parameter_is_set_keeps_the_count_rule(tmp_path):
     sub = _xtag_lf(tmp_path, CASES["if"][0])
-    assert "ros2_lf_xtag_expect" not in sub, sub
+    assert "rcllf_xtag_expect" not in sub, sub
     assert "input data: stub_t" in sub, sub
     assert ("cross-federate take link pa.data -> sub.data on topic '/data' carries only a "
             "count (publisher count not exact: conditional creation: node pa may skip "
@@ -135,5 +135,5 @@ def test_publisher_made_only_when_a_parameter_is_set_keeps_the_count_rule(tmp_pa
 
 def test_two_publishers_made_on_every_path_are_expected(tmp_path):
     sub = _xtag_lf(tmp_path, CASES["plain"][0])
-    assert sub.count('ros2_lf_xtag_expect("/data", 2);') == 1, sub
+    assert sub.count('rcllf_xtag_expect("/data", 2);') == 1, sub
     assert "carries only a count" not in sub, sub

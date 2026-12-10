@@ -55,7 +55,7 @@ class LFReaction:
     #   "srv_server" | "srv_client_cb" | "srv_client_continuation" | "startup"
     rid_name: str | None = None
     # Explicit RID callback-name override for reactions whose body has no
-    # ros2_lf_invoke_*(self, RID_...) call to extract one from (e.g. the
+    # rcllf_invoke_*(self, RID_...) call to extract one from (e.g. the
     # feedback/result/cancel poll-relay reactions in _build_action_reactions,
     # which just do a bare lf_set() — see binding_header_emitter._cb_name_from_body).
     # Without this, every such reaction falls back to the literal name
@@ -123,7 +123,7 @@ class CorrEdge:
     sub_callback: str = ""
     # A legacy transient_local edge whose publisher publishes in its
     # constructor on a KeepLast(1) publisher: the subscription reaction also
-    # runs at the start tag and delivers that sample (ros2_lf_invoke_sub_replay).
+    # runs at the start tag and delivers that sample (rcllf_invoke_sub_replay).
     replay: bool = False
     pub_rids: list[int] = field(default_factory=list)  # ascending
     sub_rid: int = -1

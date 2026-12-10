@@ -39,7 +39,7 @@ With `anchor: stamp` the tag is derived from the `header.stamp` of the message. 
 
 ## Binding { #binding }
 
-*rcllf.* The rcllf library (`ros2_lf_binding`) through which LF reactions call your
+*rcllf.* The rcllf library (`rcllf_binding`) through which LF reactions call your
 callbacks. At the start of a run the binding connects each callback to its reaction
 and logs a `Bound` line for it. See
 [Binding Internals](https://github.com/CPS-RWTH/rcllf/blob/main/docs/internals/binding.md).

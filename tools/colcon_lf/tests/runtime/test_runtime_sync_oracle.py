@@ -7,7 +7,8 @@ five synchronizer instances (ExactTime q 1/2/3, ApproximateTime q 2/3). The
 expected stream of each instance is O1: the stock header run off-line on the
 lf_arrival_order (``test/sync_oracle.cpp``), whose own output the corpus
 ``expect`` block pins by hand. ``lf_eval.sync_oracle`` compares config,
-domain, arrival order, tuples and row classes, in that order.
+domain, arrival order, tuples and row classes, in that order. Corpora U1 and
+U2 run on the skew builds, whose input links carry the corpus's ``delays_ms``.
 """
 
 from __future__ import annotations
@@ -79,11 +80,7 @@ def _streams(log: str) -> dict[str, list[str]]:
     return out
 
 
-@pytest.mark.parametrize("corpus", IN_DOMAIN)
-def test_every_instance_matches_o1(monkeypatch, corpus):
-    path = _corpus_path(corpus)
-    meta = load_corpus(path)
-    run = parse_run(_run(monkeypatch, "sync_corpus", corpus))
+def _reports(run, corpus: str, meta: dict) -> dict:
     reports = {}
     for node, policy, queue in INSTANCES:
         o1 = _o1(corpus, policy, queue)
@@ -92,7 +89,38 @@ def test_every_instance_matches_o1(monkeypatch, corpus):
             assert [short(e) for e in o1 if e.get("ev") in ("signal", "drop")] == \
                 meta["expect"], f"{corpus}: O1 {node} differs from the expect block"
         reports[node] = compare(meta, o1, run, node)
-    assert reports == {n: None for n, _, _ in INSTANCES}
+    return reports
+
+
+@pytest.mark.parametrize("corpus", IN_DOMAIN)
+def test_every_instance_matches_o1(monkeypatch, corpus):
+    meta = load_corpus(_corpus_path(corpus))
+    run = parse_run(_run(monkeypatch, "sync_corpus", corpus))
+    assert _reports(run, corpus, meta) == {n: None for n, _, _ in INSTANCES}
+
+
+def _skew(monkeypatch, case_key: str, corpus: str):
+    meta = load_corpus(_corpus_path(corpus))
+    run = parse_run(_run(monkeypatch, case_key, corpus))
+    assert _reports(run, corpus, meta) == {n: None for n, _, _ in INSTANCES}
+    # The order without input delays, the rule before mf-sync/2, is refuted
+    # by the same run.
+    return compare_order(run, "exact_q1", {**meta, "delays_ns": [0, 0]})
+
+
+def test_skew_tie_matches_o1(monkeypatch):
+    """U1, /sync/in1 after 50 ms: r1 (tick 0, input 1) and r2 (tick 1, input 0)
+    both arrive at 50 ms and input 0's drain goes first (corpora/u1.yaml)."""
+    assert _skew(monkeypatch, "sync_skew_tie", "u1") == (
+        "arrival_order_mismatch at dispatch 1: expected input 1 row 1 at +0 ns microstep 0, "
+        "converted input 0 row 2 at +50000000 ns microstep 0")
+
+
+def test_skew_lead_matches_o1(monkeypatch):
+    """U2, /sync/in0 after 75 ms: input 1's r1 arrives first (corpora/u2.yaml)."""
+    assert _skew(monkeypatch, "sync_skew_lead", "u2") == (
+        "arrival_order_mismatch at dispatch 0: expected input 0 row 0 at +0 ns microstep 0, "
+        "converted input 1 row 1 at +0 ns microstep 0")
 
 
 def test_lost_sample_is_reported_out_of_domain(monkeypatch):

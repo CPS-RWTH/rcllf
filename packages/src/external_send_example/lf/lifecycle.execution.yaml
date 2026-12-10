@@ -1,0 +1,10 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+# rcllf execution config for launch/lifecycle.launch.py, read by colcon lf-generate.
+# The lifecycle node creates its subscription on configure, so its RID binds
+# late. No node publishes the topic, so it is external.
+nodes:
+  lifecycle_listener:
+    auto_transition: false  # 'ros2 lifecycle set' drives it, as in the stock run
+external_topics:
+  - /lifecycle_input  # fed by 'ros2 topic pub'

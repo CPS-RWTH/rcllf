@@ -250,26 +250,26 @@ the edge and the reason:
 
 #### Overrides for one run { #env-var-overrides }
 
-[`ROS2_LF_TAKE_MODE`](environment-variables.md#ros2_lf_take_mode) and
-[`ROS2_LF_MAXWAIT_MS`](environment-variables.md#ros2_lf_maxwait_ms) sit
+[`RCLLF_TAKE_MODE`](environment-variables.md#rcllf_take_mode) and
+[`RCLLF_MAXWAIT_MS`](environment-variables.md#rcllf_maxwait_ms) sit
 above every scope, and each overrides only its own key, for every subscription. To
 target one subscription, use the file.
 
-- `ROS2_LF_TAKE_TIMEOUT_MS` is the alias of `ROS2_LF_MAXWAIT_MS`. An empty variable
+- `RCLLF_TAKE_TIMEOUT_MS` is the alias of `RCLLF_MAXWAIT_MS`. An empty variable
   counts as unset. Both set to different values refuse the override, and the runtime
   logs one `WARN` that names both.
-- `ROS2_LF_MAXWAIT_MS` does not change the timeout of an admitted edge, which is fixed
+- `RCLLF_MAXWAIT_MS` does not change the timeout of an admitted edge, which is fixed
   at generation. Set `maxwait_ms` in the file and regenerate instead.
 - Neither applies to an `external_topics` subscription.
 - If an env var changes any resolved entry, the runtime logs one `WARN` that counts the
   subscription entries. The defaults entry is reported apart:
 
 ```text
-[WARN] [ros2_lf_binding]: ROS2_LF_TAKE_MODE=skip overrides take_mode for 1 of 1 configured subscription(s), not for the defaults, which already match
+[WARN] [rcllf_binding]: RCLLF_TAKE_MODE=skip overrides take_mode for 1 of 1 configured subscription(s), not for the defaults, which already match
 ```
 
-In the Docker Compose services a `ROS2_LF_MAXWAIT_MS` set on the host also sets the
-alias, so the two never disagree. `docker compose run -e ROS2_LF_MAXWAIT_MS=N` reaches
+In the Docker Compose services a `RCLLF_MAXWAIT_MS` set on the host also sets the
+alias, so the two never disagree. `docker compose run -e RCLLF_MAXWAIT_MS=N` reaches
 the container next to the alias's default of 100, so pass both variables there.
 
 ### `after_delay` { #the-after-delay-default }
@@ -406,7 +406,7 @@ supply what it cannot prove:
 | `reader_depth` | KEEP_LAST depth of the reader of an admitted edge. An edge whose k exceeds it is refused. |
 | `join` | `blocking` dispatches at publish tag + d and waits for an absent sample up to its cutoff, which holds the rest of the program. `deferred` dispatches at publish tag + d + T and never waits, and delivers only a sample taken before that tag. `deferred` is an error on a self edge and on an edge inside one federate. |
 | `cutoff_anchor` | `tag`, the only value. The [cutoff](../guarantees/delivery.md) counts from the publication's tag. The old value `sender_start` is an error. |
-| `min_input_period_ms` | Shortest gap between two messages on a subscription fed from outside the admitted edges. Bounds the rate of a callback that publishes on an admitted edge. When it sizes a bound it is checked at run time: the first violation logs `ros2_lf_input_period: first violation` with both samples, and shutdown logs `ros2_lf_input_period: ... violations=N`. |
+| `min_input_period_ms` | Shortest gap between two messages on a subscription fed from outside the admitted edges. Bounds the rate of a callback that publishes on an admitted edge. When it sizes a bound it is checked at run time: the first violation logs `rcllf_input_period: first violation` with both samples, and shutdown logs `rcllf_input_period: ... violations=N`. |
 | `require_admitted` | `true` makes any refused topic edge a generation error that names each edge and its reason. With it set, a `min_input_period_ms` that sizes no bound is an error too. |
 
 ```yaml
@@ -450,7 +450,7 @@ L 200 ms, so retain N(201 ms) + 1 = 3, carrier N(1 ms) = 1 and burst 1.
 - More than `burst` records in one reaction fails the run at shutdown with
   `burst_exceeded` (exit code 3).
 - An admitted edge's `maxwait_ms` is fixed at generation, so
-  [`ROS2_LF_MAXWAIT_MS`](environment-variables.md#ros2_lf_maxwait_ms) does not change
+  [`RCLLF_MAXWAIT_MS`](environment-variables.md#rcllf_maxwait_ms) does not change
   it.
 - A bound that does not fit its 32-bit or 64-bit field stops generation with an error
   that names the edge and the field.

@@ -11,3 +11,9 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+"""Graph renderings of the analysis output (Graphviz DOT and SVG)."""
+
+
+def short_type(type_str: str) -> str:
+    """Shorten a C++ type like 'custom_interfaces::msg::SensorData' to 'SensorData'."""
+    return type_str.rsplit("::", 1)[-1] if "::" in type_str else type_str

@@ -9,6 +9,8 @@ from typing import Any
 
 import graphviz
 
+from colcon_lf.visualization import short_type as _short_type
+
 
 def comm_graph_viz(system_data: dict[str, Any]) -> graphviz.Digraph:
     """Build a Digraph showing inter-node communication.
@@ -125,11 +127,6 @@ def comm_graph_viz(system_data: dict[str, Any]) -> graphviz.Digraph:
                          color="gray50", penwidth="2")
 
     return dot
-
-
-def _short_type(type_str: str) -> str:
-    """Shorten a C++ type like 'custom_interfaces::msg::SensorData' to 'SensorData'."""
-    return type_str.rsplit("::", 1)[-1] if "::" in type_str else type_str
 
 
 def _fields_suffix(fields: list[dict] | None) -> str:

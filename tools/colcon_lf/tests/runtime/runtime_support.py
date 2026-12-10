@@ -163,13 +163,26 @@ CASES = {
         gen_pkg="brake_fusion",
         launch_file="t2_separate.launch.py",
     ),
-    # message_filters synchronizers on the mf-sync/1 domain (corpus
-    # via SYNC_CORPUS); the fork/join variant is corpus P3.
+    # message_filters synchronizers on the mf-sync/2 domain (corpus
+    # via SYNC_CORPUS); the fork/join variant is corpus P3, the skew
+    # variants give the inputs the delays of corpus U1 and U2.
     "sync_corpus": RuntimeCase(
         source_pkg="sync_oracle_showcase",
         launch_stem="corpus",
         gen_pkg="lf_generated_sync_oracle_showcase_corpus",
         launch_file="lf_corpus.launch.py",
+    ),
+    "sync_skew_tie": RuntimeCase(
+        source_pkg="sync_oracle_showcase",
+        launch_stem="corpus_skew_tie",
+        gen_pkg="lf_generated_sync_oracle_showcase_corpusskewtie",
+        launch_file="lf_corpusskewtie.launch.py",
+    ),
+    "sync_skew_lead": RuntimeCase(
+        source_pkg="sync_oracle_showcase",
+        launch_stem="corpus_skew_lead",
+        gen_pkg="lf_generated_sync_oracle_showcase_corpusskewlead",
+        launch_file="lf_corpusskewlead.launch.py",
     ),
     "sync_forkjoin": RuntimeCase(
         source_pkg="sync_oracle_showcase",
@@ -232,6 +245,13 @@ CASES = {
         launch_stem="twin_sub",
         gen_pkg="lf_generated_handle_matching_example_twinsub",
         launch_file="lf_twinsub.launch.py",
+    ),
+    # Self edge through correspondence.
+    "self_loop_overload": RuntimeCase(
+        source_pkg="self_loop_example",
+        launch_stem="overload",
+        gen_pkg="lf_generated_self_loop_example_overload",
+        launch_file="lf_overload.launch.py",
     ),
     # Take mode skip on a late or lost sample, one writer and a fan-in.
     # A transient_local sample published in a constructor, replayed at the start tag.
@@ -379,7 +399,7 @@ def check_fault_hooks(log: str, failure: str | None = None) -> None:
         pytest.fail(f"the run failed ({failure}) although the correspondence fault hooks were "
                     f"compiled out and injected nothing: {line.strip()}\nlog tail:\n"
                     f"{log[-1500:]}")
-    reason = ("a correspondence fault hook was set but ros2_lf_binding was built without "
+    reason = ("a correspondence fault hook was set but rcllf_binding was built without "
               f"-DRCLLF_CORR_TEST_HOOKS=ON, so no fault was injected: {line.strip()}")
     if os.environ.get(REQUIRE_ENV) == "1":
         pytest.fail(f"{REQUIRE_ENV}=1 but {reason}")

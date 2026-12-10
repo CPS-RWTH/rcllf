@@ -11,11 +11,13 @@ inside the reaction of the input that completes a set. The admitted form
 raises no diagnostic, so ``detect`` is trivially ``[]``. Every other form is
 refused by ``qos.message_filters_sync`` (RCLLF-H003).
 
-Bounds the claim to the oracle domain ``mf-sync/1``: both inputs are
-admitted correspondence edges with one link delay, and the converted pairs
-equal the pinned library run on the logical arrival order (``lf_eval
-sync_oracle``). Generation refuses an input outside it
-(``sync_input_legacy:<reason>``, ``sync_input_delay_unequal``).
+Bounds the claim to the oracle domain ``mf-sync/2``: both inputs are
+admitted correspondence edges, each input with one link delay (the two
+inputs may differ), and the converted pairs equal the pinned library run on
+the logical arrival order (``lf_eval sync_oracle``). Generation refuses an
+input outside it (``sync_input_legacy:<reason>``,
+``sync_input_delay_mixed``) and warns with ``sync_queue_skew`` when the
+delay difference can fill the queue.
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ from colcon_lf.features.registry import FeatureModule, register
 
 #: The oracle domain the support claim is bounded to, also the
 #: ``domain`` of the resolved model's ``sync.message_filters`` record.
-DOMAIN_ID = "mf-sync/1"
+DOMAIN_ID = "mf-sync/2"
 #: The library versions the domain was validated against (Jazzy snapshot of
 #: 2026-09, with a sync probe script); the comparator refuses other streams.
 LIBRARY_PINS = {"message_filters": "4.11.17", "rclcpp": "28.1.22"}
@@ -54,7 +56,8 @@ MODULE = register(
             "Each message_filters::Subscriber input converts to an LF reaction "
             "triggered by its own input port, and the synchronizer calls the "
             "user callback inside the reaction that completes a set. Both inputs "
-            f"must be admitted correspondence edges with one link delay (domain {DOMAIN_ID})."
+            "must be admitted correspondence edges, each input with one link delay "
+            f"(domain {DOMAIN_ID})."
         ),
         playground=PlaygroundCase(
             # Two timer-driven sensors feed one ExactTime and one
@@ -67,7 +70,7 @@ MODULE = register(
         docs_entry=(
             "message_filters two-input ExactTime/ApproximateTime (supported on domain "
             f"{DOMAIN_ID}, admitted by the scan, both inputs on "
-            "admitted correspondence edges with one delay; an input on a legacy edge is "
+            "admitted correspondence edges, each input with one delay; an input on a legacy edge is "
             "refused with RCLLF-H003 sync_input_legacy. On that domain the converted stream "
             "equals the pinned library run off-line by oracle O1 on the LF arrival order. "
             "The synchronizer evaluation matched 20 of 20 runs on one schedule, checked against a Python port of "

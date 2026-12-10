@@ -40,7 +40,7 @@ from .test_runtime_same_tag import (
 pytestmark = pytest.mark.runtime
 
 GEN_PKG = "lf_generated_same_tag_fixture_stone_federated"
-BUILD = ("FEDERATE=$PWD/src/same_tag_fixture/st_one_2fed.federation.yaml LF_LAUNCH=st_one "
+BUILD = ("FEDERATE=$PWD/src/fixtures/same_tag_fixture/st_one_2fed.federation.yaml LF_LAUNCH=st_one "
          "bash ../docker/lf_build.sh same_tag_fixture")
 EDGE_RE = re.compile(
     r"\[(federate__\w+?)(?:-\d+)?\].*rcllf corr: admitted (?:ingress |egress )?edge (\d+) "

@@ -134,7 +134,7 @@ def test_fixture_dispatches_exactly_what_was_published(monkeypatch, scenario):
     assert rec["reconciled"] is True and rec["retained"] == 0 and rec["carrier"] == 0, rec
     if scenario == "zero":
         assert all(e["expectations"] == 0 for e in rec["edges"]), rec
-        assert '"entry":"ros2_lf_corr_drain"' not in log, "a subscriber callback ran"
+        assert '"entry":"rcllf_corr_drain"' not in log, "a subscriber callback ran"
     if scenario == "stale":
         errors = _wrong_samples(log, ticks)
         assert not errors, "\n".join(errors)
@@ -279,7 +279,7 @@ _HOOK_LINE = re.compile(r"\[(corr_sub_\d)\]: (MISSING|LOST) sub=\S+ total=(\d+) 
 
 def _missing_run(monkeypatch, **env) -> tuple[str, dict, list[dict], list[tuple[str, str, int, int]]]:
     log = _run(monkeypatch, "one", RCLLF_TEST_CORR_DROP_SAMPLE=str(DROP_ORDINAL),
-               ROS2_LF_TAKE_TIMEOUT_MS="100", **env).log
+               RCLLF_TAKE_TIMEOUT_MS="100", **env).log
     edge = _edges(log)[("CorrSubscriber", "/corr/a")]
     odd = [e for e in _events(log, "dispatch") if e["outcome"] != "MATCHED"]
     assert [(e["edge"], e["ordinal"]) for e in odd] == [(edge, DROP_ORDINAL)], (
@@ -443,7 +443,7 @@ def test_deadline_callback_that_shuts_down_stops_message_lost(monkeypatch):
     case = rts.require_case("corr")
     for k, v in {"CORR_SCENARIO": "one", "RCLLF_TRACE_CALLBACKS": "1", "CORR_DEADLINE_HOOK": "1",
                  "CORR_MESSAGE_LOST_HOOK": "1", "CORR_DEADLINE_SHUTDOWN": "1",
-                 "RCLLF_TEST_CORR_DROP_SAMPLE": str(DROP_ORDINAL), "ROS2_LF_TAKE_TIMEOUT_MS": "100"}.items():
+                 "RCLLF_TEST_CORR_DROP_SAMPLE": str(DROP_ORDINAL), "RCLLF_TAKE_TIMEOUT_MS": "100"}.items():
         monkeypatch.setenv(k, v)
     log = rts.launch_and_capture(
         case, 1.0, allow_exit=True, until=lambda text: "calls rclcpp::shutdown" in text, settle_s=2.0).log

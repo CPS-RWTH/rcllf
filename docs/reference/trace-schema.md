@@ -2,12 +2,12 @@
 
 The `rcllf` LTTng provider (schema `rcllf.events/1`) records the events of the
 generated program: the identity of every tracked publication, followed through
-expectation, sample and LF dispatch. The provider lives in `libros2_lf_binding.so`. A
+expectation, sample and LF dispatch. The provider lives in `librcllf_binding.so`. A
 stock ROS 2 run records no `rcllf` events. `lf-eval` reads the events and gives each of
 its claims three [status codes](#status-codes).
 
 The source of truth is
-`packages/lf-frame/ros2_lf_binding/include/ros2_lf_binding/rcllf_trace_schema.h`.
+`packages/lf-frame/rcllf_binding/include/rcllf_binding/rcllf_trace_schema.h`.
 `tools/lf_eval/lf_eval/semantic/schema.py` mirrors it, and
 `tools/lf_eval/tests/semantic/test_schema_parity.py` fails when the two drift.
 

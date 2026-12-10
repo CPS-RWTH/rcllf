@@ -58,10 +58,10 @@ U static void* self;
 #define lf_print_error_and_exit(...) \
   do { fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); exit(3); } while (0)
 /* The last invoke ran its callback, which publishes once on each topic it uses
-   (P17e: stub ports count the publishes the binding saw, ros2_lf_topic_sent). */
+   (P17e: stub ports count the publishes the binding saw, rcllf_topic_sent). */
 static int ran;
-U static void ros2_lf_invoke_timer(void* s, int r) { (void)s; (void)r; timers++; ran = 1; }
-U static int ros2_lf_invoke_sub(void* s, int r, const char* t) {
+U static void rcllf_invoke_timer(void* s, int r) { (void)s; (void)r; timers++; ran = 1; }
+U static int rcllf_invoke_sub(void* s, int r, const char* t) {
   (void)s; (void)r; (void)t;
   ran = 0;
   if (avail <= 0) return 0;
@@ -70,42 +70,42 @@ U static int ros2_lf_invoke_sub(void* s, int r, const char* t) {
 /* A test may script the publish counts (sent_scripted) and read the owed writes
    each subscription invoke received (remaining_log). */
 U static int sent_script[8], sent_scripted, sent_idx, remaining_log[8], remaining_n;
-U static int ros2_lf_invoke_sub_n(void* s, int r, const char* t, int k) {
+U static int rcllf_invoke_sub_n(void* s, int r, const char* t, int k) {
   if (remaining_n < 8) remaining_log[remaining_n++] = k;
-  return ros2_lf_invoke_sub(s, r, t);
+  return rcllf_invoke_sub(s, r, t);
 }
-U static int ros2_lf_topic_sent(int r, const char* t) {
+U static int rcllf_topic_sent(int r, const char* t) {
   (void)r; (void)t;
   return sent_scripted ? sent_script[sent_idx++ & 7] : ran;
 }
-U static void ros2_lf_invoke_srv_send(void* s, int r, const char* t) {
+U static void rcllf_invoke_srv_send(void* s, int r, const char* t) {
   (void)s; (void)r; (void)t; timers++; ran = 1;
 }
 /* Requests the last send callback really sent (review round 5, O1-2): one per
    run, or none when a test sets svc_unsent (the callback chose not to send). */
 U static int svc_unsent;
-U static int ros2_lf_service_sent(int r, const char* t) {
+U static int rcllf_service_sent(int r, const char* t) {
   (void)r; (void)t;
   return svc_unsent ? 0 : ran;
 }
-U static int ros2_lf_invoke_srv_server(void* s, int r, const char* t) {
+U static int rcllf_invoke_srv_server(void* s, int r, const char* t) {
   (void)s; (void)r; (void)t;
   if (avail <= 0) return 0;
   avail--; servers++; return 1;
 }
-U static int ros2_lf_invoke_external_sub(void* s, int r, int64_t rec) {
+U static int rcllf_invoke_external_sub(void* s, int r, int64_t rec) {
   (void)s; (void)r; subs += (int)rec; return (int)rec;
 }
 /* an admitted edge's drain runs the callback, which publishes as
-   scripted (ros2_lf_topic_sent); lf_schedule is never reached (w = -1). */
+   scripted (rcllf_topic_sent); lf_schedule is never reached (w = -1). */
 static int drains;
 U static void* corr_drain_e0;
-U static int64_t ros2_lf_corr_drain(void* s, int e, int r, const char* t) {
+U static int64_t rcllf_corr_drain(void* s, int e, int r, const char* t) {
   (void)s; (void)e; (void)r; (void)t; drains++; ran = 1; return -1;
 }
 U static int lf_schedule(void* a, int64_t w) { (void)a; (void)w; return 1; }
-U static void ros2_lf_corr_schedule_refused(int e) { (void)e; }
-U static int64_t ros2_lf_corr_claim_wake(int e, int64_t w) { (void)e; return w; }
+U static void rcllf_corr_schedule_refused(int e) { (void)e; }
+U static int64_t rcllf_corr_claim_wake(int e, int64_t w) { (void)e; return w; }
 int main(int argc, char** argv) {
   (void)argc; (void)argv;
 BODY
@@ -325,7 +325,7 @@ def test_timer_writer_adds_to_the_count():
     for r in _reactor(system, "PubNode_DefaultGroup").reactions:
         if "data" in r.effects:
             assert re.search(
-                r'\{ int n = ros2_lf_topic_sent\(RID_\w+, "[^"]*data"\); if \(n > 0\) \{ ',
+                r'\{ int n = rcllf_topic_sent\(RID_\w+, "[^"]*data"\); if \(n > 0\) \{ ',
                 r.body), r.body
             assert ("{ stub_t rcllf_c = data->is_present ? data->value : 0; "
                     "if (__builtin_add_overflow(rcllf_c, n, &rcllf_c)) { lf_print_error_and_exit("

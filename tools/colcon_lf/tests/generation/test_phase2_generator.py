@@ -172,11 +172,11 @@ class TestEmitTargetOptions:
 
 class TestEmitStartupReaction:
     def test_startup_reaction_emitted(self):
-        r = LFReactor(name="MyReactor", startup_body='ros2_lf_bind_node(self, "My");')
+        r = LFReactor(name="MyReactor", startup_body='rcllf_bind_node(self, "My");')
         s = LFSystem(name="Main", target="CCpp", reactors=[r])
         text = emit_lf_system(s)
         assert "reaction(startup)" in text
-        assert 'ros2_lf_bind_node(self, "My");' in text
+        assert 'rcllf_bind_node(self, "My");' in text
 
     def test_no_startup_reaction_when_none(self):
         r = LFReactor(name="MyReactor")
@@ -231,7 +231,7 @@ class TestTargetLfcMode:
         outer_reactors = [r for r in system.reactors if r.instances]
         for reactor in outer_reactors:
             assert reactor.startup_body is not None
-            assert "ros2_lf_bind_node" in reactor.startup_body
+            assert "rcllf_bind_node" in reactor.startup_body
 
     def test_lfc_reaction_body_timer(self):
         graph = _make_pubsub_graph()
@@ -239,7 +239,7 @@ class TestTargetLfcMode:
         # Reactions live in the DefaultGroup sub-reactor
         pub_sub = next(r for r in system.reactors if r.name == "PublisherNode_DefaultGroup")
         timer_reaction = next(r for r in pub_sub.reactions if r.kind == "timer")
-        assert "ros2_lf_invoke_timer" in timer_reaction.body
+        assert "rcllf_invoke_timer" in timer_reaction.body
         assert "RID_PublisherNode_timer_callback" in timer_reaction.body
 
     def test_lfc_reaction_body_sub(self):
@@ -248,7 +248,7 @@ class TestTargetLfcMode:
         sub_sub = next(r for r in system.reactors if r.name == "SubscriberNode_DefaultGroup")
         sub_reaction = next(r for r in sub_sub.reactions if r.kind == "sub")
         # The admitted subscription dispatches from its drain.
-        assert "ros2_lf_corr_drain" in sub_reaction.body
+        assert "rcllf_corr_drain" in sub_reaction.body
         assert "/sensor_data" in sub_reaction.body
 
     def test_lfc_sets_effect_port(self):
@@ -266,7 +266,7 @@ class TestTargetLfcMode:
     def test_preamble_set_in_lfc_mode(self):
         graph = _make_pubsub_graph()
         system = generate_declared(graph, target_lfc=True)
-        assert "ros2_lf_binding" in system.preamble
+        assert "rcllf_binding" in system.preamble
         assert "stub_t" in system.preamble
 
 
@@ -466,5 +466,5 @@ class TestBindingHeaderEmitter:
             (1, "SubscriberNode", "topic_callback", "sub", "/sensor_data"),
         ]
         text = emit_reaction_ids_header(table)
-        assert "#ifdef ROS2_LF_DEFINE_TABLES" in text
+        assert "#ifdef RCLLF_DEFINE_TABLES" in text
         assert '"/sensor_data"' in text

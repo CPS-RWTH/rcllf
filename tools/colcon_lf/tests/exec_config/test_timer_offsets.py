@@ -203,16 +203,7 @@ class TestResolvedModelOffset:
             "execution.yaml:nodes.ctrl.timers.control_callback.period"), rec.evidence
 
 
-@pytest.fixture
-def _no_lfc_package_emission(monkeypatch):
-    """The .lf text is written before the lfc package is emitted. The package
-    stages the user's C++ sources, which this synthetic graph does not have."""
-    import colcon_lf.verb.generate as gen
-
-    monkeypatch.setattr(gen, "_emit_lfc_artifacts", lambda **kwargs: "lf_generated_test")
-
-
-@pytest.mark.usefixtures("_no_lfc_package_emission")
+@pytest.mark.usefixtures("no_lfc_package_emission")
 class TestGenerateVerbEmitsOffset:
     @pytest.fixture(autouse=True)
     def _capsys(self, capsys):
@@ -317,7 +308,7 @@ class TestGenerateVerbEmitsOffset:
         assert self._timer_line(text) == "timer t_control_callback(0, 10 msec)"
 
 
-@pytest.mark.usefixtures("_no_lfc_package_emission")
+@pytest.mark.usefixtures("no_lfc_package_emission")
 def test_unknown_timer_is_reported_as_a_config_error(tmp_path, capsys):
     """A wrong execution.yaml key is reported as a config error, not as a
     failure of the hazard check (docs/guides/configure-execution.md step 5).

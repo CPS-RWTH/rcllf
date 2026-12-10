@@ -1,0 +1,50 @@
+{
+ "start_ns": 1794422313842912701,
+ "now_ns": 1794422314507387406,
+ "published_ns": 1794422314507925336,
+ "sigint_ns": 1794422316507460711,
+ "feeds": [
+  {
+   "seq": 1,
+   "stamp_ns": 1794422314807387406,
+   "disposition": "admitted",
+   "note": "future stamp"
+  },
+  {
+   "seq": 2,
+   "stamp_ns": 1794422314407387406,
+   "disposition": "admitted",
+   "note": "past stamp, still within T"
+  },
+  {
+   "seq": 3,
+   "stamp_ns": 1794422313507387406,
+   "disposition": "late",
+   "note": "stamp older than T"
+  },
+  {
+   "seq": 4,
+   "stamp_ns": 1794422315113912701,
+   "disposition": "collision",
+   "note": "first of two in one cell"
+  },
+  {
+   "seq": 5,
+   "stamp_ns": 1794422315118912701,
+   "disposition": "collision",
+   "note": "second of two in one cell"
+  },
+  {
+   "seq": 6,
+   "stamp_ns": 1794422315407387406,
+   "disposition": "admitted",
+   "note": "future stamp, own cell"
+  },
+  {
+   "seq": 7,
+   "stamp_ns": 1794422320842912701,
+   "disposition": "after_stop",
+   "note": "tag past timeout"
+  }
+ ]
+}

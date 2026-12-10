@@ -10,9 +10,9 @@
 # `scripts/ci/build_workspace.sh deps packages/lf-frame`.
 #
 #   reactor-c  fetch only the reactor-c submodule (not navigation2 and the other large ones)
-#   build      build ros2_lf_binding in Release with ccache (CCACHE_DIR) and check
+#   build      build rcllf_binding in Release with ccache (CCACHE_DIR) and check
 #              compile_commands.json for -O3 -DNDEBUG
-#   test       colcon test of ros2_lf_binding
+#   test       colcon test of rcllf_binding
 set -eo pipefail
 
 case "${1:-}" in
@@ -24,14 +24,14 @@ case "${1:-}" in
     source /opt/ros/jazzy/setup.bash
     ccache --zero-stats
     cd packages
-    colcon build --packages-up-to ros2_lf_binding --cmake-args \
+    colcon build --packages-up-to rcllf_binding --cmake-args \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
       -DCMAKE_C_COMPILER_LAUNCHER=ccache \
       -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
     ccache --show-stats
     # The build must really be Release: optimized and with NDEBUG.
-    cc=build/ros2_lf_binding/compile_commands.json
+    cc=build/rcllf_binding/compile_commands.json
     grep -qE -- '-O3 -DNDEBUG .*src/runtime\.cpp' "$cc" \
       || { echo "::error::runtime.cpp not built with -O3 -DNDEBUG"; exit 1; }
     ;;
@@ -39,7 +39,7 @@ case "${1:-}" in
     source /opt/ros/jazzy/setup.bash
     cd packages
     source install/setup.bash
-    colcon test --packages-select ros2_lf_binding --event-handlers console_direct+
+    colcon test --packages-select rcllf_binding --event-handlers console_direct+
     colcon test-result --verbose
     ;;
   *)

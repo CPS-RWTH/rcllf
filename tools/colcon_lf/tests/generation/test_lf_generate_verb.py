@@ -80,7 +80,7 @@ class TestPubsubExampleIntegration:
         assert "subscriber_node = new SubscriberNode()" in lf_text
 
     def test_reaction_stubs(self, lf_text):
-        assert "ros2_lf_invoke_" in lf_text
+        assert "rcllf_invoke_" in lf_text
 
     def test_no_double_main(self, lf_text):
         assert lf_text.count("main reactor") == 1

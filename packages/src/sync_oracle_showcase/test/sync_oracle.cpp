@@ -77,7 +77,7 @@ int main(int argc, char ** argv)
       policy = c.policy;
     }
     const uint32_t q = queue >= 0 ? static_cast<uint32_t>(queue) : c.queue;
-    const auto order = sync_oracle_showcase::arrival_order(c.rows);
+    const auto order = sync_oracle_showcase::arrival_order(c);
     std::vector<sync_oracle_showcase::Event> events;
     if (impl == "header") {
       if (!mutant.empty()) {

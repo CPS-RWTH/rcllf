@@ -317,7 +317,7 @@ def test_value_stored_in_a_member_or_local_keeps_the_bound(tmp_path):
 def test_fixture_bounds(packages_src, packages_root, cpp, cb, bounds, handler):
     from colcon_lf.node_analysis.clang_parser import parse_node
 
-    node = parse_node(packages_src / "correspondence_fixture" / "src" / cpp, workspace_root=packages_root)
+    node = parse_node(packages_src / "fixtures" / "correspondence_fixture" / "src" / cpp, workspace_root=packages_root)
     got = _cb(node, cb)
     assert (got.publish_bounds, got.missing_handler_publishers) == (bounds, handler), (
         f"{cpp} {cb}: {got.publish_bounds} {got.publish_unbounded} {got.missing_handler_publishers}")

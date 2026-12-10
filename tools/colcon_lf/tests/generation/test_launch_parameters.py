@@ -143,7 +143,7 @@ def test_headerless_factory_materializes_inline_parameters(tmp_path):
     assert entry["header"] is None
     cpp = emit_node_factories_cpp([entry])
     assert '"--rcllf-params-yaml", "{/sub: {ros__parameters: {rate: 9}}}"' in cpp, cpp
-    call = f'ros2_lf_make_node_{entry["idx"]}("sub", ros2_lf_node_options(ros_args));'
+    call = f'rcllf_make_node_{entry["idx"]}("sub", rcllf_node_options(ros_args));'
     assert call in cpp and "options.arguments(ros_args)" not in cpp, (
         "headerless node gets --rcllf-params-yaml unmaterialized; rclcpp would throw "
         "UnknownROSArgsError: found unknown ROS arguments: '--rcllf-params-yaml' "

@@ -1,7 +1,7 @@
 # blocking_service_client_example
 
 Demonstrates two blocking service client patterns that are recognized by the LF converter
-but not yet supported by `ros2_lf_binding`.
+but not yet supported by `rcllf_binding`.
 
 ## Nodes
 
@@ -15,8 +15,8 @@ which is included in the `bringup.launch.py`.
 
 ## Purpose / Converter gap
 
-`clang_parser.py:543` recognises both patterns in C++ source but `ros2_lf_binding.h`
-has no `ros2_lf_invoke_srv_send_blocking` counterpart. This package is a runnable fixture
+`clang_parser.py:543` recognises both patterns in C++ source but `rcllf_binding.h`
+has no `rcllf_invoke_srv_send_blocking` counterpart. This package is a runnable fixture
 for future binding work.
 
 **Under stock ROS2:** both clients work correctly at ~0.5 Hz.

@@ -1,6 +1,6 @@
 # Copyright 2026 rcllf Contributors
 # Licensed under the Apache License, Version 2.0
-"""Tests for scaffold.py: reference emission, sparse creation, stale report.
+"""Tests for scaffold.py: reference emission, sparse creation.
 
 Also asserts the never-rewrites-user-file guarantee (00_design.md section
 2.1/4 mode 2) and idempotence across repeated runs.
@@ -99,63 +99,3 @@ class TestIdempotence:
         assert result1.sparse_created is True
         assert result2.sparse_created is False
         assert sparse_after_first == sparse_after_second
-
-
-class TestStaleReport:
-    def test_stale_node_reported(self, tmp_path):
-        graph = make_graph({"n": make_node("n")})
-        sparse_path = tmp_path / SPARSE_FILENAME
-        sparse_path.write_text(textwrap.dedent("""\
-            schema_version: 1
-            nodes:
-              renamed_or_deleted_node:
-                take_timeout_ms: 250
-        """), encoding="utf-8")
-
-        result = scaffold(tmp_path, graph)
-        assert "renamed_or_deleted_node" in result.stale_nodes
-        # Never rewritten despite being stale.
-        assert "renamed_or_deleted_node" in sparse_path.read_text()
-
-    def test_stale_subscription_topic_reported(self, tmp_path):
-        graph = make_graph({"n": make_node("n", subscriptions=["t"])})
-        sparse_path = tmp_path / SPARSE_FILENAME
-        sparse_path.write_text(textwrap.dedent("""\
-            schema_version: 1
-            subscriptions:
-              n:
-                nonexistent_topic:
-                  take_mode: block
-        """), encoding="utf-8")
-
-        result = scaffold(tmp_path, graph)
-        assert ("n", "nonexistent_topic") in result.stale_subscription_topics
-
-    def test_no_stale_entries_when_config_matches_model(self, tmp_path):
-        graph = make_graph({"n": make_node("n", subscriptions=["t"])})
-        sparse_path = tmp_path / SPARSE_FILENAME
-        sparse_path.write_text(textwrap.dedent("""\
-            schema_version: 1
-            subscriptions:
-              n:
-                t:
-                  take_mode: block
-        """), encoding="utf-8")
-
-        result = scaffold(tmp_path, graph)
-        assert result.stale_nodes == []
-        assert result.stale_subscription_topics == []
-
-    def test_slash_tolerant_entries_not_reported_stale(self, tmp_path):
-        graph = make_graph({"n": make_node("n", subscriptions=["t"])})
-        sparse_path = tmp_path / SPARSE_FILENAME
-        sparse_path.write_text(textwrap.dedent("""\
-            schema_version: 1
-            subscriptions:
-              n:
-                /t:
-                  take_mode: block
-        """), encoding="utf-8")
-
-        result = scaffold(tmp_path, graph)
-        assert result.stale_subscription_topics == []

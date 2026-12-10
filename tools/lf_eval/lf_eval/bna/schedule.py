@@ -286,7 +286,7 @@ def trace_records(text: str) -> list[dict]:
     out = []
     for line in text.splitlines():
         i = line.find("RCLLF_BNA {")
-        if i >= 0 and "ros2_lf_binding.trace" not in line:
+        if i >= 0 and not any(m in line for m in ("rcllf_binding.trace", "ros2_lf_binding.trace")):
             out.append(json.loads(line[i + len("RCLLF_BNA "):]))
     return out
 

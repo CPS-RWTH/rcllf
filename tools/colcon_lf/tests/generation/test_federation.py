@@ -467,7 +467,7 @@ class TestEmitFederatedTopLevel:
 
 class TestFederateLaunchPackageExecConfig:
     """Each federate must receive the WHOLE resolved exec_config.json table
-    (00_design.md section 2.4 S6) — ROS2_LF_EXEC_CONFIG set in additional_env
+    (00_design.md section 2.4 S6) — RCLLF_EXEC_CONFIG set in additional_env
     alongside SYSTEM_JSON, mirroring the existing system_json wiring exactly."""
 
     def _emit(self, tmp_path, *, with_exec_config: bool):
@@ -506,10 +506,10 @@ class TestFederateLaunchPackageExecConfig:
 
     def test_no_exec_config_env_falls_back_to_environ(self, tmp_path):
         launch_text, cmake_text = self._emit(tmp_path, with_exec_config=False)
-        assert 'os.environ.get("ROS2_LF_EXEC_CONFIG", "")' in launch_text
+        assert 'os.environ.get("RCLLF_EXEC_CONFIG", "")' in launch_text
         assert (
             'additional_env={"SYSTEM_JSON": system_json, '
-            '"ROS2_LF_EXEC_CONFIG": exec_config,\n'
+            '"RCLLF_EXEC_CONFIG": exec_config,\n'
             '                        "RCLLF_EXIT_WITH_PARENT": str(os.getpid())}' in launch_text
         )
         assert "exec_config.json" not in cmake_text
@@ -524,7 +524,7 @@ class TestFederateLaunchPackageExecConfig:
         )
         assert (
             'additional_env={"SYSTEM_JSON": system_json, '
-            '"ROS2_LF_EXEC_CONFIG": exec_config,\n'
+            '"RCLLF_EXEC_CONFIG": exec_config,\n'
             '                        "RCLLF_EXIT_WITH_PARENT": str(os.getpid())}' in launch_text
         )
         # Installed via CMake alongside system.json, same guarded idiom.
@@ -614,19 +614,19 @@ class TestFederateLaunchPackageExecConfig:
             after_delay="1 msec", generate_launch=False,
         ) == 0
         root = tmp_path / "lf-generated"
-        startups = sorted(root.rglob("ros2_lf_startup.cpp"))
+        startups = sorted(root.rglob("rcllf_startup.cpp"))
         assert len(startups) == 2, startups
         for cpp in startups:
             text = cpp.read_text()
-            body = text[text.index("ros2_lf_pre_main_init() {"):]
-            assert body.index("ros2_lf_runtime_defer_peer_check();") < \
-                body.index("ros2_lf_runtime_wait_ready();"), cpp
+            body = text[text.index("rcllf_pre_main_init() {"):]
+            assert body.index("rcllf_runtime_defer_peer_check();") < \
+                body.index("rcllf_runtime_wait_ready();"), cpp
             wrap = re.search(
                 r"void __wrap_lf_synchronize_with_other_federates\(void\) \{(.*?)\}",
                 text, re.S)
             assert wrap, f"{cpp}: no wrapper of the start time handshake"
             assert wrap.group(1).index("__real_lf_synchronize_with_other_federates();") < \
-                wrap.group(1).index("ros2_lf_runtime_peer_check();"), wrap.group(1)
+                wrap.group(1).index("rcllf_runtime_peer_check();"), wrap.group(1)
             # The end counts go out before the
             # RTI resign, which a peer's resign can hold until the peer exits.
             term = re.search(
@@ -639,15 +639,15 @@ class TestFederateLaunchPackageExecConfig:
             # first. The test hook delays the resign, after the counts went out.
             order = [body.find(s) for s in (
                 "if (_lf_normal_termination)",
-                "ros2_lf_runtime_shutdown_before_resign();",
-                "ros2_lf_runtime_test_resign_delay();",
+                "rcllf_runtime_shutdown_before_resign();",
+                "rcllf_runtime_test_resign_delay();",
                 "__real_lf_terminate_execution(env);",
             )]
             assert -1 not in order and order == sorted(order), (
                 f"{cpp}: the binding shutdown does not run before the RTI resign "
                 f"on a normal end, so a peer can wait for end counts this federate "
                 f"sends only after its resign: {body}")
-        dispatch = next(root.rglob("ros2_lf_bindings.cmake")).read_text()
+        dispatch = next(root.rglob("rcllf_bindings.cmake")).read_text()
         assert dispatch.count('"LINKER:--wrap=lf_synchronize_with_other_federates"') == 2, dispatch
         assert dispatch.count('"LINKER:--wrap=lf_terminate_execution"') == 2, dispatch
 

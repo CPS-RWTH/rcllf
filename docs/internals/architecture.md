@@ -28,20 +28,20 @@ lf-analysis/pubsub_example/bringup/
 ├── system.json, resolved_model.json, exec_config.json, ...   ← analysis results
 └── lf/
     ├── Bringup.lf                         ← LF program
-    └── include/ros2_lf_reaction_ids.h     ← RID macros
+    └── include/rcllf_reaction_ids.h     ← RID macros
 lf-generated/lf_generated_pubsub_example_bringup/   ← self-contained colcon package
-├── CMakeLists.txt                ← runs lfc, links ros2_lf_binding
+├── CMakeLists.txt                ← runs lfc, links rcllf_binding
 ├── package.xml
 ├── system.json, exec_config.json, correspondence.json
 ├── lf/
 │   ├── Bringup.lf                ← copy of the LF program
-│   └── include/ros2_lf_reaction_ids.h
+│   └── include/rcllf_reaction_ids.h
 ├── launch/
 │   ├── lf_bringup.launch.py      ← what `ros2 lf launch pubsub_example bringup` runs
 │   └── rcllf_timer_offsets.py
 └── src/
-    ├── ros2_lf_startup.cpp       ← start-up before LF's main()
-    ├── ros2_lf_reaction_ids_init.cpp   ← fills the RID table
+    ├── rcllf_startup.cpp       ← start-up before LF's main()
+    ├── rcllf_reaction_ids_init.cpp   ← fills the RID table
     ├── node_factories.cpp        ← builds the non-component nodes
     ├── nodes/pubsub_example/     ← copies of the node sources, compiled in
     └── rcllf_trace_build_info.cpp
@@ -53,7 +53,7 @@ lf-generated/lf_generated_pubsub_example_bringup/   ← self-contained colcon pa
 the package runs `lfc --no-compile` when CMake configures. This turns `<Stem>.lf` into
 C sources under `build/lf_generated_<package>_<system>/lf-src/src-gen/`. CMake then
 compiles these sources together with the files under `src/`, which include the copies
-of your node sources, into one executable and links it with `ros2_lf_binding`.
+of your node sources, into one executable and links it with `rcllf_binding`.
 
 ## Reaction IDs { #reaction-ids }
 
@@ -134,7 +134,7 @@ reactor SubscriberNode_DefaultGroup {
     ...
     reaction(corr_drain_e0, corr_e0) rcllf_bound -> corr_drain_e0 {=
         ...
-            w = ros2_lf_corr_drain(self, 0, RID_SubscriberNode_topic_callback, "sensor_data");
+            w = rcllf_corr_drain(self, 0, RID_SubscriberNode_topic_callback, "sensor_data");
         ...
     =}
 ```
@@ -191,8 +191,8 @@ actions by type. ROS 2 runs none of them on its own.
 The binding logs every match. These lines are from a run of `pubsub_example`:
 
 ```text
-[ros2_lf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
-[ros2_lf_binding]: ros2_lf_bind_node(PublisherNode): 1 timer(s), 0 subscription(s), 0 service(s), 0 client(s) bound
-[ros2_lf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
-[ros2_lf_binding]: ros2_lf_bind_node(SubscriberNode): 0 timer(s), 1 subscription(s), 0 service(s), 0 client(s) bound
+[rcllf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
+[rcllf_binding]: rcllf_bind_node(PublisherNode): 1 timer(s), 0 subscription(s), 0 service(s), 0 client(s) bound
+[rcllf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
+[rcllf_binding]: rcllf_bind_node(SubscriberNode): 0 timer(s), 1 subscription(s), 0 service(s), 0 client(s) bound
 ```

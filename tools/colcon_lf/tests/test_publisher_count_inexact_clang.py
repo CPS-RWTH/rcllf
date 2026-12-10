@@ -253,7 +253,7 @@ def _xtag_lf(tmp_path: Path, case: str) -> str:
 ])
 def test_inexact_count_keeps_the_count_rule(tmp_path, case, reason):
     sub = _xtag_lf(tmp_path, case)
-    assert "ros2_lf_xtag_expect" not in sub, (
+    assert "rcllf_xtag_expect" not in sub, (
         f"{case}: the generated reader expects an exact publisher count\n{sub}")
     assert "carries only a count (publisher count not exact: conditional creation" in sub, sub
     assert reason in sub, sub
@@ -261,4 +261,4 @@ def test_inexact_count_keeps_the_count_rule(tmp_path, case, reason):
 
 def test_kept_publishers_are_still_expected(tmp_path):
     sub = _xtag_lf(tmp_path, "kept")
-    assert sub.count('ros2_lf_xtag_expect("/data", 2);') == 1, sub
+    assert sub.count('rcllf_xtag_expect("/data", 2);') == 1, sub

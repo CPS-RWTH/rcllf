@@ -35,7 +35,7 @@ time and how much wall-clock time passed.
 **Cause:** The Lingua Franca compiler `lfc` prints its progress
 (`Generating code for ...`, `Code generation finished.`) on stderr, and colcon reports
 every package that printed on stderr. The first container start can report
-`1 package had stderr output: ros2_lf_binding` in the same way. Those lines are
+`1 package had stderr output: rcllf_binding` in the same way. Those lines are
 compiler warnings.
 
 **Fix:** None is needed. The build succeeded when colcon prints `Finished <<<` for the
@@ -303,10 +303,10 @@ No Compose service sets the variable. For a run by hand through Compose, pass it
 docker compose run --rm -e SYSTEM_JSON=/workspace/packages/lf-analysis/<package>/<system>/system.json dev ./<binary>
 ```
 
-### `ros2_lf_bind_node: ... Refusing to start.`
+### `rcllf_bind_node: ... Refusing to start.`
 
 ```text
-[FATAL] [ros2_lf_binding]: ros2_lf_bind_node: <reason>. Refusing to start.
+[FATAL] [rcllf_binding]: rcllf_bind_node: <reason>. Refusing to start.
 ```
 
 **Cause:** At start the binding matches every timer, subscription, service and action
@@ -333,7 +333,7 @@ does not fit. The `<reason>` names it and the node.
 ### Node class does not accept NodeOptions { #node-class-does-not-accept-nodeoptions }
 
 ```text
-[WARN] [ros2_lf_binding]: Node class 'MyNode' does not accept NodeOptions; instance identity not realized
+[WARN] [rcllf_binding]: Node class 'MyNode' does not accept NodeOptions; instance identity not realized
 (instances share the constructor-defined node name and namespace). Add a
 `const rclcpp::NodeOptions &` constructor parameter to fix.
 ```
@@ -374,7 +374,7 @@ clocks keep wall-clock time:
 - <a id="steady_clocknow-returns-wall-time"></a>the steady and the system clocks:
   rcllf leaves `RCL_STEADY_TIME` and `std::chrono::steady_clock` unchanged.
 
-`ros2_lf_binding` logs one of two messages when a node clock stays on wall-clock time:
+`rcllf_binding` logs one of two messages when a node clock stays on wall-clock time:
 
 - `Node '<name>' has no TimeSource /clock subscription; its now() stays on physical
   time instead of LF logical time`. The node has no time source that rcllf can feed.
@@ -455,7 +455,7 @@ With `RTI_PORT=15135` held by another process:
 ```text
 [RTI-1] FATAL ERROR: Failed to bind the socket. Port 15135 is not available.
 [ERROR] [launch]: Caught exception in launch (see debug for traceback): rcllf: the RTI exited 1, the run failed
-[federate__gg_sub-4] [ERROR] [1796197135.546260484] [ros2_lf_binding]: rcllf: SIGINT during startup (initializing rclcpp), before connecting to the RTI at localhost:15135; exiting with code 1
+[federate__gg_sub-4] [ERROR] [1796197135.546260484] [rcllf_binding]: rcllf: SIGINT during startup (initializing rclcpp), before connecting to the RTI at localhost:15135; exiting with code 1
 [ERROR] [launch]: Caught exception in launch (see debug for traceback): rcllf: federate gg_sub exited 1, the run failed
 ```
 
@@ -523,7 +523,7 @@ writes its trace events.
 
 ### `colcon test` reports 0 tests
 
-**Cause:** The normal build does not build the tests of `ros2_lf_binding`.
+**Cause:** The normal build does not build the tests of `rcllf_binding`.
 
 **Fix:** [Binding Internals](https://github.com/CPS-RWTH/rcllf/blob/main/docs/internals/binding.md) has the
 command.

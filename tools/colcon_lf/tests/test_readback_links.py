@@ -112,9 +112,9 @@ def test_emitted_cpp_includes_schedule_before_class_headers():
     includes, body = emit_cpp(_system("aeb_mujoco"))
     assert includes.index('#include "include/api/schedule.h"') < includes.index(
         '#include "_aebcontrollernode_defaultgroup.h"')
-    assert ('  ros2_lf_binding::register_lf_port("_aebcontrollernode_defaultgroup", '
+    assert ('  rcllf_binding::register_lf_port("_aebcontrollernode_defaultgroup", '
             'offsetof(_aebcontrollernode_defaultgroup_self_t, _lf__aeb_odom), "aeb_odom");') in body
-    assert ('  ros2_lf_binding::register_lf_link({"topic", "aeb_sim", "aeb_controller", '
+    assert ('  rcllf_binding::register_lf_link({"topic", "aeb_sim", "aeb_controller", '
             '"/aeb/odom", "lf", "aeb_sim", "aeb_controller", "aeb_odom", -1});') in body
 
 

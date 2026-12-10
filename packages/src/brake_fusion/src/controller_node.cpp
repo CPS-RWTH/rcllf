@@ -250,7 +250,7 @@ bool ControllerNode::dropped(const custom_interfaces::msg::BrakeCmd & cmd)
 // decision without a wheel speed is unchanged.
 void ControllerNode::wheel_startup_check()
 {
-  if (ros2_lf_message_lost_context != nullptr || wheel_count_ > 0) {
+  if (rcllf_message_lost_context != nullptr || wheel_count_ > 0) {
     return;
   }
   const int64_t now_ns = this->now().nanoseconds();

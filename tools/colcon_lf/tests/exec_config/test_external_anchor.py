@@ -19,7 +19,7 @@ delay_ns, ingress_reserve_ns, grid_ns, basis}``. ``delay_ns`` (T) and
 value, never a silent default); the identity defaults 0 and 1 of the
 reserve and the grid are printed by ``colcon lf-configure`` with their
 origin. The generator declares the constants to the binding right after
-the topic's ``ros2_lf_runtime_declare_external_topic`` line.
+the topic's ``rcllf_runtime_declare_external_topic`` line.
 """
 
 from __future__ import annotations
@@ -195,8 +195,8 @@ class TestLayering:
         from colcon_lf.verb.configure import configure_one
 
         _, system_json, package, _ = self._setup(tmp_path, "external_topics: [/scan]\n")
-        monkeypatch.delenv("ROS2_LF_TAKE_MODE", raising=False)
-        monkeypatch.delenv("ROS2_LF_TAKE_TIMEOUT_MS", raising=False)
+        monkeypatch.delenv("RCLLF_TAKE_MODE", raising=False)
+        monkeypatch.delenv("RCLLF_TAKE_TIMEOUT_MS", raising=False)
         assert configure_one(system_json=system_json, show=True) == 0
         out = capsys.readouterr().out
         assert f"      - /scan  <- package {package}" in out
@@ -211,7 +211,7 @@ class TestLayering:
 class TestStartupDeclaration:
     START = (
         "    char** argv = const_cast<char**>(argv0);\n"
-        "    ros2_lf_runtime_init(argc, argv);\n"
+        "    rcllf_runtime_init(argc, argv);\n"
     )
 
     def test_stamp_anchor_is_declared_right_after_its_topic(self):
@@ -222,17 +222,17 @@ class TestStartupDeclaration:
         text = _declare_external_topics(self.START, {"/scan", "/a"}, anchors)
         assert text == (
             "    char** argv = const_cast<char**>(argv0);\n"
-            '    ros2_lf_runtime_declare_external_topic("/a");\n'
-            '    ros2_lf_runtime_declare_external_topic("/scan");\n'
-            '    ros2_lf_runtime_declare_external_stamp_anchor("/scan", 200000000LL, '
+            '    rcllf_runtime_declare_external_topic("/a");\n'
+            '    rcllf_runtime_declare_external_topic("/scan");\n'
+            '    rcllf_runtime_declare_external_stamp_anchor("/scan", 200000000LL, '
             "50000000LL, 10000000LL);\n"
-            "    ros2_lf_runtime_init(argc, argv);\n"
+            "    rcllf_runtime_init(argc, argv);\n"
         )
 
     def test_arrival_anchor_adds_no_declaration(self):
         text = _declare_external_topics(self.START, {"/scan"}, {"/scan": {"anchor": "arrival"}})
         assert text == (
             "    char** argv = const_cast<char**>(argv0);\n"
-            '    ros2_lf_runtime_declare_external_topic("/scan");\n'
-            "    ros2_lf_runtime_init(argc, argv);\n"
+            '    rcllf_runtime_declare_external_topic("/scan");\n'
+            "    rcllf_runtime_init(argc, argv);\n"
         )

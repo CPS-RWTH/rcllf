@@ -1,0 +1,4 @@
+{"ev":"config","domain":"mf-sync/2","policy":"exact","queue":1,"message_filters":"4.11.17-1noble.20260912.163757","rclcpp":"28.1.22-1noble.20260911.105434","corpus":"fnv1a64:92a61421146f1cad","impl":"header"}
+{"ev":"drop","seq":0,"stamp_ns":10000000,"slots":[{"input":0,"row":0,"payload":1},null]}
+{"ev":"drop","seq":1,"stamp_ns":10000000,"slots":[null,{"input":1,"row":1,"payload":2}]}
+{"ev":"signal","seq":2,"stamp_ns":20000000,"slots":[{"input":0,"row":2,"payload":3},{"input":1,"row":3,"payload":4}]}

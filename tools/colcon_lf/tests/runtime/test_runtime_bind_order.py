@@ -8,7 +8,7 @@ fires first one period after start by default, which never races the
 bind at the start tag). ``RCLLF_TEST_BIND_DELAY_MS=50`` holds the node's bind startup
 reaction for 50 ms, so without the generated ``rcllf_bound`` precedence edge
 the group timers dispatch while their RIDs are still unbound and the binding
-prints ``ros2_lf_invoke_timer: RID n unbound at (0, 0)``. With the edge, every
+prints ``rcllf_invoke_timer: RID n unbound at (0, 0)``. With the edge, every
 run has zero ``unbound`` events and every ``callback_start`` follows the
 ``bind`` trace line. Every run also shuts down cleanly on SIGINT.
 

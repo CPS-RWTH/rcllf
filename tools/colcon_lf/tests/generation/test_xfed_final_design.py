@@ -66,7 +66,7 @@ def test_default_cross_link_is_plain_sent_by_the_publisher(tmp_path):
     out = _pubsub(tmp_path)
     assert "    pub.xcorr_g0 -> sub.xcorr_g0\n" in out["top"], (
         "the default cross-federate link is not a plain connection:\n" + out["top"])
-    assert ("{ rcllf_xcorr_t x; if (ros2_lf_corr_send_remote(self, 0, &x) > 0) "
+    assert ("{ rcllf_xcorr_t x; if (rcllf_corr_send_remote(self, 0, &x) > 0) "
             "lf_set(xcorr_e0, x); }") in out["pub"]["lf"]
     assert _row(out["pub"]["rows"])["delay_ns"] == 0
 
@@ -76,9 +76,9 @@ def test_centralized_d_sends_at_the_publishing_tag_without_a_flush(tmp_path):
     assert "pub.xcorr_g0 -> sub.xcorr_g0 after 5 msec" in out["top"], (
         "a centralized d > 0 link is not `after d`: the 1 ns flush is still on\n" + out["top"])
     assert "xcorr_flush" not in out["pub"]["lf"], "PUB is the default, no flush action"
-    assert "ros2_lf_corr_send_remote(self, 0, &x)" in out["pub"]["lf"]
+    assert "rcllf_corr_send_remote(self, 0, &x)" in out["pub"]["lf"]
     assert ("if (xcorr_e0->is_present) { int64_t a = "
-            "ros2_lf_corr_arrive_remote(self, 0, &xcorr_e0->value);") in out["sub"]["lf"]
+            "rcllf_corr_arrive_remote(self, 0, &xcorr_e0->value);") in out["sub"]["lf"]
 
 
 def test_relay_sends_from_its_drain(tmp_path):
@@ -95,7 +95,7 @@ def test_relay_sends_from_its_drain(tmp_path):
     # The local d = 0 edge /a merges its port into the drain.
     l = local["id"]
     _, drain = _reaction(group, f"corr_drain_e{l}, corr_e{l}")
-    assert f"ros2_lf_corr_send_remote(self, {e}, &x)" in drain
+    assert f"rcllf_corr_send_remote(self, {e}, &x)" in drain
 
 
 def test_decentralized_d_keeps_the_flush(tmp_path):
@@ -105,7 +105,7 @@ def test_decentralized_d_keeps_the_flush(tmp_path):
     out = _pubsub(tmp_path, overrides=_FIVE_MS, coordination="decentralized")
     assert "pub.xcorr_g0 -> sub.xcorr_g0 after 4999999 nsec" in out["top"], out["top"]
     assert "lf_schedule(xcorr_flush_e0, NSEC(1))" in out["pub"]["lf"]
-    assert "ros2_lf_corr_send_remote" not in out["pub"]["lf"]
+    assert "rcllf_corr_send_remote" not in out["pub"]["lf"]
 
 
 def test_decentralized_zero_sends_at_the_publishing_tag(tmp_path):
@@ -165,9 +165,9 @@ def test_fan_in_members_arrive_in_the_drain_reaction(tmp_path):
     files = body[:body.index("if (w == 0 || ")]
     for m in (a, b):
         assert (f"if (xcorr_e{m}->is_present) {{ int64_t a = "
-                f"ros2_lf_corr_arrive_remote(self, {m}, &xcorr_e{m}->value);") in files, files
+                f"rcllf_corr_arrive_remote(self, {m}, &xcorr_e{m}->value);") in files, files
     assert f"if (w == 0 || corr_drain_e{a}->is_present) {{" in body
-    assert body.count("ros2_lf_corr_drain(") == 1
+    assert body.count("rcllf_corr_drain(") == 1
 
 
 def test_split_drain_escape_switch_restores_one_arrive_per_member(tmp_path, monkeypatch):
@@ -177,8 +177,8 @@ def test_split_drain_escape_switch_restores_one_arrive_per_member(tmp_path, monk
     group = _reactor(out["back"]["lf"], "MidNode_DefaultGroup")
     for m in (a, b):
         _, body = _reaction(group, f"xcorr_e{m}")
-        assert f"ros2_lf_corr_arrive_remote(self, {m}, " in body, body
-        assert "ros2_lf_corr_drain(" not in body, body
+        assert f"rcllf_corr_arrive_remote(self, {m}, " in body, body
+        assert "rcllf_corr_drain(" not in body, body
 
 
 # ---------------------------------------------------------------------------

@@ -146,8 +146,8 @@ colcon lf-generate --system-json lf-analysis/pubsub_example/bringup/system.json
   -> lf-analysis/pubsub_example/bringup/exec_config.json
   -> lf-analysis/pubsub_example/bringup/resolved_model.json (claim_status=supported)
   -> lf-analysis/pubsub_example/bringup/lf/Bringup.lf
-  -> lf-analysis/pubsub_example/bringup/lf/include/ros2_lf_reaction_ids.h
-  -> lf-generated/lf_generated_pubsub_example_bringup/src/ros2_lf_reaction_ids_init.cpp
+  -> lf-analysis/pubsub_example/bringup/lf/include/rcllf_reaction_ids.h
+  -> lf-generated/lf_generated_pubsub_example_bringup/src/rcllf_reaction_ids_init.cpp
   -> lf-analysis/pubsub_example/bringup/rcllf_trace_manifest.json (sha256 ...)
   -> lf-generated/lf_generated_pubsub_example_bringup/ (lfc package)
 
@@ -155,7 +155,7 @@ colcon lf-generate --system-json lf-analysis/pubsub_example/bringup/system.json
 ```
 
 Three of these files show how your nodes became an LF program: the program
-`Bringup.lf`, the header `ros2_lf_reaction_ids.h` and the generated package. Three
+`Bringup.lf`, the header `rcllf_reaction_ids.h` and the generated package. Three
 more hold data about the program:
 
 - `exec_config.json` holds the settings from `execution.yaml` that the program reads at
@@ -213,7 +213,7 @@ reactor PublisherNode {
     default_group.corr_e0 -> corr_e0
 
     reaction(startup) -> default_group.rcllf_bound {=
-        ros2_lf_bind_node(self, "PublisherNode");
+        rcllf_bind_node(self, "PublisherNode");
         lf_set(default_group.rcllf_bound, 1);
     =}
 }
@@ -226,8 +226,8 @@ reactor PublisherNode_DefaultGroup {
     logical action ingress_drain
 
     reaction(t_timer_callback) rcllf_bound -> corr_e0 {=
-        ros2_lf_invoke_timer(self, RID_PublisherNode_timer_callback);
-        { uint32_t n = ros2_lf_corr_emit(self, 0); if (n > 0) { rcllf_corr_t c = {0, n}; lf_set(corr_e0, c); } }
+        rcllf_invoke_timer(self, RID_PublisherNode_timer_callback);
+        { uint32_t n = rcllf_corr_emit(self, 0); if (n > 0) { rcllf_corr_t c = {0, n}; lf_set(corr_e0, c); } }
     =}
     ...
 }
@@ -236,18 +236,18 @@ reactor PublisherNode_DefaultGroup {
 - **Two nested reactors.** The node became an outer reactor `PublisherNode` and one
   inner reactor per callback group. `PublisherNode_DefaultGroup` holds the callbacks of
   `default_group`.
-- **The startup reaction.** The *binding* is the rcllf library (`ros2_lf_binding`)
+- **The startup reaction.** The *binding* is the rcllf library (`rcllf_binding`)
   through which LF reactions call your callbacks. Every function whose name starts with
-  `ros2_lf_` belongs to it. At startup, `ros2_lf_bind_node` connects the reactor to the
+  `rcllf_` belongs to it. At startup, `rcllf_bind_node` connects the reactor to the
   node object that your constructor created. Then the reaction sets the port
   `rcllf_bound`. The inner reactor's reactions read that port, so LF runs them after the
   startup reaction. The port type `stub_t` is a plain number.
 - **The timer.** The timer from `system.json` is now the LF timer
   `timer t_timer_callback(500 msec, 500 msec)`: first tick at 500 ms (`offset_ms`),
   then every 500 ms (`period_ms`).
-- **The reaction calls your callback.** `ros2_lf_invoke_timer` calls the compiled
+- **The reaction calls your callback.** `rcllf_invoke_timer` calls the compiled
   `PublisherNode::timer_callback`, so the code that runs is the C++ in the node
-  source. After the call, `ros2_lf_corr_emit` counts what the callback published on
+  source. After the call, `rcllf_corr_emit` counts what the callback published on
   the topic and sends that count on the output port `corr_e0`. The subscriber's side
   uses it to know which messages belong to this reaction.
 - **The port `corr_e0`.** The name stands for edge 0, the admitted edge on
@@ -262,7 +262,7 @@ reactor PublisherNode_DefaultGroup {
 
 A *reaction ID* (RID) is the number rcllf gives each callback of the system, so that a
 reaction can name the callback it calls. `RID_PublisherNode_timer_callback` in the
-reaction above is such a name. `lf/include/ros2_lf_reaction_ids.h` defines one ID per
+reaction above is such a name. `lf/include/rcllf_reaction_ids.h` defines one ID per
 callback:
 
 ```c
@@ -321,7 +321,7 @@ source install/setup.bash
 
 The package's `CMakeLists.txt` runs the Lingua Franca compiler, `lfc`, over
 `Bringup.lf`, compiles the node sources alongside it, and links everything
-against `ros2_lf_binding`. The result is one executable named after the main reactor
+against `rcllf_binding`. The result is one executable named after the main reactor
 and a launch file for it:
 
 ```text
@@ -357,9 +357,9 @@ ros2 launch lf_generated_pubsub_example_bringup lf_bringup.launch.py
 [Bringup-1] [INFO] [1796131516.831831306] [lf_component_manager]: Registered non-component node: PublisherNode
 [Bringup-1] [INFO] [1796131516.831842596] [lf_component_manager]: Registered non-component node: SubscriberNode
 ...
-[Bringup-1] [INFO] [1796131516.835148871] [lf_component_manager]: ros2_lf_runtime_wait_ready: all subscriptions matched; LF start time anchored
-[Bringup-1] [INFO] [1796131516.836054660] [ros2_lf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
-[Bringup-1] [INFO] [1796131516.836060010] [ros2_lf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
+[Bringup-1] [INFO] [1796131516.835148871] [lf_component_manager]: rcllf_runtime_wait_ready: all subscriptions matched; LF start time anchored
+[Bringup-1] [INFO] [1796131516.836054660] [rcllf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
+[Bringup-1] [INFO] [1796131516.836060010] [rcllf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
 ...
 [Bringup-1] [INFO] [1796131517.336058441] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
 [Bringup-1] [INFO] [1796131517.337367819] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
@@ -370,7 +370,7 @@ ros2 launch lf_generated_pubsub_example_bringup lf_bringup.launch.py
 
 - **The `Bound` lines.** `Bound timer RID 0` says that `PublisherNode::timer_callback`
   runs from the LF timer `t_timer_callback` in `Bringup.lf`. RID 0 and RID 1 are the
-  IDs from `ros2_lf_reaction_ids.h`, each printed with its callback.
+  IDs from `rcllf_reaction_ids.h`, each printed with its callback.
 - **The pairing.** The `Publishing` and `I heard` lines come from the `RCLCPP_INFO`
   calls in the node sources. Every `Publishing` is followed by the matching `I heard`
   at the same logical time, because the connection in `Bringup.lf` orders the

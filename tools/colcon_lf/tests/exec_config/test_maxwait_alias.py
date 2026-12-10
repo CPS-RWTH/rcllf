@@ -184,26 +184,26 @@ class TestConfigureEnvLine:
 
     def test_unset_and_empty_variables_report_nothing(self):
         assert self._line({}) is None
-        assert self._line({"ROS2_LF_MAXWAIT_MS": "", "ROS2_LF_TAKE_TIMEOUT_MS": ""}) is None
+        assert self._line({"RCLLF_MAXWAIT_MS": "", "RCLLF_TAKE_TIMEOUT_MS": ""}) is None
 
     def test_each_name_alone(self):
-        assert self._line({"ROS2_LF_MAXWAIT_MS": "250"}) == "env ROS2_LF_MAXWAIT_MS=250" + self._TAIL
-        assert self._line({"ROS2_LF_TAKE_TIMEOUT_MS": "250"}) == (
-            "env ROS2_LF_TAKE_TIMEOUT_MS=250 (alias of ROS2_LF_MAXWAIT_MS)" + self._TAIL
+        assert self._line({"RCLLF_MAXWAIT_MS": "250"}) == "env RCLLF_MAXWAIT_MS=250" + self._TAIL
+        assert self._line({"RCLLF_TAKE_TIMEOUT_MS": "250"}) == (
+            "env RCLLF_TAKE_TIMEOUT_MS=250 (alias of RCLLF_MAXWAIT_MS)" + self._TAIL
         )
         # An empty primary counts as unset, so the alias applies.
-        assert self._line({"ROS2_LF_MAXWAIT_MS": "", "ROS2_LF_TAKE_TIMEOUT_MS": "7"}) == (
-            "env ROS2_LF_TAKE_TIMEOUT_MS=7 (alias of ROS2_LF_MAXWAIT_MS)" + self._TAIL
+        assert self._line({"RCLLF_MAXWAIT_MS": "", "RCLLF_TAKE_TIMEOUT_MS": "7"}) == (
+            "env RCLLF_TAKE_TIMEOUT_MS=7 (alias of RCLLF_MAXWAIT_MS)" + self._TAIL
         )
 
     def test_the_same_value_applies(self):
-        assert self._line({"ROS2_LF_MAXWAIT_MS": "250", "ROS2_LF_TAKE_TIMEOUT_MS": "250"}) == (
-            "env ROS2_LF_MAXWAIT_MS=250 (and its alias ROS2_LF_TAKE_TIMEOUT_MS=250)" + self._TAIL
+        assert self._line({"RCLLF_MAXWAIT_MS": "250", "RCLLF_TAKE_TIMEOUT_MS": "250"}) == (
+            "env RCLLF_MAXWAIT_MS=250 (and its alias RCLLF_TAKE_TIMEOUT_MS=250)" + self._TAIL
         )
 
     def test_a_disagreeing_pair_is_reported_as_refused(self):
-        assert self._line({"ROS2_LF_MAXWAIT_MS": "200", "ROS2_LF_TAKE_TIMEOUT_MS": "100"}) == (
-            "env ROS2_LF_MAXWAIT_MS=200 and its alias ROS2_LF_TAKE_TIMEOUT_MS=100 disagree: "
+        assert self._line({"RCLLF_MAXWAIT_MS": "200", "RCLLF_TAKE_TIMEOUT_MS": "100"}) == (
+            "env RCLLF_MAXWAIT_MS=200 and its alias RCLLF_TAKE_TIMEOUT_MS=100 disagree: "
             "the binding refuses the maxwait override, so every subscription keeps its "
             "configured maxwait_ms"
         )

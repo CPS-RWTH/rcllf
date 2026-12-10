@@ -5,7 +5,7 @@
 Every live ``ros2 lf run`` on the local ``:dev`` image of 2026-10-12 ended
 ``read-back invalid: reactor_c_patches: runtime built without the configured
 patches (missing rcllf-reactor-c-patch:0002-...)`` although the outputs were
-right: the image predated the marker patch, so lfc's jar lacked the marker and
+right: the image predated the patch marker, so lfc's jar lacked the marker and
 every program generated from it carried an empty marker table. The gate here
 catches that runtime before a program is generated from it.
 """

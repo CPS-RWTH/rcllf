@@ -4,7 +4,7 @@
 nodes:
   reader:
     auto_transition: false  # the driver configures and activates it from its timer
-# Every callback publishes at most one sample (see bringup.execution.yaml).
+# Every callback publishes at most one sample.
 # after_delay pins the 1 ms delay the recorded reader runs (fixtures/README.md)
 # were taken with; the generator default is 0.
 defaults:

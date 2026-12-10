@@ -59,6 +59,15 @@ def sanitize_lf_identifier(name: str) -> str:
     return result
 
 
+def rid_macro(node_class: str, callback_name: str) -> str:
+    """The ``RID_*`` macro of one callback.
+
+    ``rcllf_reaction_ids.h`` defines it and the ``.lf`` reactions use it, so both
+    take the name from here.
+    """
+    return f"RID_{sanitize_lf_identifier(node_class)}_{sanitize_lf_identifier(callback_name)}"
+
+
 def topic_to_port_name(topic: str) -> str:
     """Convert a ROS2 topic like ``/ns/sensor_data`` to an LF port name.
 

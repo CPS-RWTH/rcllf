@@ -49,8 +49,8 @@ ARGS = {
     'gain': '0.5',
     'fusion': 'approximate',
     # Stock two-host split: `a` starts the simulator
-    # and the four sensors, `b` the tracker, fusion and controller, the host_a /
-    # host_b split of config/t2/t2_approx_2host.federation.yaml. `all` (default)
+    # and the four sensors, `b` the tracker, fusion and controller, as the two
+    # federates of the rcllf two-host split do. `all` (default)
     # starts every node in one launch, as before.
     'side': 'all',
     # Sender-side loss: the controller skips the

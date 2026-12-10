@@ -121,15 +121,11 @@ class TestFindSystemJsonsPrecedence:
         _make_analysis_tree(tmp_path, {"pkg_a": ["bringup"], "pkg_b": ["bringup"]})
         assert _find_system_jsons(None, str(tmp_path), "pkg_typo") == []
 
-    def test_generate_alias_agrees_with_configure(self, tmp_path):
-        """verb/generate.py's alias must resolve identically (one rule, two names)."""
-        from colcon_lf.verb.configure import _find_system_jsons as cfg_find
-        from colcon_lf.verb.generate import _find_system_jsons as gen_find
+    def test_generate_uses_the_configure_resolver(self):
+        """lf-generate and lf-configure share one resolver, not two copies."""
+        from colcon_lf.verb import configure, generate
 
-        _make_analysis_tree(tmp_path, {"pkg_a": ["bringup", "other"]})
-        assert gen_find(None, str(tmp_path), "pkg_a") == cfg_find(
-            None, str(tmp_path), "pkg_a"
-        )
+        assert generate._find_system_jsons is configure._find_system_jsons
 
 
 class TestPackageScopeError:

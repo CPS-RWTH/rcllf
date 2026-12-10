@@ -108,7 +108,7 @@ def test_emitted_symbol_hash_equals_file_hash(tmp_path):
     stem_dir.mkdir(parents=True)
     pkg_dir = tmp_path / "gen"
     (pkg_dir / "src").mkdir(parents=True)
-    (pkg_dir / "src" / "ros2_lf_startup.cpp").write_text("int x;\n")
+    (pkg_dir / "src" / "rcllf_startup.cpp").write_text("int x;\n")
     rid = collect_rid_table({r.name: r for r in system.reactors}, graph)
     manifest_hash = _emit_trace_manifest(
         system_json=stem_dir / "system.json", pkg_dir=pkg_dir, lf_system=system, rid_table=rid)
@@ -127,7 +127,7 @@ def test_emitted_symbol_hash_equals_file_hash(tmp_path):
 
 
 def test_provider_marker_found_on_the_prefix_path(tmp_path):
-    share = tmp_path / "share" / "ros2_lf_binding"
+    share = tmp_path / "share" / "rcllf_binding"
     share.mkdir(parents=True)
     (share / "trace_provider").write_text("rcllf 2.13.7\n")
     assert find_provider_marker([str(tmp_path / "none"), str(tmp_path)]) == "rcllf 2.13.7"
@@ -160,5 +160,5 @@ def test_federated_manifest_and_one_build_info_per_federate(tmp_path):
     assert len(infos) == 2, infos
     for cpp in infos:
         assert re.findall(r'"([0-9a-f]{64})"', cpp.read_text())[0] == manifest_hash, cpp
-    dispatch = next((tmp_path / "lf-generated").rglob("ros2_lf_bindings.cmake")).read_text()
+    dispatch = next((tmp_path / "lf-generated").rglob("rcllf_bindings.cmake")).read_text()
     assert dispatch.count("src/rcllf_trace_build_info.cpp") == 2, dispatch

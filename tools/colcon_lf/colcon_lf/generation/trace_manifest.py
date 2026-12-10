@@ -65,11 +65,11 @@ def generated_source_hash(pkg_dir: Path, subdirs: Sequence[str] = ("src", "lf"))
 
 
 def find_provider_marker(prefixes: Optional[Iterable[str]] = None) -> Optional[str]:
-    """Contents of `share/ros2_lf_binding/trace_provider` on the ament prefix path, or None."""
+    """Contents of `share/rcllf_binding/trace_provider` on the ament prefix path, or None."""
     if prefixes is None:
         prefixes = [p for p in os.environ.get("AMENT_PREFIX_PATH", "").split(os.pathsep) if p]
     for prefix in prefixes:
-        marker = Path(prefix) / "share" / "ros2_lf_binding" / "trace_provider"
+        marker = Path(prefix) / "share" / "rcllf_binding" / "trace_provider"
         if marker.is_file():
             return marker.read_text(encoding="utf-8").strip()
     return None

@@ -180,7 +180,7 @@ def check_delayed_log(log: str) -> list[str]:
         problems.append(f"admitted edges {sorted(edges)}, expected {sorted(want)}")
     if "rcllf corr: legacy edge" in log:
         problems.append("a legacy edge remains")
-    if "ros2_lf_input_period: first violation" in log:
+    if "rcllf_input_period: first violation" in log:
         problems.append("the declared 200 ms input period of corr_ping_echo:/corr/pong was violated")
     errors = delivery_violations(log)
     problems += errors[:4]

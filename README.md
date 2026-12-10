@@ -7,7 +7,7 @@ generates a Lingua Franca (LF) program that calls your existing callbacks in a f
 repeatable order. Your node code stays unchanged, and ROS 2 still carries the messages
 over DDS.
 
-This is a prototype release (v0.2.3).
+This is a prototype release (v0.3.0).
 
 ## What rcllf makes repeatable
 
@@ -63,7 +63,7 @@ You need Git, [Docker](https://docs.docker.com/get-docker/) 20.10+ and
 [Docker Compose](https://docs.docker.com/compose/install/) v2 or later.
 
 ```bash
-git clone --branch v0.2.3 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.3.0 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev
@@ -117,7 +117,7 @@ package.
 | `tools/ros2lf/` | The `ros2 lf` commands that list and launch generated programs. |
 | [`tools/lf_eval/`](tools/lf_eval/README.md) | Trace analysis (`lf-eval`, experimental). |
 | [`packages/lf-frame/`](packages/lf-frame/README.md) | The runtime that generated programs link: the binding between Lingua Franca and `rclcpp`, its messages, and the rcllf variants of `message_filters`, `tf2` and the plant interface. |
-| [`packages/src/`](packages/README.md) | The eleven examples, the showcases, and test fixtures (`*_fixture` and `fixtures/`). |
+| [`packages/src/`](packages/README.md) | The eleven examples, the showcases, and test fixtures (`fixtures/`). |
 | `docker/`, `docker-compose.yml` | The container image and its services. |
 | `third_party/` | The Lingua Franca C runtime (`reactor-c`, a submodule) and the patches rcllf applies to it. |
 | [`scripts/`](scripts/README.md) | Lint, format and the checks CI runs. |

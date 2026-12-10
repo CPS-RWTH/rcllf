@@ -34,6 +34,7 @@ from colcon_lf.generation.lf_naming import (
     callback_to_timer_name,
     deduplicate_names,
     message_type_to_lf_type,
+    rid_macro as _rid_macro,
     sanitize_lf_identifier,
     service_to_request_port_name,
     service_to_response_port_name,
@@ -274,10 +275,6 @@ def external_action_server_name(short: str) -> str:
     return f"ext_action_{sanitize_lf_identifier(short)}"
 
 
-def _rid_macro(binding_key: str, callback: str) -> str:
-    return f"RID_{sanitize_lf_identifier(binding_key)}_{sanitize_lf_identifier(callback)}"
-
-
 def _external_inputs(
     cb_names: list[str], corr: _NodeCorr, binding_key: str,
 ) -> list[tuple[str, str]]:
@@ -374,24 +371,24 @@ def _corr_emit_line(
     if remote and zero:
         port = xcorr_port_name(edge_id)
         return (
-            f"{{ rcllf_xcorr_t x; if (ros2_lf_corr_send_remote(self, {edge_id}, &x) > 0) "
+            f"{{ rcllf_xcorr_t x; if (rcllf_corr_send_remote(self, {edge_id}, &x) > 0) "
             f"lf_set({port}, x); }}"
         )
     if local:
         return (
-            f"{{ uint32_t n = ros2_lf_corr_emit(self, {edge_id}); "
-            f"if (n > 0) {{ int64_t w = ros2_lf_corr_arrive(self, {edge_id}, n); "
+            f"{{ uint32_t n = rcllf_corr_emit(self, {edge_id}); "
+            f"if (n > 0) {{ int64_t w = rcllf_corr_arrive(self, {edge_id}, n); "
             f"{_corr_resched_line(edge_id)} }} }}"
         )
     if remote:
         action = xcorr_flush_action_name(edge_id)
         return (
-            f"if (ros2_lf_corr_flush_due({edge_id}) && lf_schedule({action}, NSEC(1)) <= 0) "
-            f"{{ ros2_lf_corr_flush_refused({edge_id}); }}"
+            f"if (rcllf_corr_flush_due({edge_id}) && lf_schedule({action}, NSEC(1)) <= 0) "
+            f"{{ rcllf_corr_flush_refused({edge_id}); }}"
         )
     port = corr_port_name(edge_id)
     return (
-        f"{{ uint32_t n = ros2_lf_corr_emit(self, {edge_id}); "
+        f"{{ uint32_t n = rcllf_corr_emit(self, {edge_id}); "
         f"if (n > 0) {{ rcllf_corr_t c = {{{edge_id}, n}}; lf_set({port}, c); }} }}"
     )
 
@@ -406,7 +403,7 @@ def _xcorr_flush_reaction(edge_id: int) -> LFReaction:
         triggers=[xcorr_flush_action_name(edge_id)],
         effects=[xcorr_port_name(edge_id)],
         body=(
-            f"{{ rcllf_xcorr_t x; if (ros2_lf_corr_flush_remote(self, {edge_id}, &x) > 0) "
+            f"{{ rcllf_xcorr_t x; if (rcllf_corr_flush_remote(self, {edge_id}, &x) > 0) "
             f"lf_set({xcorr_port_name(edge_id)}, x); }}"
         ),
         kind=XCORR_FLUSH_KIND,
@@ -418,14 +415,14 @@ def _corr_resched_lines(edge_id: int) -> list[str]:
 
     The record wake and the logical deadline window's wake schedule one drain
     action; reactor-c refuses a second event at a tag that already holds one,
-    and a refusal terminalizes the carrier. ros2_lf_corr_claim_wake returns -1
+    and a refusal terminalizes the carrier. rcllf_corr_claim_wake returns -1
     for a wake whose tag is already queued.
     """
     action = corr_drain_action_name(edge_id)
     return [
-        f"w = ros2_lf_corr_claim_wake({edge_id}, w);",
+        f"w = rcllf_corr_claim_wake({edge_id}, w);",
         f"if (w >= 0 && lf_schedule({action}, w) <= 0) "
-        f"{{ ros2_lf_corr_schedule_refused({edge_id}); }}",
+        f"{{ rcllf_corr_schedule_refused({edge_id}); }}",
     ]
 
 
@@ -490,7 +487,7 @@ def _build_corr_sub_reactions(
     """
     members = corr.sub_members.get(cb.name) or [edge_id]
     action = corr_drain_action_name(edge_id)
-    rid_macro = f"RID_{sanitize_lf_identifier(binding_key)}_{sanitize_lf_identifier(cb.name)}"
+    rid_macro = _rid_macro(binding_key, cb.name)
     arrives = []
     merged_ports = []
     split = xfed_split_drain()
@@ -502,9 +499,9 @@ def _build_corr_sub_reactions(
             merged_ports.append((m, port))
             continue
         arrive_line = (
-            f"int64_t w = ros2_lf_corr_arrive_remote(self, {m}, &{port}->value);\n"
+            f"int64_t w = rcllf_corr_arrive_remote(self, {m}, &{port}->value);\n"
             if m in corr.remote else
-            f"int64_t w = ros2_lf_corr_arrive(self, {m}, {port}->value.count);\n"
+            f"int64_t w = rcllf_corr_arrive(self, {m}, {port}->value.count);\n"
         )
         arrives.append(LFReaction(
             triggers=[port],
@@ -512,7 +509,7 @@ def _build_corr_sub_reactions(
             body=arrive_line + "\n".join(_corr_resched_lines(edge_id)),
             kind="corr_arrive",
         ))
-    drain_lines = [f'int64_t w = ros2_lf_corr_drain(self, {edge_id}, {rid_macro}, "{topic}");']
+    drain_lines = [f'int64_t w = rcllf_corr_drain(self, {edge_id}, {rid_macro}, "{topic}");']
     drain_lines += [
         _corr_emit_line(e, e in corr.remote, e in corr.local, e in corr.zero)
         for e in emit_edges
@@ -533,9 +530,9 @@ def _build_corr_sub_reactions(
             ["int64_t w = -1;"]
             + [
                 f"if ({port}->is_present) {{ int64_t a = "
-                + (f"ros2_lf_corr_arrive(self, {m}, {port}->value.count); "
+                + (f"rcllf_corr_arrive(self, {m}, {port}->value.count); "
                    if m in corr.same_tag else
-                   f"ros2_lf_corr_arrive_remote(self, {m}, &{port}->value); ")
+                   f"rcllf_corr_arrive_remote(self, {m}, &{port}->value); ")
                 + "if (a >= 0) { w = a; } }"
                 for m, port in merged_ports
             ]
@@ -560,7 +557,7 @@ def _build_corr_sub_reactions(
         LFReaction(
             triggers=["shutdown"],
             effects=[],
-            body=f"ros2_lf_corr_close({m});",
+            body=f"rcllf_corr_close({m});",
             kind="corr_close",
         )
         for m in members
@@ -583,7 +580,7 @@ def _build_corr_sub_reactions(
 def _corr_close_reaction(edge_id: int) -> LFReaction:
     """Shutdown close of an egress edge, in its publisher's reactor."""
     return LFReaction(
-        triggers=["shutdown"], effects=[], body=f"ros2_lf_corr_close({edge_id});",
+        triggers=["shutdown"], effects=[], body=f"rcllf_corr_close({edge_id});",
         kind="corr_close",
     )
 
@@ -609,7 +606,7 @@ def _build_external_sub_reaction(
     # The binding returns how many callbacks ran, each a write.
     ran = "int rcllf_ran = " if stub_effects else ""
     lines = [
-        f"{ran}ros2_lf_invoke_external_sub(self, {_rid_macro(binding_key, cb.name)}, "
+        f"{ran}rcllf_invoke_external_sub(self, {_rid_macro(binding_key, cb.name)}, "
         f'{action}->value);  /* external topic "{topic}" */'
     ]
     lines += [
@@ -630,13 +627,13 @@ def _build_external_sub_reaction(
     )
 
 
-_INVOKE_RID = re.compile(r"ros2_lf_invoke_\w+\(self,\s*(RID_\w+)")
+_INVOKE_RID = re.compile(r"rcllf_invoke_\w+\(self,\s*(RID_\w+)")
 
 
 def output_deadline_arm_line(rid_macro: str, topic: str, bound_ns: int) -> str:
     """The arm call of one publisher's actuation lateness check."""
     esc = topic.replace("\\", "\\\\").replace('"', '\\"')
-    return (f'ros2_lf_output_deadline_arm({rid_macro}, "{esc}", {int(bound_ns)}LL);'
+    return (f'rcllf_output_deadline_arm({rid_macro}, "{esc}", {int(bound_ns)}LL);'
             f"  /* publishers: output_deadline_ns */")
 
 
@@ -651,7 +648,7 @@ def _arm_output_deadlines(
 
     The publish itself is the
     user's ``publish()`` inside the callback that the reaction's
-    ``ros2_lf_invoke_*`` call runs, so the arm line goes right before that
+    ``rcllf_invoke_*`` call runs, so the arm line goes right before that
     call: it tells the binding the bound of each topic this reaction may
     publish, and the binding compares ``lf_time_physical() - lf_time_logical()``
     with it in the publication gate, immediately before the real
@@ -959,13 +956,13 @@ def _with_bna_inputs(node_info: NodeInfo, corr: _NodeCorr) -> _NodeCorr:
 
 
 def _check_sync_inputs(node_info: NodeInfo, corr: _NodeCorr) -> None:
-    """Refuse an ExactTime or ApproximateTime input outside mf-sync/1.
+    """Refuse an ExactTime or ApproximateTime input outside mf-sync/2.
 
     The policy pairs in arrival order, so the converted run is deterministic
     only when every input arrives in logical order: each input an admitted
-    correspondence edge (a legacy edge arrives in wall-clock order) and one common
-    link delay, so a pair published at one tag lands at one tag. The BNA rule
-    (``bna_input_legacy``) applied to the two stock policies.
+    correspondence edge (a legacy edge arrives in wall-clock order) with one
+    link delay d_i, so a sample published at t reaches the policy at t + d_i;
+    the inputs may differ. The BNA rule, for the two stock policies.
     """
     mf = node_info.message_filters
     for sync in mf.synchronizers if mf else []:
@@ -988,22 +985,21 @@ def _check_sync_inputs(node_info: NodeInfo, corr: _NodeCorr) -> None:
                 raise ValueError(
                     f"Node {node_info.class_name!r}: RCLLF-H003 sync_input_legacy:{reason}: "
                     f"{sync.policy} input {member} is not an admitted correspondence "
-                    "edge, so its arrivals have no logical order (domain mf-sync/1)"
+                    "edge, so its arrivals have no logical order (domain mf-sync/2)"
                 )
             delays[member] = corr.sub_delays.get(cb) or {0}
-        if len(set().union(*delays.values())) > 1:
-            listed = ", ".join(f"{m} {'/'.join(str(d) for d in sorted(ds))} ns"
-                               for m, ds in delays.items())
+        mixed = [m for m, ds in delays.items() if len(ds) > 1]
+        if mixed:
+            listed = ", ".join(f"{m} {'/'.join(map(str, sorted(ds)))} ns" for m, ds in delays.items())
             raise ValueError(
-                f"Node {node_info.class_name!r}: RCLLF-H003 sync_input_delay_unequal: "
-                f"{sync.policy} inputs have different link delays ({listed}); give "
-                "both input links one after delay (domain mf-sync/1)"
-            )
+                f"Node {node_info.class_name!r}: RCLLF-H003 sync_input_delay_mixed: "
+                f"{sync.policy} input {mixed[0]} is fed by links with different delays "
+                f"({listed}); give every link into one input the same after delay (domain mf-sync/2)")
 
 
 def _order_sync_drains(node_info: NodeInfo) -> NodeInfo:
     """Declare an ExactTime/ApproximateTime synchronizer's input drains in input
-    order, input 0 first (the mf-sync/1 arrival order).
+    order, input 0 first (the mf-sync/2 arrival order).
 
     Reactions follow ``node_info.callbacks`` order, which is the source order of
     the subscriptions, not the synchronizer's input order. The input callbacks
@@ -1058,7 +1054,7 @@ def _add_bna_reactions(
             f"Node {binding_key!r}: BNA anchor drain is ordered after the candidate drain"
         )
     loop = (
-        f'{{ int64_t bw; while ((bw = ros2_lf_bna_take_wake("{binding_key}")) >= 0) '
+        f'{{ int64_t bw; while ((bw = rcllf_bna_take_wake("{binding_key}")) >= 0) '
         f"{{ lf_schedule({BNA_WAKE_ACTION}, bw); }} }}"
     )
     for drain in drains.values():
@@ -1068,11 +1064,11 @@ def _add_bna_reactions(
     declare = LFReaction(
         triggers=["startup"], effects=[],
         body="\n".join(
-            f'ros2_lf_bna_declare_input("{binding_key}", '
+            f'rcllf_bna_declare_input("{binding_key}", '
             f"{_rid_macro(binding_key, drains[i].rid_name)}, {i});"
             for i in sorted(drains)
         ) + "".join(
-            f"\nros2_lf_bna_input_stamp_lag({_rid_macro(binding_key, drains[i].rid_name)}, "
+            f"\nrcllf_bna_input_stamp_lag({_rid_macro(binding_key, drains[i].rid_name)}, "
             f"{corr.bna_stamp_lag[drains[i].rid_name]}LL);"
             for i in sorted(drains) if drains[i].rid_name in corr.bna_stamp_lag
         ),
@@ -1080,12 +1076,12 @@ def _add_bna_reactions(
     )
     wake = LFReaction(
         triggers=[BNA_WAKE_ACTION], effects=[BNA_WAKE_ACTION],
-        body=f'ros2_lf_bna_wake("{binding_key}");\n{loop}',
+        body=f'rcllf_bna_wake("{binding_key}");\n{loop}',
         kind=BNA_WAKE_KIND,
     )
     close = LFReaction(
         triggers=["shutdown"], effects=[],
-        body=f'ros2_lf_bna_close("{binding_key}");',
+        body=f'rcllf_bna_close("{binding_key}");',
         kind=BNA_CLOSE_KIND,
     )
     last_drain = max(reactions.index(d) for d in drains.values())
@@ -1127,24 +1123,24 @@ def _add_tf2_reactions(
             "so an ingest and a deadline at one tag would have no order"
         )
     loop = (
-        f'{{ int64_t tw; while ((tw = ros2_lf_tf2_take_wake("{binding_key}")) >= 0) '
+        f'{{ int64_t tw; while ((tw = rcllf_tf2_take_wake("{binding_key}")) >= 0) '
         f"{{ lf_schedule({TF2_WAKE_ACTION}, tw); }} }}"
     )
     for r in user:
         lines = r.body.split("\n")
         extra = [loop]
         if names[id(r)] in ingest:
-            extra = [f'ros2_lf_tf2_ingested("{binding_key}");', loop]
+            extra = [f'rcllf_tf2_ingested("{binding_key}");', loop]
         r.body = "\n".join(lines[:-1] + extra + [lines[-1]])
         r.effects.append(TF2_WAKE_ACTION)
     wake = LFReaction(
         triggers=[TF2_WAKE_ACTION], effects=[TF2_WAKE_ACTION],
-        body=f'ros2_lf_tf2_wake("{binding_key}");\n{loop}',
+        body=f'rcllf_tf2_wake("{binding_key}");\n{loop}',
         kind=TF2_WAKE_KIND,
     )
     close = LFReaction(
         triggers=["shutdown"], effects=[],
-        body=f'ros2_lf_tf2_close("{binding_key}");',
+        body=f'rcllf_tf2_close("{binding_key}");',
         kind=TF2_CLOSE_KIND,
     )
     last_user = max(reactions.index(r) for r in user)
@@ -1167,42 +1163,42 @@ def _build_lfc_body(
     published: dict[str, str] | None = None,
     replay: bool = False,
 ) -> str:
-    """Build the lfc-compilable reaction body using ros2_lf_invoke_*.
+    """Build the lfc-compilable reaction body using rcllf_invoke_*.
 
     A subscription (*kind* ``sub``) runs once per write its stub input
     *sub_port* carries at this tag, and every run adds a write to each stub
     effect. With *replay* it also runs at the start tag, before those writes,
     and delivers the sample its publisher published in its constructor.
     """
-    rid_macro = f"RID_{sanitize_lf_identifier(binding_key)}_{sanitize_lf_identifier(cb.name)}"
+    rid_macro = _rid_macro(binding_key, cb.name)
     lines: list[str] = []
     # P17e: count publishes per topic instead of one write per callback run.
     counted = _count_publishes() and kind in ("timer", "sub")
     published = published or {}
 
     if kind == "timer":
-        lines.append(f"ros2_lf_invoke_timer(self, {rid_macro});")
+        lines.append(f"rcllf_invoke_timer(self, {rid_macro});")
     elif kind == "sub":
         topic = sub_topic_map.get(cb.name, "")
         if counted and sub_port:
-            lines.append(f'ros2_lf_invoke_sub_n(self, {rid_macro}, "{topic}", rcllf_k);')
+            lines.append(f'rcllf_invoke_sub_n(self, {rid_macro}, "{topic}", rcllf_k);')
         else:
-            lines.append(f'ros2_lf_invoke_sub(self, {rid_macro}, "{topic}");')
+            lines.append(f'rcllf_invoke_sub(self, {rid_macro}, "{topic}");')
     elif kind == "srv_send":
         # The user's timer/sub callback also calls async_send_request.
-        # ros2_lf_invoke_srv_send re-dispatches to the same user callback.
+        # rcllf_invoke_srv_send re-dispatches to the same user callback.
         svc_name = ""
         if srv_info and cb.service_clients_used:
             for s in cb.service_clients_used:
                 if s in srv_info.async_client_services:
                     svc_name = s
                     break
-        lines.append(f'ros2_lf_invoke_srv_send(self, {rid_macro}, "{svc_name}");')
+        lines.append(f'rcllf_invoke_srv_send(self, {rid_macro}, "{svc_name}");')
     elif kind == "action_goal_send":
         # The user's timer/sub callback calls async_send_goal on an action client.
-        # ros2_lf_invoke_action_goal_send re-dispatches to the same user callback.
+        # rcllf_invoke_action_goal_send re-dispatches to the same user callback.
         action_name = cb.action_clients_used[0] if cb.action_clients_used else ""
-        lines.append(f'ros2_lf_invoke_action_goal_send(self, {rid_macro}, "{action_name}");')
+        lines.append(f'rcllf_invoke_action_goal_send(self, {rid_macro}, "{action_name}");')
     else:
         lines.append(f"/* unknown kind: {kind} */")
 
@@ -1233,7 +1229,7 @@ def _build_lfc_body(
             if replay:
                 topic = sub_topic_map.get(cb.name, "")
                 start = _if_ran(
-                    f'ros2_lf_invoke_sub_replay(self, {rid_macro}, "{topic}");', writes)
+                    f'rcllf_invoke_sub_replay(self, {rid_macro}, "{topic}");', writes)
                 return "\n".join(
                     ["if (lf_time_logical_elapsed() == 0 && lf_tag().microstep == 0) {"]
                     + [f"    {line}" for line in start] + ["}"]
@@ -1306,19 +1302,16 @@ def _build_srv_reactions(
     claim_body = "".join("\n" + _action_claim_line(*c) for c in claims)
     claim_effects = [c[0] for c in claims]
 
-    class_san = sanitize_lf_identifier(
-        binding_key if binding_key is not None else node_info.class_name
-    )
+    owner = binding_key if binding_key is not None else node_info.class_name
 
     # Server reactions: one per ServiceServerInfo
     for ss in node_info.service_servers:
         req_port = service_to_request_port_name(ss.service_name)
         resp_port = service_to_response_port_name(ss.service_name)
-        cb_san = sanitize_lf_identifier(ss.callback)
-        rid_macro = f"RID_{class_san}_{cb_san}"
+        rid_macro = _rid_macro(owner, ss.callback)
         svc_esc = ss.service_name.replace('"', '\\"')
         body = "\n".join(_per_write(req_port, _if_ran(
-            f'ros2_lf_invoke_srv_server(self, {rid_macro}, "{svc_esc}");',
+            f'rcllf_invoke_srv_server(self, {rid_macro}, "{svc_esc}");',
             [_stub_add(resp_port)],
         ))) + claim_body
         tagged.append((ss.callback_group, LFReaction(
@@ -1334,11 +1327,10 @@ def _build_srv_reactions(
             continue
         resp_port = service_to_response_port_name(sc.service_name)
         cb_name = sc.response_callback or f"response_callback_{sanitize_lf_identifier(sc.service_name)}"
-        cb_san = sanitize_lf_identifier(cb_name)
-        rid_macro = f"RID_{class_san}_{cb_san}"
+        rid_macro = _rid_macro(owner, cb_name)
         svc_esc = sc.service_name.replace('"', '\\"')
         body = "\n".join(_per_write(
-            resp_port, [f'ros2_lf_invoke_srv_client_cb(self, {rid_macro}, "{svc_esc}");'],
+            resp_port, [f'rcllf_invoke_srv_client_cb(self, {rid_macro}, "{svc_esc}");'],
         )) + claim_body
         tagged.append((sc.callback_group, LFReaction(
             triggers=[resp_port],
@@ -1352,7 +1344,7 @@ def _build_srv_reactions(
 
 def _names_action(full: str, wanted: str) -> bool:
     """*full* names the action *wanted*: equal but for a leading slash, or
-    *wanted* is its last path segments. The binding's ``names_action`` matches
+    *wanted* is its last path segments. The binding's ``names_suffix`` matches
     a claim to the sent samples the same way."""
     f, w = full.lstrip("/"), wanted.lstrip("/")
     return f == w or f.endswith("/" + w)
@@ -1403,7 +1395,7 @@ def _action_claim_line(port: str, short: str, channel: str) -> str:
     """
     esc = short.replace('"', '\\"')
     return (
-        f'{{ int n = ros2_lf_action_sent("{esc}", {_ACTION_CHANNEL[channel]}); '
+        f'{{ int n = rcllf_action_sent("{esc}", {_ACTION_CHANNEL[channel]}); '
         f"if (n > 0) {{ {_stub_add(port, 'n')} }} }}"
     )
 
@@ -1517,14 +1509,12 @@ def _build_action_reactions(
     count of its own entity that arrived since it last ran.
     """
     tagged: list[tuple[str | None, LFReaction]] = []
-    class_san = sanitize_lf_identifier(
-        binding_key if binding_key is not None else node_info.class_name
-    )
+    owner = binding_key if binding_key is not None else node_info.class_name
 
     def reaction(trigger: str, invoke: str, rid_cb: str, short: str,
                  sends: tuple[str, ...], kind: str,
                  ext: tuple[str, str, int] | None = None) -> LFReaction:
-        rid_macro = f"RID_{class_san}_{sanitize_lf_identifier(rid_cb)}"
+        rid_macro = _rid_macro(owner, rid_cb)
         esc = short.replace('"', '\\"')
         # GetResult runs no user callback, so it sends only the result.
         wide = node_claims if kind != "action_result_server" else []
@@ -1535,7 +1525,7 @@ def _build_action_reactions(
             # ext = (physical action, goal server RID macro, entity)
             trigger, ext_rid, entity = ext
             ext_action = trigger
-            count = f"ros2_lf_action_external_pending(self, {ext_rid}, {entity})"
+            count = f"rcllf_action_external_pending(self, {ext_rid}, {entity})"
         lines = [f'{invoke}(self, {rid_macro}, "{esc}", {count});']
         lines += [_action_claim_line(*c) for c in claims]
         return LFReaction(
@@ -1562,22 +1552,22 @@ def _build_action_reactions(
         def ext(entity: int) -> tuple[str, str, int] | None:
             if short not in external:
                 return None
-            goal_rid = f"RID_{class_san}_{sanitize_lf_identifier(goal_cb)}"
+            goal_rid = _rid_macro(owner, goal_cb)
             return (external_action_server_name(short), goal_rid, entity)
 
         tagged.append((grp, reaction(
-            action_to_goal_req_port_name(name), "ros2_lf_invoke_action_goal_server",
+            action_to_goal_req_port_name(name), "rcllf_invoke_action_goal_server",
             goal_cb, name, ("goal_resp", "feedback", "result"), "action_goal_server",
             ext(0),
         )))
         # GetResult has no user callback.
         tagged.append((grp, reaction(
-            action_to_result_req_port_name(name), "ros2_lf_invoke_action_result_server",
+            action_to_result_req_port_name(name), "rcllf_invoke_action_result_server",
             synth("get_result_callback", short, several_srv), name, ("result",),
             "action_result_server", ext(1),
         )))
         tagged.append((grp, reaction(
-            action_to_cancel_req_port_name(name), "ros2_lf_invoke_action_cancel_server",
+            action_to_cancel_req_port_name(name), "rcllf_invoke_action_cancel_server",
             asrv.cancel_callback or synth("handle_cancel", short, several_srv), name,
             ("cancel_resp", "feedback", "result"), "action_cancel_server", ext(2),
         )))
@@ -1588,8 +1578,7 @@ def _build_action_reactions(
         first_goal = first.goal_callback or synth("handle_goal", first_short, several_srv)
         claims = node_claims
         lines = [
-            "ros2_lf_action_server_shutdown(self, "
-            f"RID_{class_san}_{sanitize_lf_identifier(first_goal)});"
+            f"rcllf_action_server_shutdown(self, {_rid_macro(owner, first_goal)});"
         ]
         lines += [_action_claim_line(*c) for c in claims]
         tagged.append((first.callback_group, LFReaction(
@@ -1617,7 +1606,7 @@ def _build_action_reactions(
              f"cancel_response_callback_{sanitize_lf_identifier(short)}", "action_cancel_cb"),
         ):
             tagged.append((grp, reaction(
-                port, "ros2_lf_invoke_action_client_cb", cb_name, name, _CLIENT_SENDS, kind,
+                port, "rcllf_invoke_action_client_cb", cb_name, name, _CLIENT_SENDS, kind,
             )))
 
     return tagged

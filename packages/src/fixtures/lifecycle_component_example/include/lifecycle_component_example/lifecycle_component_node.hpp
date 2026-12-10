@@ -34,7 +34,7 @@ namespace lifecycle_component_example
 /// The entity placement is deliberate and mirrors `lifecycle_example`: the
 /// publisher is created in `on_configure` and the timer in `on_activate`, so a
 /// node that is never transitioned has literally nothing for
-/// `ros2_lf_bind_node`'s callback-group walk to find. That is what makes the
+/// `rcllf_bind_node`'s callback-group walk to find. That is what makes the
 /// failure silent rather than merely wrong.
 class LifecycleComponentNode : public rclcpp_lifecycle::LifecycleNode
 {

@@ -20,6 +20,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -80,7 +81,7 @@ TEST(SyncOracle, CorpusDirectoryHoldsEveryCase)
   }
   const std::vector<std::string> want = {
     "A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "F1", "N1", "P1",
-    "P2", "P3"};
+    "P2", "P3", "U1", "U2"};
   std::sort(names.begin(), names.end());
   EXPECT_EQ(names, want);
 }
@@ -95,6 +96,41 @@ TEST(SyncOracle, ArrivalOrderIsTickThenInputThenPublishOrder)
   EXPECT_EQ(rows, (std::vector<uint64_t>{0, 1, 2, 3}));
 }
 
+namespace
+{
+
+std::vector<uint64_t> arrival_rows(const sos::Corpus & c)
+{
+  std::vector<uint64_t> rows;
+  for (const auto & r : sos::arrival_order(c)) {
+    rows.push_back(r.row);
+  }
+  return rows;
+}
+
+}  // namespace
+
+TEST(SyncOracle, ArrivalOrderAddsEachInputsDelay)
+{
+  // U1: delays [0, 50] ms, r1 (tick 0, input 1) ties with r2 (tick 1, input 0)
+  // at 50 ms and input 0 goes first. U2: delays [75, 0] ms, hand-derived in u2.yaml.
+  const auto u1 = corpus("u1");
+  const auto u2 = corpus("u2");
+  EXPECT_EQ(u1.delays_ns, (std::array<int64_t, 2>{0, 50000000}));
+  EXPECT_EQ(u2.delays_ns, (std::array<int64_t, 2>{75000000, 0}));
+  EXPECT_EQ(arrival_rows(u1), (std::vector<uint64_t>{0, 2, 1, 3}));
+  EXPECT_EQ(arrival_rows(u2), (std::vector<uint64_t>{1, 3, 0, 5, 2, 4}));
+  EXPECT_EQ(arrival_rows(corpus("b8")), (std::vector<uint64_t>{0, 1, 2, 3}));
+}
+
+TEST(SyncOracle, DelaysMsMustBeTwoNonNegativeValues)
+{
+  EXPECT_THROW(sos::parse_corpus_text("delays_ms: [5]\n"), std::runtime_error);
+  EXPECT_THROW(sos::parse_corpus_text("delays_ms: [1, 2, 3]\n"), std::runtime_error);
+  EXPECT_THROW(sos::parse_corpus_text("delays_ms: [-1, 0]\n"), std::runtime_error);
+  EXPECT_EQ(sos::parse_corpus_text("name: X\n").delays_ns, (std::array<int64_t, 2>{0, 0}));
+}
+
 TEST(SyncOracle, LibraryEqualsTheIndependentlyDerivedExpectBlocks)
 {
   size_t checked = 0;
@@ -103,18 +139,18 @@ TEST(SyncOracle, LibraryEqualsTheIndependentlyDerivedExpectBlocks)
     if (c.kind == "forkjoin" || c.expect.empty()) {
       continue;  // P3 is the join's derivation, N1 is out of the domain
     }
-    const auto got = shorts(sos::run_header(sos::arrival_order(c.rows), c.policy, c.queue));
+    const auto got = shorts(sos::run_header(sos::arrival_order(c), c.policy, c.queue));
     EXPECT_EQ(got, c.expect) << c.name;
     ++checked;
   }
-  EXPECT_EQ(checked, 15u);
+  EXPECT_EQ(checked, 17u);
 }
 
 TEST(SyncOracle, RefEqualsLibraryOnEveryExactCorpusAndQueue)
 {
   for (const auto & f : corpus_files()) {
     const auto c = sos::load_corpus(f);
-    const auto order = sos::arrival_order(c.rows);
+    const auto order = sos::arrival_order(c);
     for (uint32_t q : {1u, 2u, 3u}) {
       EXPECT_EQ(
         shorts(sos::run_ref(order, q, "")), shorts(sos::run_header(order, "exact", q)))
@@ -126,7 +162,7 @@ TEST(SyncOracle, RefEqualsLibraryOnEveryExactCorpusAndQueue)
 TEST(SyncOracle, EachMutantDivergesOnF1AtTheHandDerivedSeq)
 {
   const auto c = corpus("f1");
-  const auto order = sos::arrival_order(c.rows);
+  const auto order = sos::arrival_order(c);
   const auto lib = sos::run_header(order, "exact", c.queue);
   const std::map<std::string, long> want = {  // NOLINT(runtime/int)
     {"first_wins", 1}, {"evict_oldest_arrival", 0}, {"no_clear_old", 3}, {"q_plus1", 0}};

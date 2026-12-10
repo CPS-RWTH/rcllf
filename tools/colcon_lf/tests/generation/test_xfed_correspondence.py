@@ -65,7 +65,7 @@ def _federate(tmp_path: Path, nodes, topics, node_fed: dict[str, str], *, k: int
         out[fed] = {
             "rows": json.loads((gen / f"{FED}_{fed}/correspondence.json").read_text()),
             "lf": (gen / FED / f"lf/{fed}/{fed.capitalize()}.lf").read_text(),
-            "init": (gen / f"{FED}_{fed}/src/ros2_lf_reaction_ids_init.cpp").read_text(),
+            "init": (gen / f"{FED}_{fed}/src/rcllf_reaction_ids_init.cpp").read_text(),
         }
     return out
 
@@ -113,18 +113,18 @@ def test_cross_edge_records_travel_on_the_xcorr_link_not_a_stub(tmp_path):
     assert "pub.data" not in out["top"]
     pub_lf, sub_lf = out["pub"]["lf"], out["sub"]["lf"]
     assert "xcorr_flush" not in pub_lf
-    assert ("{ rcllf_xcorr_t x; if (ros2_lf_corr_send_remote(self, 0, &x) > 0) "
+    assert ("{ rcllf_xcorr_t x; if (rcllf_corr_send_remote(self, 0, &x) > 0) "
             "lf_set(xcorr_e0, x); }") in pub_lf
-    assert "ros2_lf_corr_emit_remote" not in pub_lf
+    assert "rcllf_corr_emit_remote" not in pub_lf
     assert ("if (xcorr_e0->is_present) { int64_t a = "
-            "ros2_lf_corr_arrive_remote(self, 0, &xcorr_e0->value); "
+            "rcllf_corr_arrive_remote(self, 0, &xcorr_e0->value); "
             "if (a >= 0) { w = a; } }") in sub_lf
     # Every reactor level carries the port under one name and type.
     assert pub_lf.count("output xcorr_e0: rcllf_xcorr_t") == 2
     assert "default_group.xcorr_e0 -> xcorr_e0" in pub_lf
     assert "corr_e0" not in pub_lf.replace("xcorr_e0", "")
     # The egress federate closes its edge at shutdown.
-    assert "ros2_lf_corr_close(0);" in pub_lf
+    assert "rcllf_corr_close(0);" in pub_lf
 
 
 def test_flush_switch_edge_is_admitted_and_sends_through_the_flush(tmp_path, flush_on):
@@ -137,11 +137,11 @@ def test_flush_switch_edge_is_admitted_and_sends_through_the_flush(tmp_path, flu
     assert (eg["status"], eg["reason"]) == ("admitted", None), eg
     assert "pub.xcorr_g0 -> sub.xcorr_g0 after 4999999 nsec" in out["top"], out["top"]
     pub_lf = out["pub"]["lf"]
-    assert ("if (ros2_lf_corr_flush_due(0) && lf_schedule(xcorr_flush_e0, NSEC(1)) <= 0) "
-            "{ ros2_lf_corr_flush_refused(0); }") in pub_lf
-    assert ("{ rcllf_xcorr_t x; if (ros2_lf_corr_flush_remote(self, 0, &x) > 0) "
+    assert ("if (rcllf_corr_flush_due(0) && lf_schedule(xcorr_flush_e0, NSEC(1)) <= 0) "
+            "{ rcllf_corr_flush_refused(0); }") in pub_lf
+    assert ("{ rcllf_xcorr_t x; if (rcllf_corr_flush_remote(self, 0, &x) > 0) "
             "lf_set(xcorr_e0, x); }") in pub_lf
-    assert "ros2_lf_corr_send_remote" not in pub_lf
+    assert "rcllf_corr_send_remote" not in pub_lf
 
 
 def test_ingress_port_reaches_the_group_under_its_port_name(tmp_path):
@@ -186,13 +186,13 @@ def test_ingress_drain_is_triggered_by_its_xcorr_port(tmp_path):
     body = on_port[0][1]
     # Files the records, drains at this tag when they are due or the wake is
     # here, then re-arms, in that order; the re-arm stays the last line.
-    arrive = body.index("ros2_lf_corr_arrive_remote(self, 0, &xcorr_e0->value)")
+    arrive = body.index("rcllf_corr_arrive_remote(self, 0, &xcorr_e0->value)")
     gate = body.index("if (w == 0 || corr_drain_e0->is_present) {")
-    drain = body.index('w = ros2_lf_corr_drain(self, 0, RID_SubNode_on_data, "data");')
+    drain = body.index('w = rcllf_corr_drain(self, 0, RID_SubNode_on_data, "data");')
     assert arrive < gate < drain, body
     assert body.strip().splitlines()[-1].strip() == (
         "if (w >= 0 && lf_schedule(corr_drain_e0, w) <= 0) "
-        "{ ros2_lf_corr_schedule_refused(0); }"), body
+        "{ rcllf_corr_schedule_refused(0); }"), body
     assert body.count("lf_schedule(") == 1, body
 
 
@@ -207,16 +207,16 @@ def test_cross_federate_fan_in_drains_both_members_in_one_reaction(tmp_path):
     assert sorted((r["status"], r["role"]) for r in rows) == [("admitted", "ingress")] * 2, rows
     ids = sorted(r["id"] for r in rows)
     group = _reactor(out["back"]["lf"], "SubNode_DefaultGroup")
-    drains = [(t, b) for t, b in _reactions(group) if "ros2_lf_corr_drain(" in b]
+    drains = [(t, b) for t, b in _reactions(group) if "rcllf_corr_drain(" in b]
     assert len(drains) == 1, group
     trig, body = drains[0]
     lead = ids[0]
     assert trig == ", ".join([f"corr_drain_e{lead}"] + [f"xcorr_e{e}" for e in ids]), \
         f"{_STOP_BUG}:\n{group}"
     for e in ids:
-        assert f"ros2_lf_corr_arrive_remote(self, {e}, &xcorr_e{e}->value)" in body, body
+        assert f"rcllf_corr_arrive_remote(self, {e}, &xcorr_e{e}->value)" in body, body
     assert not [t for t, b in _reactions(group)
-                if "ros2_lf_corr_arrive_remote" in b and "ros2_lf_corr_drain(" not in b], \
+                if "rcllf_corr_arrive_remote" in b and "rcllf_corr_drain(" not in b], \
         f"{_STOP_BUG}:\n{group}"
 
 
@@ -231,7 +231,7 @@ def test_cross_edge_join_deferred_is_set_on_the_ingress_row_only(tmp_path):
     # egress row has no join and must not carry the opt-in.
     out = _pubsub(tmp_path, deferred_join={("sub", "data")})
     assert "set_corr_edge_deferred" not in out["pub"]["init"], out["pub"]["init"]
-    assert "  ros2_lf_binding::set_corr_edge_deferred(0);" in out["sub"]["init"].splitlines(), (
+    assert "  rcllf_binding::set_corr_edge_deferred(0);" in out["sub"]["init"].splitlines(), (
         out["sub"]["init"])
 
 
@@ -292,7 +292,7 @@ def test_tardy_drop_is_set_on_the_decentralized_ingress_row_only(tmp_path, coord
     out = _pubsub(tmp_path, coordination=coordination)
     assert "set_corr_edge_tardy_drop" not in out["pub"]["init"], out["pub"]["init"]
     lines = out["sub"]["init"].splitlines()
-    assert ("  ros2_lf_binding::set_corr_edge_tardy_drop(0);" in lines) == (
+    assert ("  rcllf_binding::set_corr_edge_tardy_drop(0);" in lines) == (
         coordination == "decentralized"), out["sub"]["init"]
 
 @pytest.mark.parametrize("coordination,after_delay,expected", [
@@ -309,7 +309,7 @@ def test_zero_link_is_set_on_the_centralized_zero_delay_egress_row_only(
     out = _pubsub(tmp_path, coordination=coordination, after_delay=after_delay)
     assert "set_corr_edge_zero_link" not in out["sub"]["init"], out["sub"]["init"]
     lines = out["pub"]["init"].splitlines()
-    assert ("  ros2_lf_binding::set_corr_edge_zero_link(0);" in lines) == expected, (
+    assert ("  rcllf_binding::set_corr_edge_zero_link(0);" in lines) == expected, (
         out["pub"]["init"])
 
 
@@ -321,7 +321,7 @@ def test_control_stop_is_set_on_the_ingress_row_only(tmp_path, stop):
     out = _pubsub(tmp_path, control_failure_stop=stop)
     assert "set_corr_edge_control_stop" not in out["pub"]["init"], out["pub"]["init"]
     lines = out["sub"]["init"].splitlines()
-    assert ("  ros2_lf_binding::set_corr_edge_control_stop(0);" in lines) == stop, (
+    assert ("  rcllf_binding::set_corr_edge_control_stop(0);" in lines) == stop, (
         out["sub"]["init"])
 
 
@@ -373,16 +373,16 @@ def test_zero_after_cross_edge_sends_at_the_publishing_tag(tmp_path):
     assert "pub.data" not in out["top"]
     pub_lf, sub_lf = out["pub"]["lf"], out["sub"]["lf"]
     assert "xcorr_flush" not in pub_lf and "NSEC(1)" not in pub_lf, pub_lf
-    assert "ros2_lf_corr_flush_due" not in pub_lf
+    assert "rcllf_corr_flush_due" not in pub_lf
     timer = pub_lf[pub_lf.index("reaction(t_tick)"):]
     head, body = timer.split("{=", 1)
     assert "xcorr_e0" in head, head
-    assert ("{ rcllf_xcorr_t x; if (ros2_lf_corr_send_remote(self, 0, &x) > 0) "
+    assert ("{ rcllf_xcorr_t x; if (rcllf_corr_send_remote(self, 0, &x) > 0) "
             "lf_set(xcorr_e0, x); }") in body.split("=}")[0]
     assert ("if (xcorr_e0->is_present) { int64_t a = "
-            "ros2_lf_corr_arrive_remote(self, 0, &xcorr_e0->value); "
+            "rcllf_corr_arrive_remote(self, 0, &xcorr_e0->value); "
             "if (a >= 0) { w = a; } }") in sub_lf
-    assert "ros2_lf_corr_close(0);" in pub_lf
+    assert "rcllf_corr_close(0);" in pub_lf
 
 
 def test_zero_after_relay_sends_from_its_drain(tmp_path):
@@ -404,7 +404,7 @@ def test_zero_after_relay_sends_from_its_drain(tmp_path):
     drain = group[group.index(f"reaction(corr_drain_e{local['id']}, corr_e{local['id']})"):]
     drain = drain[:drain.index("=}")]
     assert f"xcorr_e{e}" in drain.splitlines()[0]
-    assert f"ros2_lf_corr_send_remote(self, {e}, &x)" in drain
+    assert f"rcllf_corr_send_remote(self, {e}, &x)" in drain
 
 
 def test_one_ns_after_is_refused_on_a_flush_edge(tmp_path, flush_on):
@@ -459,13 +459,13 @@ def test_relay_publisher_is_admitted_with_a_flush(tmp_path, flush_on):
     drain = group[group.index(f"reaction(corr_drain_e{lid}, corr_e{lid})"):]
     drain = drain[:drain.index("=}")]
     assert f"xcorr_flush_e{e}" in drain.splitlines()[0]
-    assert f"ros2_lf_corr_flush_due({e})" in drain
+    assert f"rcllf_corr_flush_due({e})" in drain
     assert f"xcorr_e{e}" not in drain.replace(f"xcorr_flush_e{e}", "")
     # The flush is the reactor's first reaction, so at t + 1 ns it sends the
     # records of t before any reaction of t + 1 ns commits new ones.
     first = group[group.index("reaction("):]
     assert first.startswith(f"reaction(xcorr_flush_e{e}) rcllf_bound -> xcorr_e{e} {{=")
-    assert f"ros2_lf_corr_flush_remote(self, {e}, &x)" in first.split("=}")[0]
+    assert f"rcllf_corr_flush_remote(self, {e}, &x)" in first.split("=}")[0]
 
 
 def test_flush_reaction_gets_no_reaction_id(tmp_path, flush_on):
@@ -492,12 +492,12 @@ def test_legacy_cross_output_is_guarded(tmp_path):
     out = _legacy_decentralized(tmp_path)
     fed = _reactor(out["pub"]["lf"], "Pub")
     # The link carries the tag log events, packed by a reaction.
-    assert 'ros2_lf_xtag_pack("/data", "data", pub.data->value, &rcllf_x);' in fed, fed
-    assert 'reaction(pub.data) {=\n        ros2_lf_xfed_legacy_sent("data", ' in fed
+    assert 'rcllf_xtag_pack("/data", "data", pub.data->value, &rcllf_x);' in fed, fed
+    assert 'reaction(pub.data) {=\n        rcllf_xfed_legacy_sent("data", ' in fed
 
 
 def _guard_limit(lf: str) -> int:
-    m = re.search(r'ros2_lf_xfed_legacy_sent\("data", (\d+)\);', lf)
+    m = re.search(r'rcllf_xfed_legacy_sent\("data", (\d+)\);', lf)
     assert m, "legacy guard call without a per-time limit"
     return int(m.group(1))
 
@@ -521,12 +521,12 @@ def test_zero_after_legacy_output_is_not_guarded(tmp_path):
     # `after 0` keeps the microsteps apart, so there is nothing to collapse
     # (and the edge is admitted, not legacy).
     out = _pubsub(tmp_path, overrides=[AfterOverride("pub.data", "sub.data", 0)])
-    assert "ros2_lf_xfed_legacy_sent" not in out["pub"]["lf"]
+    assert "rcllf_xfed_legacy_sent" not in out["pub"]["lf"]
 
 
 def test_admitted_cross_output_is_not_guarded(tmp_path):
     out = _pubsub(tmp_path)
-    assert "ros2_lf_xfed_legacy_sent" not in out["pub"]["lf"]
+    assert "rcllf_xfed_legacy_sent" not in out["pub"]["lf"]
 
 
 def test_burst_above_the_record_cap_is_refused(tmp_path):
@@ -755,7 +755,7 @@ def _close_before_user(lf: str) -> list[str]:
         name = block.split(None, 1)[0]
         closed = False
         for head, body in re.findall(r"reaction\(([^)]*)\)[^{]*\{=(.*?)=\}", block, re.S):
-            if "ros2_lf_corr_close(" in body:
+            if "rcllf_corr_close(" in body:
                 closed = True
             elif closed and head != "shutdown":
                 late.append(f"{name}: reaction({head})")
@@ -820,9 +820,9 @@ def test_decentralized_bna_input_is_admitted(tmp_path):
     rows = out["dst"]["rows"]
     assert [(r["topic"], r["status"], r["role"]) for r in rows] == [
         ("/a", "admitted", "ingress"), ("/b", "admitted", "ingress")]
-    assert "ros2_lf_bna_declare_input(" in out["dst"]["lf"]
+    assert "rcllf_bna_declare_input(" in out["dst"]["lf"]
     # Opt-in: without max_stamp_lag no stamp bound is declared.
-    assert "ros2_lf_bna_input_stamp_lag" not in out["dst"]["lf"]
+    assert "rcllf_bna_input_stamp_lag" not in out["dst"]["lf"]
 
 
 def test_decentralized_bna_input_declares_its_stamp_lag(tmp_path):
@@ -831,8 +831,8 @@ def test_decentralized_bna_input_declares_its_stamp_lag(tmp_path):
     out = _bna_federation(tmp_path, "decentralized",
                           max_stamp_lag_ns={("fuse", "b"): 20_000_000})
     lf = out["dst"]["lf"]
-    lags = [ln.strip() for ln in lf.splitlines() if "ros2_lf_bna_input_stamp_lag" in ln]
-    assert lags == ["ros2_lf_bna_input_stamp_lag(RID_FuseNode_cb_via_sub_b, 20000000LL);"], lags
+    lags = [ln.strip() for ln in lf.splitlines() if "rcllf_bna_input_stamp_lag" in ln]
+    assert lags == ["rcllf_bna_input_stamp_lag(RID_FuseNode_cb_via_sub_b, 20000000LL);"], lags
 
 
 def test_centralized_bna_input_is_admitted(tmp_path):

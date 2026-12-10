@@ -12,7 +12,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from lf_eval.metrics.drops import classify_reader, collect_drop_counts, window_counts
-from lf_eval.output_check import accounting_window, delivery_reasons
 from lf_eval.reader.events import TraceEvent
 
 
@@ -55,9 +54,6 @@ def test_a_loss_inside_the_reader_poll_gap_is_not_after_both_match():
     assert (d.get("within_match_resolution", 0), d["after_both_match"]) == (1, 1), (
         "a loss inside the match probe's poll gap counted as after_both_match: the trace cannot "
         f"show that both sides had matched when it was published, got {d}")
-    # Still a failure, like every loss after the earliest possible match.
-    assert delivery_reasons("/a", SimpleNamespace(subscribers=1), {"/a->Visualizer": rc}) == [
-        "lost:/a->Visualizer:2"]
 
 
 def test_a_loss_inside_the_writer_poll_gap_is_not_after_both_match():
@@ -84,16 +80,11 @@ def test_the_event_time_classifies_what_the_poll_could_not():
 
 
 def test_the_run_reports_which_source_timed_each_match():
-    from lf_eval.output_check import match_source_summary
-
     counts, _rc = _gap_run(9_042_180, 15, 7_686_759, 1_057, lost=(9_042_194,), source="event")
     assert counts.match_sources == {"event": 2}
-    assert match_source_summary(counts.match_sources)["source"] == "event"
     # Traces from the poll-only probe carry no source field and read as poll.
     counts, _rc = _gap_run(9_043_226, 1_061, 7_686_759, 1_057, lost=(9_042_194,))
     assert counts.match_sources == {"poll": 2}
-    assert match_source_summary({"event": 3, "poll": 1}) == {"source": "mixed", "event": 3, "poll": 1}
-    assert match_source_summary({})["source"] == "none"
 
 
 def test_the_window_and_the_dict_carry_the_class():
@@ -101,8 +92,6 @@ def test_the_window_and_the_dict_carry_the_class():
     assert rc.to_dict()["within_match_resolution"] == 1
     assert window_counts(rc, 9_050_000, None).window_dict()["within_match_resolution"] == 0
     assert window_counts(rc, 0, None).window_dict()["within_match_resolution"] == 1
-    win = accounting_window(counts, [rc])
-    assert (win["within_match_resolution"], win["after_both_match"]) == (1, 1)
 
 
 def test_without_detection_times_the_split_is_the_old_one():
@@ -125,8 +114,6 @@ def test_a_writer_event_just_before_the_reader_init_trace_still_bounds_the_write
     assert (d["before_writer_match"], d["within_match_resolution"], d["after_both_match"]) == (0, 1, 0), (
         "a writer matched event traced just before rcl_subscription_init left the loss without a "
         f"writer bound, reported as a writer the probe did not see, got {d}")
-    assert delivery_reasons("/a", SimpleNamespace(subscribers=1), {"/a->Visualizer": rc}) == [
-        "lost:/a->Visualizer:1"]
 
 
 def test_a_loss_without_a_reader_detection_is_not_after_both_match():
@@ -138,8 +125,6 @@ def test_a_loss_without_a_reader_detection_is_not_after_both_match():
         "a loss with a writer increase but no reader detection counted as after_both_match: the "
         f"trace cannot show the reader matched, got {d}")
     assert (rc.before_match, rc.before_writer_match, rc.within_match_resolution) == (0, 0, 0)
-    assert delivery_reasons("/a", SimpleNamespace(subscribers=1), {"/a->Visualizer": rc}) == [
-        "lost:/a->Visualizer:1"]
 
 
 def test_bounds_only_callers_keep_the_old_split():

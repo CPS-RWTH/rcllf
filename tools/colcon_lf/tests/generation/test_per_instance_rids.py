@@ -209,8 +209,8 @@ class TestPerInstanceReactorDefinitions:
         # First line binds; the rest write the groups' bind ports.
         bodies = {r.startup_body.splitlines()[0] for r in lf_system.reactors if r.startup_body}
         assert bodies == {
-            'ros2_lf_bind_node(self, "SensorNode__robot_1_sensor");',
-            'ros2_lf_bind_node(self, "SensorNode__sim_sensor");',
+            'rcllf_bind_node(self, "SensorNode__robot_1_sensor");',
+            'rcllf_bind_node(self, "SensorNode__sim_sensor");',
         }
 
     def test_disjoint_rid_ranges(self):
@@ -284,7 +284,7 @@ class TestSingleInstanceRegression:
         assert "SensorNode__" not in lf_text
         assert "SensorNode__" not in header
         assert {row[1] for row in rid_table} == {"SensorNode"}
-        assert 'ros2_lf_bind_node(self, "SensorNode");' in lf_text
+        assert 'rcllf_bind_node(self, "SensorNode");' in lf_text
 
     @pytest.mark.skipif(
         not _ALL_FEATURES_JSON.is_file(), reason="lf-analysis fixtures not present"
@@ -394,15 +394,15 @@ class TestFactoryEmission:
 
     def test_registrations_are_instance_keyed(self):
         cpp = emit_node_factories_cpp(self._entries())
-        assert cpp.count("ros2_lf_register_node(") == 2
+        assert cpp.count("rcllf_register_node(") == 2
         assert '"SensorNode__robot_1_sensor"' in cpp
         assert '"SensorNode__sim_sensor"' in cpp
         # The class-keyed registration that used to clobber is gone.
-        assert 'ros2_lf_register_node("SensorNode"' not in cpp
+        assert 'rcllf_register_node("SensorNode"' not in cpp
         # Each registration names its class, so the runtime's "not in
         # registry" check matches the class, not a key prefix.
-        assert 'ros2_lf_register_node("SensorNode__robot_1_sensor", "SensorNode", ' in cpp
-        assert 'ros2_lf_register_node("SensorNode__sim_sensor", "SensorNode", ' in cpp
+        assert 'rcllf_register_node("SensorNode__robot_1_sensor", "SensorNode", ' in cpp
+        assert 'rcllf_register_node("SensorNode__sim_sensor", "SensorNode", ' in cpp
 
     def test_each_construction_runs_in_its_binding_key_scope(self):
         # The subscription gate deepens the reader of an admitted
@@ -410,9 +410,9 @@ class TestFactoryEmission:
         # the scope must open before the node is constructed in each block.
         cpp = emit_node_factories_cpp(self._entries())
         for key in ("SensorNode__robot_1_sensor", "SensorNode__sim_sensor"):
-            scope = f'Ros2LfNodeConstructionScope ros2_lf_scope("{key}");'
+            scope = f'RcllfNodeConstructionScope rcllf_scope("{key}");'
             assert cpp.count(scope) == 1
-            assert cpp.index(scope) < cpp.index(f'ros2_lf_register_node("{key}"')
+            assert cpp.index(scope) < cpp.index(f'rcllf_register_node("{key}"')
 
     def test_node_options_remaps_carry_launch_identity(self):
         cpp = emit_node_factories_cpp(self._entries())
@@ -439,14 +439,14 @@ class TestFactoryEmission:
     def test_construct_node_helper_does_not_hard_type_rclcpp_node(self):
         """The shared helper must be base-class-agnostic.
 
-        Before the fix, ``ros2_lf_construct_node`` returned
+        Before the fix, ``rcllf_construct_node`` returned
         ``std::shared_ptr<rclcpp::Node>``, which cannot bind a
         ``LifecycleNode``-derived ``std::make_shared<C>(...)`` result. The
         return type must be auto-deducible (``std::shared_ptr<C>`` / a bare
         ``auto``) so the same template works for any node base.
         """
         cpp = emit_node_factories_cpp(self._entries())
-        assert "std::shared_ptr<rclcpp::Node> ros2_lf_construct_node(" not in cpp
+        assert "std::shared_ptr<rclcpp::Node> rcllf_construct_node(" not in cpp
 
     def test_lifecycle_node_registration_does_not_declare_rclcpp_node_ptr(self):
         """A LifecycleNode entry must not produce a shared_ptr<rclcpp::Node> binding.
@@ -457,8 +457,8 @@ class TestFactoryEmission:
         """
         cpp = emit_node_factories_cpp(self._lifecycle_entry())
         assert "LifecycleExampleNode" in cpp
-        assert "ros2_lf_register_node" in cpp
-        assert "std::shared_ptr<rclcpp::Node> ros2_lf_construct_node(" not in cpp
+        assert "rcllf_register_node" in cpp
+        assert "std::shared_ptr<rclcpp::Node> rcllf_construct_node(" not in cpp
         # No local variable/binding narrows the constructed lifecycle node to
         # rclcpp::Node before registration.
         assert "std::shared_ptr<rclcpp::Node>" not in cpp
@@ -468,7 +468,7 @@ class TestFactoryEmission:
         mixed = self._entries() + self._lifecycle_entry()
         cpp = emit_node_factories_cpp(mixed)
         assert cpp.count("template<typename C>") == 1
-        assert cpp.count("ros2_lf_construct_node<") == 3
+        assert cpp.count("rcllf_construct_node<") == 3
 
     def test_factory_entries_passes_base_class_through(self):
         """``_factory_entries`` must carry ``NodeInfo.base_class`` into the entry dict.
@@ -613,7 +613,7 @@ class TestFederationConsistency:
             )
             assert {row[1] for row in table} == {system_keys[node_key]}
             assert emit_lf_system(lf_system).count(
-                f'ros2_lf_bind_node(self, "{system_keys[node_key]}");'
+                f'rcllf_bind_node(self, "{system_keys[node_key]}");'
             ) == 1
 
     def test_whole_table_rule_one_row_per_model_subscription(self):

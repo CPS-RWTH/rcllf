@@ -113,7 +113,7 @@ def class_rows(lf_system: LFSystem) -> list[tuple[str, int, int]]:
 
 
 def emit_cpp(lf_system: LFSystem | None) -> tuple[list[str], list[str]]:
-    """``(includes, body lines)`` for ros2_lf_reaction_ids_init.cpp."""
+    """``(includes, body lines)`` for rcllf_reaction_ids_init.cpp."""
     if lf_system is None:
         return [], []
 
@@ -123,18 +123,18 @@ def emit_cpp(lf_system: LFSystem | None) -> tuple[list[str], list[str]]:
     ports = port_rows(lf_system)
     # lfc's own class .cpp includes schedule.h first: the class header carries
     # the top-level preamble, whose wake thunks call lf_schedule.
-    includes = ['#include <cstddef>', '#include "ros2_lf_binding/readback_api.h"',
+    includes = ['#include <cstddef>', '#include "rcllf_binding/readback_api.h"',
                 'extern "C" {', '#include "include/api/schedule.h"', '}']
     includes += [f'#include "{lfc_class_name(c)}.h"' for c in sorted({c for c, _ in ports})]
-    body = [f"  ros2_lf_binding::register_lf_class({q(c)}, {n}, {k});"
+    body = [f"  rcllf_binding::register_lf_class({q(c)}, {n}, {k});"
             for c, n, k in class_rows(lf_system)]
     for cls, port in ports:
         c = lfc_class_name(cls)
-        body.append(f"  ros2_lf_binding::register_lf_port({q(c)}, "
+        body.append(f"  rcllf_binding::register_lf_port({q(c)}, "
                     f"offsetof({c}_self_t, _lf__{port}), {q(port)});")
     for row in link_rows(lf_system):
         body.append(
-            "  ros2_lf_binding::register_lf_link({"
+            "  rcllf_binding::register_lf_link({"
             + ", ".join(q(row[k]) for k in ("kind", "src", "dst", "name", "carrier",
                                             "src_instance", "dst_instance", "dst_port"))
             + f", {row['edge']}}});")

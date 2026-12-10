@@ -500,7 +500,7 @@ def _validate_timers(
     return out
 
 
-# ros2_lf_tf2_config fills a char[256] including the terminator.
+# rcllf_tf2_config fills a char[256] including the terminator.
 TF2_ON_TIMEOUT_MAX = 255
 
 
@@ -549,7 +549,7 @@ def _validate_tf2(
                              f"'fallback:<name>' (printable ASCII, no quote, backslash or "
                              f"space), got {val!r}")
         # The runtime hook copies the value into a 256-byte buffer
-        # (ros2_lf_tf2_config); a longer one would throw at node construction.
+        # (rcllf_tf2_config); a longer one would throw at node construction.
         if len(val) > TF2_ON_TIMEOUT_MAX:
             raise ValueError(f"{where}.{KEY_TF2_ON_TIMEOUT} is {len(val)} characters, "
                              f"longer than the runtime limit of {TF2_ON_TIMEOUT_MAX}")

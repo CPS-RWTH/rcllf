@@ -46,7 +46,7 @@ BIND_PORT = "rcllf_bound"
 
 
 # Publication correspondence (D4): LF type of an admitted edge's
-# port (typedef in ros2_lf_binding.h) and the reaction kinds that get no RID.
+# port (typedef in rcllf_binding.h) and the reaction kinds that get no RID.
 CORR_PORT_TYPE = "rcllf_corr_t"
 
 
@@ -91,7 +91,7 @@ TF2_WAKE_ACTION = "tf2_wake"
 
 # The startup wake that arms a subscription's logical deadline
 # window (the drain at (start, 1)); it needs no RID and no bound node (its one
-# binding call, ros2_lf_corr_claim_wake, reads neither).
+# binding call, rcllf_corr_claim_wake, reads neither).
 CORR_SILENCE_ARM_KIND = "corr_silence_arm"
 
 
@@ -114,7 +114,7 @@ def corr_port_name(edge_id: int) -> str:
 
 
 # A cross-federate edge carries the records themselves (D1), in a
-# fixed-size struct of at most RCLLF_XCORR_MAX records (ros2_lf_binding.h).
+# fixed-size struct of at most RCLLF_XCORR_MAX records (rcllf_binding.h).
 XCORR_PORT_TYPE = "rcllf_xcorr_t"
 
 
@@ -123,7 +123,7 @@ XFED_RECORD_CAP = 8
 
 # A legacy stub topic link across federates carries its
 # write count together with the writer's tag log events since its last
-# trigger, so the receiver's take drops a late sample by tag (ros2_lf_binding.h).
+# trigger, so the receiver's take drops a late sample by tag (rcllf_binding.h).
 XTAG_PORT_TYPE = "rcllf_xtag_t"
 
 
@@ -192,8 +192,8 @@ class _NodeCorr:
     # BNA input callbacks (lf_clock stamps) -> declared max_stamp_lag ns.
     bna_stamp_lag: dict[str, int] = field(default_factory=dict)
     # Subscription callback -> the link delays d in ns of every
-    # admitted edge into it (a fan-in group may mix them; the mf-sync/1 domain
-    # needs one common d over all edges into the inputs).
+    # admitted edge into it (a fan-in group may mix them; the mf-sync/2 domain
+    # needs one d per synchronizer input).
     sub_delays: dict[str, set[int]] = field(default_factory=dict)
     # A legacy edge carries no subscription callback, so its reason
     # is also kept per subscribed topic for the sync input refusal.
@@ -248,13 +248,13 @@ _NO_CORR = _NodeCorr()
 
 # Every action channel is a counted port. A reaction raises it by
 # the number of samples the binding saw it send on that channel during this
-# invocation (ros2_lf_action_sent, fed by the executable-side action gate), so
+# invocation (rcllf_action_sent, fed by the executable-side action gate), so
 # a port event exists only for a real send and carries how many samples the
 # receiving reaction takes. There are no poll timers.
 ACTION_PORT_TYPE = "int"
 
 
-# rcllf_action_channel values (ros2_lf_binding/action_gate_api.h).
+# rcllf_action_channel values (rcllf_binding/action_gate_api.h).
 _ACTION_CHANNEL = {
     "goal_req": "RCLLF_ACTION_GOAL_REQ",
     "result_req": "RCLLF_ACTION_RESULT_REQ",
@@ -310,12 +310,12 @@ def _count_publishes() -> bool:
 
     A timer or subscription callback raises each publisher stub port by the
     publishes the binding saw on that topic during the invoke
-    (``ros2_lf_topic_sent``), so a callback that publishes nothing triggers
+    (``rcllf_topic_sent``), so a callback that publishes nothing triggers
     nothing downstream, and the subscription invoke learns how many writes of
-    its trigger remain (``ros2_lf_invoke_sub_n``), which the take debt rule
+    its trigger remain (``rcllf_invoke_sub_n``), which the take debt rule
     needs. ``RCLLF_COUNT_PUBLISHES=0`` at generation time restores one write
     per callback run, for nodes that publish from threads the binding does not
-    see. Their subscriptions then call ``ros2_lf_invoke_sub``, whose misses owe
+    see. Their subscriptions then call ``rcllf_invoke_sub``, whose misses owe
     no debt, because an empty trigger looks like a late payload (P17f).
     """
     return os.environ.get("RCLLF_COUNT_PUBLISHES", "") != "0"
@@ -325,7 +325,7 @@ def _sent_add(port: str, rid_macro: str, topic: str) -> str:
     """Raise stub *port* by the publishes on *topic* of the last invoke (P17e)."""
     esc = topic.replace('"', '\\"')
     return (
-        f'{{ int n = ros2_lf_topic_sent({rid_macro}, "{esc}"); '
+        f'{{ int n = rcllf_topic_sent({rid_macro}, "{esc}"); '
         f"if (n > 0) {{ {_stub_add(port, 'n')} }} }}"
     )
 
@@ -339,7 +339,7 @@ def _service_sent_add(port: str, rid_macro: str, service: str) -> str:
     """
     esc = service.replace('"', '\\"')
     return (
-        f'{{ int n = ros2_lf_service_sent({rid_macro}, "{esc}"); '
+        f'{{ int n = rcllf_service_sent({rid_macro}, "{esc}"); '
         f"if (n > 0) {{ {_stub_add(port, 'n')} }} }}"
     )
 

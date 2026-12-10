@@ -176,26 +176,21 @@ class TestBasicComponents:
         info = cmake("basic_components")
         assert info.libraries["basic_components"].type == "SHARED"
 
-    def test_all_eight_plugins_registered(self, cmake):
+    def test_all_three_plugins_registered(self, cmake):
         info = cmake("basic_components")
         plugins = info.libraries["basic_components"].component_plugins
-        assert len(plugins) == 8
+        assert len(plugins) == 3
         expected = [
             "basic_components::TimerPublisherNode",
             "basic_components::RelayNode",
-            "basic_components::TimerAndSubscriptionNode",
             "basic_components::ListenerNode",
-            "basic_components::TimerOnlyNode",
-            "basic_components::DualListenerNode",
-            "basic_components::DualTimerPublisherNode",
-            "basic_components::DualSubscriptionTimerPublisherNode",
         ]
         assert plugins == expected
 
-    def test_all_eight_sources(self, cmake):
+    def test_all_three_sources(self, cmake):
         info = cmake("basic_components")
         sources = info.libraries["basic_components"].sources
-        assert len(sources) == 8
+        assert len(sources) == 3
 
     def test_no_executables(self, cmake):
         info = cmake("basic_components")

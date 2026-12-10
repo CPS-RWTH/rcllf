@@ -90,8 +90,8 @@ Step 3/4: colcon lf-generate
   -> /workspace/packages/lf-analysis/pubsub_example/bringup/exec_config.json
   -> /workspace/packages/lf-analysis/pubsub_example/bringup/resolved_model.json (claim_status=supported)
   -> /workspace/packages/lf-analysis/pubsub_example/bringup/lf/Bringup.lf
-  -> /workspace/packages/lf-analysis/pubsub_example/bringup/lf/include/ros2_lf_reaction_ids.h
-  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_bringup/src/ros2_lf_reaction_ids_init.cpp
+  -> /workspace/packages/lf-analysis/pubsub_example/bringup/lf/include/rcllf_reaction_ids.h
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_bringup/src/rcllf_reaction_ids_init.cpp
   -> /workspace/packages/lf-analysis/pubsub_example/bringup/rcllf_trace_manifest.json (sha256 b85eccdbc92b)
   -> /workspace/packages/lf-generated/lf_generated_pubsub_example_bringup/ (lfc package)
 --- /workspace/packages/lf-analysis/pubsub_example/long_names/system.json ---
@@ -99,8 +99,8 @@ Step 3/4: colcon lf-generate
   -> /workspace/packages/lf-analysis/pubsub_example/long_names/exec_config.json
   -> /workspace/packages/lf-analysis/pubsub_example/long_names/resolved_model.json (claim_status=supported)
   -> /workspace/packages/lf-analysis/pubsub_example/long_names/lf/LongNames.lf
-  -> /workspace/packages/lf-analysis/pubsub_example/long_names/lf/include/ros2_lf_reaction_ids.h
-  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_longnames/src/ros2_lf_reaction_ids_init.cpp
+  -> /workspace/packages/lf-analysis/pubsub_example/long_names/lf/include/rcllf_reaction_ids.h
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_longnames/src/rcllf_reaction_ids_init.cpp
   -> /workspace/packages/lf-analysis/pubsub_example/long_names/rcllf_trace_manifest.json (sha256 87ab7c100fee)
   -> /workspace/packages/lf-generated/lf_generated_pubsub_example_longnames/ (lfc package)
 --- /workspace/packages/lf-analysis/pubsub_example/publisher_node/system.json ---
@@ -108,8 +108,8 @@ Step 3/4: colcon lf-generate
   -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/exec_config.json
   -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/resolved_model.json (claim_status=supported)
   -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/lf/PublisherNodeSystem.lf
-  -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/lf/include/ros2_lf_reaction_ids.h
-  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_publishernodesystem/src/ros2_lf_reaction_ids_init.cpp
+  -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/lf/include/rcllf_reaction_ids.h
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_publishernodesystem/src/rcllf_reaction_ids_init.cpp
   -> /workspace/packages/lf-analysis/pubsub_example/publisher_node/rcllf_trace_manifest.json (sha256 b6562c9aadb2)
   -> /workspace/packages/lf-generated/lf_generated_pubsub_example_publishernodesystem/ (lfc package)
 --- /workspace/packages/lf-analysis/pubsub_example/subscriber_node/system.json ---
@@ -117,8 +117,8 @@ Step 3/4: colcon lf-generate
   -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/exec_config.json
   -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/resolved_model.json (claim_status=supported)
   -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/lf/SubscriberNodeSystem.lf
-  -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/lf/include/ros2_lf_reaction_ids.h
-  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_subscribernodesystem/src/ros2_lf_reaction_ids_init.cpp
+  -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/lf/include/rcllf_reaction_ids.h
+  -> /workspace/packages/lf-generated/lf_generated_pubsub_example_subscribernodesystem/src/rcllf_reaction_ids_init.cpp
   -> /workspace/packages/lf-analysis/pubsub_example/subscriber_node/rcllf_trace_manifest.json (sha256 238aacef2cbe)
   -> /workspace/packages/lf-generated/lf_generated_pubsub_example_subscribernodesystem/ (lfc package)
 
@@ -198,42 +198,42 @@ Launching LF-controlled system: pubsub_example/bringup
   Launch file: lf_bringup.launch.py
 [INFO] [launch]: Default logging verbosity is set to INFO
 [INFO] [Bringup-1]: process started with pid [1466559]
-[Bringup-1] [INFO] [1796143468.194012834] [ros2_lf_binding]: rcllf: startup bounded to 30000 ms (RCLLF_STARTUP_TIMEOUT_MS) up to the discovery wait; past it the process exits with code 124 without cleanup
-[Bringup-1] [INFO] [1796143468.206645091] [lf_component_manager]: ros2_lf_runtime_init: loaded execution policy from /workspace/packages/install/lf_generated_pubsub_example_bringup/share/lf_generated_pubsub_example_bringup/exec_config.json (1 subscription row(s))
-[Bringup-1] [INFO] [1796143468.209798123] [lf_component_manager]: ros2_lf_runtime_init: loading components from /workspace/packages/install/lf_generated_pubsub_example_bringup/share/lf_generated_pubsub_example_bringup/system.json
+[Bringup-1] [INFO] [1796143468.194012834] [rcllf_binding]: rcllf: startup bounded to 30000 ms (RCLLF_STARTUP_TIMEOUT_MS) up to the discovery wait; past it the process exits with code 124 without cleanup
+[Bringup-1] [INFO] [1796143468.206645091] [lf_component_manager]: rcllf_runtime_init: loaded execution policy from /workspace/packages/install/lf_generated_pubsub_example_bringup/share/lf_generated_pubsub_example_bringup/exec_config.json (1 subscription row(s))
+[Bringup-1] [INFO] [1796143468.209798123] [lf_component_manager]: rcllf_runtime_init: loading components from /workspace/packages/install/lf_generated_pubsub_example_bringup/share/lf_generated_pubsub_example_bringup/system.json
 [Bringup-1] [INFO] [1796143468.213011395] [publisher_node]: Publisher node started.
 [Bringup-1] [INFO] [1796143468.215631346] [subscriber_node]: Subscriber node started.
 [Bringup-1] [INFO] [1796143468.216580336] [lf_component_manager]: Found 0 component instance(s) to load
 [Bringup-1] [INFO] [1796143468.217197967] [lf_component_manager]: Found 2 non-component node(s) in registry
 [Bringup-1] [INFO] [1796143468.217222217] [lf_component_manager]: Registered non-component node: PublisherNode
 [Bringup-1] [INFO] [1796143468.217233657] [lf_component_manager]: Registered non-component node: SubscriberNode
-[Bringup-1] [INFO] [1796143468.217783587] [ros2_lf_binding.corr]: rcllf corr: edge 0 is local, decided when its publish returns, no cutoff
-[Bringup-1] [INFO] [1796143468.218134207] [ros2_lf_binding]: rcllf ingress: thread started (gettid 1466607)
-[Bringup-1] [INFO] [1796143468.218332937] [ros2_lf_binding.corr]: rcllf corr: admitted edge 0 PublisherNode -> SubscriberNode on '/sensor_data' (d = 0 ns, T = 100000000 ns, L = 200000000 ns, B = 1, retain = 2, carrier = 1, reader depth 10, user 10, reader reliable, join blocking)
-[Bringup-1] [INFO] [1796143468.218632587] [ros2_lf_binding]: ros2_lf_match_warmup: stage=local_edges topic=/sensor_data side=reader have=1 want=1 matched=1 match_us=1 lost=0
-[Bringup-1] [INFO] [1796143468.218642617] [ros2_lf_binding]: ros2_lf_match_warmup: stage=local_edges topic=/sensor_data side=writer have=1 want=1 matched=1 match_us=1 lost=0
-[Bringup-1] [INFO] [1796143468.218646257] [ros2_lf_binding]: ros2_lf_match_warmup: stage=local_edges topic=/sensor_data side=pair have=1 want=1 matched=1 match_us=1 lost=0
-[Bringup-1] [INFO] [1796143468.218649737] [ros2_lf_binding]: ros2_lf_match_warmup: stage=local_edges targets=3 matched=3 timed_out=0 longest_match_us=1 timeout_ms=5000
-[Bringup-1] [INFO] [1796143468.218682687] [ros2_lf_binding.corr]: rcllf corr: run_epoch 5472889654770881976, 1 admitted edge(s), 0 legacy edge(s)
-[Bringup-1] [INFO] [1796143468.219877328] [lf_component_manager]: ros2_lf_runtime_wait_ready: waiting for 3 subscription(s) and 2 local publisher topic(s) to match (timeout 5000 ms)
-[Bringup-1] [INFO] [1796143468.219921398] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/parameter_events side=reader have=4 want=1 matched=1 match_us=0 lost=0
-[Bringup-1] [INFO] [1796143468.219926898] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/sensor_data side=reader have=1 want=1 matched=1 match_us=0 lost=0
-[Bringup-1] [INFO] [1796143468.219930378] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/parameter_events side=reader have=4 want=1 matched=1 match_us=0 lost=0
-[Bringup-1] [INFO] [1796143468.219933768] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/parameter_events side=writer have=4 want=2 matched=1 match_us=0 lost=0
-[Bringup-1] [INFO] [1796143468.219937028] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready topic=/sensor_data side=writer have=1 want=1 matched=1 match_us=0 lost=0
-[Bringup-1] [INFO] [1796143468.219940338] [ros2_lf_binding]: ros2_lf_match_warmup: stage=wait_ready targets=5 matched=5 timed_out=0 longest_match_us=0 timeout_ms=5000
-[Bringup-1] [INFO] [1796143468.219944448] [lf_component_manager]: ros2_lf_runtime_wait_ready: all subscriptions matched; LF start time anchored
-[Bringup-1] [INFO] [1796143468.220906828] [ros2_lf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
-[Bringup-1] [INFO] [1796143468.220925469] [ros2_lf_binding]: ros2_lf_bind_node(PublisherNode): 1 timer(s), 0 subscription(s), 0 service(s), 0 client(s) bound
-[Bringup-1] [INFO] [1796143468.220907488] [ros2_lf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
-[Bringup-1] [INFO] [1796143468.220991639] [ros2_lf_binding]: ros2_lf_bind_node(PublisherNode): subscription '/parameter_events' belongs to the rclcpp TimeSource, no RID needed
-[Bringup-1] [INFO] [1796143468.221016649] [ros2_lf_binding]: ros2_lf_bind_node(SubscriberNode): 0 timer(s), 1 subscription(s), 0 service(s), 0 client(s) bound
-[Bringup-1] [INFO] [1796143468.221039529] [ros2_lf_binding]: ros2_lf_bind_node(SubscriberNode): subscription '/parameter_events' belongs to the rclcpp TimeSource, no RID needed
-[Bringup-1] [INFO] [1796143468.221069419] [ros2_lf_binding]: ros2_lf_take_stats: reason=periodic mode=per-sub timeout_ms=per-sub sub_first_try=0 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
+[Bringup-1] [INFO] [1796143468.217783587] [rcllf_binding.corr]: rcllf corr: edge 0 is local, decided when its publish returns, no cutoff
+[Bringup-1] [INFO] [1796143468.218134207] [rcllf_binding]: rcllf ingress: thread started (gettid 1466607)
+[Bringup-1] [INFO] [1796143468.218332937] [rcllf_binding.corr]: rcllf corr: admitted edge 0 PublisherNode -> SubscriberNode on '/sensor_data' (d = 0 ns, T = 100000000 ns, L = 200000000 ns, B = 1, retain = 2, carrier = 1, reader depth 10, user 10, reader reliable, join blocking)
+[Bringup-1] [INFO] [1796143468.218632587] [rcllf_binding]: rcllf_match_warmup: stage=local_edges topic=/sensor_data side=reader have=1 want=1 matched=1 match_us=1 lost=0
+[Bringup-1] [INFO] [1796143468.218642617] [rcllf_binding]: rcllf_match_warmup: stage=local_edges topic=/sensor_data side=writer have=1 want=1 matched=1 match_us=1 lost=0
+[Bringup-1] [INFO] [1796143468.218646257] [rcllf_binding]: rcllf_match_warmup: stage=local_edges topic=/sensor_data side=pair have=1 want=1 matched=1 match_us=1 lost=0
+[Bringup-1] [INFO] [1796143468.218649737] [rcllf_binding]: rcllf_match_warmup: stage=local_edges targets=3 matched=3 timed_out=0 longest_match_us=1 timeout_ms=5000
+[Bringup-1] [INFO] [1796143468.218682687] [rcllf_binding.corr]: rcllf corr: run_epoch 5472889654770881976, 1 admitted edge(s), 0 legacy edge(s)
+[Bringup-1] [INFO] [1796143468.219877328] [lf_component_manager]: rcllf_runtime_wait_ready: waiting for 3 subscription(s) and 2 local publisher topic(s) to match (timeout 5000 ms)
+[Bringup-1] [INFO] [1796143468.219921398] [rcllf_binding]: rcllf_match_warmup: stage=wait_ready topic=/parameter_events side=reader have=4 want=1 matched=1 match_us=0 lost=0
+[Bringup-1] [INFO] [1796143468.219926898] [rcllf_binding]: rcllf_match_warmup: stage=wait_ready topic=/sensor_data side=reader have=1 want=1 matched=1 match_us=0 lost=0
+[Bringup-1] [INFO] [1796143468.219930378] [rcllf_binding]: rcllf_match_warmup: stage=wait_ready topic=/parameter_events side=reader have=4 want=1 matched=1 match_us=0 lost=0
+[Bringup-1] [INFO] [1796143468.219933768] [rcllf_binding]: rcllf_match_warmup: stage=wait_ready topic=/parameter_events side=writer have=4 want=2 matched=1 match_us=0 lost=0
+[Bringup-1] [INFO] [1796143468.219937028] [rcllf_binding]: rcllf_match_warmup: stage=wait_ready topic=/sensor_data side=writer have=1 want=1 matched=1 match_us=0 lost=0
+[Bringup-1] [INFO] [1796143468.219940338] [rcllf_binding]: rcllf_match_warmup: stage=wait_ready targets=5 matched=5 timed_out=0 longest_match_us=0 timeout_ms=5000
+[Bringup-1] [INFO] [1796143468.219944448] [lf_component_manager]: rcllf_runtime_wait_ready: all subscriptions matched; LF start time anchored
+[Bringup-1] [INFO] [1796143468.220906828] [rcllf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
+[Bringup-1] [INFO] [1796143468.220925469] [rcllf_binding]: rcllf_bind_node(PublisherNode): 1 timer(s), 0 subscription(s), 0 service(s), 0 client(s) bound
+[Bringup-1] [INFO] [1796143468.220907488] [rcllf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
+[Bringup-1] [INFO] [1796143468.220991639] [rcllf_binding]: rcllf_bind_node(PublisherNode): subscription '/parameter_events' belongs to the rclcpp TimeSource, no RID needed
+[Bringup-1] [INFO] [1796143468.221016649] [rcllf_binding]: rcllf_bind_node(SubscriberNode): 0 timer(s), 1 subscription(s), 0 service(s), 0 client(s) bound
+[Bringup-1] [INFO] [1796143468.221039529] [rcllf_binding]: rcllf_bind_node(SubscriberNode): subscription '/parameter_events' belongs to the rclcpp TimeSource, no RID needed
+[Bringup-1] [INFO] [1796143468.221069419] [rcllf_binding]: rcllf_take_stats: reason=periodic mode=per-sub timeout_ms=per-sub sub_first_try=0 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
 [Bringup-1] [INFO] [1796143468.221109039] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
 [Bringup-1] [INFO] [1796143468.221728419] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
-[Bringup-1] [INFO] [1796143468.221920139] [ros2_lf_binding]: rcllf ingress: node '/publisher_node' (key 'PublisherNode'): 7 infrastructure service(s) admitted, ingress_capacity 8
-[Bringup-1] [INFO] [1796143468.222255019] [ros2_lf_binding]: rcllf ingress: node '/subscriber_node' (key 'SubscriberNode'): 7 infrastructure service(s) admitted, ingress_capacity 8
+[Bringup-1] [INFO] [1796143468.221920139] [rcllf_binding]: rcllf ingress: node '/publisher_node' (key 'PublisherNode'): 7 infrastructure service(s) admitted, ingress_capacity 8
+[Bringup-1] [INFO] [1796143468.222255019] [rcllf_binding]: rcllf ingress: node '/subscriber_node' (key 'SubscriberNode'): 7 infrastructure service(s) admitted, ingress_capacity 8
 [Bringup-1] [INFO] [1796143468.720596095] [publisher_node]: Publishing: temp=21.0, humidity=41.0, pressure=1014.0
 [Bringup-1] [INFO] [1796143468.720992205] [subscriber_node]: I heard: temp=21.0, humidity=41.0, pressure=1014.0
 [Bringup-1] [INFO] [1796143469.220641971] [publisher_node]: Publishing: temp=22.0, humidity=42.0, pressure=1015.0
@@ -268,19 +268,19 @@ Launching LF-controlled system: pubsub_example/bringup
 [WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
 [INFO] [Bringup-1]: sending signal 'SIGINT' to process[Bringup-1]
 [Bringup-1] [INFO] [1796143475.532884458] [rclcpp]: signal_handler(SIGINT/SIGTERM)
-[Bringup-1] [INFO] [1796143475.533026588] [ros2_lf_binding]: rcllf: process end bounded to 3000 ms (RCLLF_STOP_TIMEOUT_MS) from the last progress, at most 12000 ms in all (RCLLF_STOP_MAX_MS); past it the process exits with code 124 without cleanup
-[Bringup-1] [INFO] [1796143475.533086658] [ros2_lf_binding.corr]: rcllf corr: LF stop requested with 0 join(s) pending; each ends within 1500 ms, pending at stop if its sample is still in flight
-[Bringup-1] [INFO] [1796143475.533121728] [ros2_lf_binding]: rclcpp shut down (signal); requesting LF stop
-[Bringup-1] [INFO] [1796143475.533336788] [ros2_lf_binding]: rcllf ingress: thread joined
-[Bringup-1] [INFO] [1796143475.533649828] [ros2_lf_binding.corr]: rcllf corr: stop drain waited 0 ms (bound 750 ms) for 1 reliable publisher(s) to be acknowledged; 0 not acknowledged
-[Bringup-1] [INFO] [1796143475.533676358] [ros2_lf_binding.corr]: rcllf corr: stop drain waited 0 ms (bound 750 ms) for samples in flight; 0 writer(s) still owe one; 0 sample(s) taken by the drain
-[Bringup-1] [INFO] [1796143475.533688758] [ros2_lf_binding]: ros2_lf_take_stats: reason=shutdown mode=per-sub timeout_ms=per-sub sub_first_try=0 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
-[Bringup-1] [INFO] [1796143475.533761038] [ros2_lf_binding]: ros2_lf_ingress_batch: path=thread calls=29 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
-[Bringup-1] [INFO] [1796143475.533767178] [ros2_lf_binding]: ros2_lf_ingress_batch: path=worker calls=0 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
-[Bringup-1] [INFO] [1796143475.533771908] [ros2_lf_binding]: ros2_lf_ingress_batch: path=publish calls=15 full=0 max=1 samples=15 timed=15 delay_mean_us=66.0 delay_max_us=100.9 keep_all_batch=16
-[Bringup-1] [INFO] [1796143475.533965969] [ros2_lf_binding.corr]: rcllf corr: {"event":"reconcile","epoch":5472889654770881976,"publications":111,"accepted":111,"failed":0,"admitted_origin":15,"refused_origin":0,"untracked":96,"refused":{},"edges":[{"edge":0,"delay_ns":0,"timeout_ns":100000000,"expectations":15,"outcomes":{"MATCHED":15},"samples_taken":15,"samples":{"retained":15},"epoch_close_ids":[],"orphan_dispatches":0,"missing_total":0,"missing":[],"missing_truncated":false,"pending_at_stop":0,"pending":[],"pending_truncated":false,"owed_at_close":0,"local_now":true,"cutoff":"none","local_undelivered":0,"local_undelivered_planted":0}],"stalls":0,"retained":0,"carrier":0,"identity_faults":0,"duplicate_tokens":0,"rejected_tokens":0,"missing_total":0,"reconciled":true}
-[Bringup-1] [INFO] [1796143475.533983009] [ros2_lf_binding.corr]: rcllf corr: untracked_by_topic {"/clock":15,"/lf_clock":16,"/parameter_events":25,"/rosout":40}
-[Bringup-1] [INFO] [1796143475.542753943] [ros2_lf_binding]: rcllf: rmw context finalized at shutdown
+[Bringup-1] [INFO] [1796143475.533026588] [rcllf_binding]: rcllf: process end bounded to 3000 ms (RCLLF_STOP_TIMEOUT_MS) from the last progress, at most 12000 ms in all (RCLLF_STOP_MAX_MS); past it the process exits with code 124 without cleanup
+[Bringup-1] [INFO] [1796143475.533086658] [rcllf_binding.corr]: rcllf corr: LF stop requested with 0 join(s) pending; each ends within 1500 ms, pending at stop if its sample is still in flight
+[Bringup-1] [INFO] [1796143475.533121728] [rcllf_binding]: rclcpp shut down (signal); requesting LF stop
+[Bringup-1] [INFO] [1796143475.533336788] [rcllf_binding]: rcllf ingress: thread joined
+[Bringup-1] [INFO] [1796143475.533649828] [rcllf_binding.corr]: rcllf corr: stop drain waited 0 ms (bound 750 ms) for 1 reliable publisher(s) to be acknowledged; 0 not acknowledged
+[Bringup-1] [INFO] [1796143475.533676358] [rcllf_binding.corr]: rcllf corr: stop drain waited 0 ms (bound 750 ms) for samples in flight; 0 writer(s) still owe one; 0 sample(s) taken by the drain
+[Bringup-1] [INFO] [1796143475.533688758] [rcllf_binding]: rcllf_take_stats: reason=shutdown mode=per-sub timeout_ms=per-sub sub_first_try=0 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
+[Bringup-1] [INFO] [1796143475.533761038] [rcllf_binding]: rcllf_ingress_batch: path=thread calls=29 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
+[Bringup-1] [INFO] [1796143475.533767178] [rcllf_binding]: rcllf_ingress_batch: path=worker calls=0 full=0 max=0 samples=0 timed=0 delay_mean_us=0.0 delay_max_us=0.0 keep_all_batch=16
+[Bringup-1] [INFO] [1796143475.533771908] [rcllf_binding]: rcllf_ingress_batch: path=publish calls=15 full=0 max=1 samples=15 timed=15 delay_mean_us=66.0 delay_max_us=100.9 keep_all_batch=16
+[Bringup-1] [INFO] [1796143475.533965969] [rcllf_binding.corr]: rcllf corr: {"event":"reconcile","epoch":5472889654770881976,"publications":111,"accepted":111,"failed":0,"admitted_origin":15,"refused_origin":0,"untracked":96,"refused":{},"edges":[{"edge":0,"delay_ns":0,"timeout_ns":100000000,"expectations":15,"outcomes":{"MATCHED":15},"samples_taken":15,"samples":{"retained":15},"epoch_close_ids":[],"orphan_dispatches":0,"missing_total":0,"missing":[],"missing_truncated":false,"pending_at_stop":0,"pending":[],"pending_truncated":false,"owed_at_close":0,"local_now":true,"cutoff":"none","local_undelivered":0,"local_undelivered_planted":0}],"stalls":0,"retained":0,"carrier":0,"identity_faults":0,"duplicate_tokens":0,"rejected_tokens":0,"missing_total":0,"reconciled":true}
+[Bringup-1] [INFO] [1796143475.533983009] [rcllf_binding.corr]: rcllf corr: untracked_by_topic {"/clock":15,"/lf_clock":16,"/parameter_events":25,"/rosout":40}
+[Bringup-1] [INFO] [1796143475.542753943] [rcllf_binding]: rcllf: rmw context finalized at shutdown
 [Bringup-1] WARNING: ---- There are 1 unprocessed future events on the event queue.
 [Bringup-1] WARNING: ---- The first future event has timestamp (7500000000, 0) after start tag.
 [Bringup-1] WARNING: ---- Cleared 1 unprocessed events from the event queue.

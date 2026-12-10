@@ -88,7 +88,6 @@ the first sample.
 `config/t2/` holds the rcllf execution configs. `subs.execution.yaml` is the
 default above. It sets a 15 ms take timeout on every admitted topic edge and
 declares the 1 ms input period of the `/sim/state` subscriptions.
-`subs.fed.execution.yaml` is the same setting for a program split into federates.
 
 ## Tests
 

@@ -270,7 +270,7 @@ colcon lf-configure --package pubsub_example --show
 Each value is followed by the layer that set it: `built-in` for a default, or `user`
 with the file and the scope for a value from your `execution.yaml`. `pre-env` in the
 first line means that the listing shows the values before the environment variables
-`ROS2_LF_TAKE_MODE` and `ROS2_LF_MAXWAIT_MS` are applied. `take_timeout_ms` is the name
+`RCLLF_TAKE_MODE` and `RCLLF_MAXWAIT_MS` are applied. `take_timeout_ms` is the name
 the generated files use for `maxwait_ms`.
 
 `--show` lists the settings the program reads at startup: the subscription settings
@@ -288,7 +288,7 @@ ros2 lf launch pubsub_example bringup
 <!-- doccheck expect -->
 
 ```text
-[Bringup-1] [INFO] [1796221438.301604182] [ros2_lf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=block timeout_ms=50)
+[Bringup-1] [INFO] [1796221438.301604182] [rcllf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=block timeout_ms=50)
 [Bringup-1] [INFO] [1796221438.801588641] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
 [Bringup-1] [INFO] [1796221438.803093259] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
 ```
@@ -309,21 +309,21 @@ for that time.
 
 ## 7. Override for one run
 
-[`ROS2_LF_TAKE_MODE`](../reference/environment-variables.md#ros2_lf_take_mode) and
-[`ROS2_LF_MAXWAIT_MS`](../reference/environment-variables.md#ros2_lf_maxwait_ms)
+[`RCLLF_TAKE_MODE`](../reference/environment-variables.md#rcllf_take_mode) and
+[`RCLLF_MAXWAIT_MS`](../reference/environment-variables.md#rcllf_maxwait_ms)
 override the file for one run, without a new `colcon lf` run. They apply to every
 subscription of the system at once:
 
 <!-- doccheck run -->
 
 ```bash
-ROS2_LF_TAKE_MODE=skip ros2 lf launch pubsub_example bringup
+RCLLF_TAKE_MODE=skip ros2 lf launch pubsub_example bringup
 ```
 
 <!-- doccheck expect -->
 
 ```text
-[Bringup-1] [WARN] [1795774121.412737127] [ros2_lf_binding]: ROS2_LF_TAKE_MODE=skip overrides take_mode for 1 of 1 configured subscription(s), not for the defaults, which already match
+[Bringup-1] [WARN] [1795774121.412737127] [rcllf_binding]: RCLLF_TAKE_MODE=skip overrides take_mode for 1 of 1 configured subscription(s), not for the defaults, which already match
 ```
 
 The `WARN` line counts the subscriptions whose setting the variable changed.

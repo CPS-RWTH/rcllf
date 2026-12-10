@@ -32,7 +32,7 @@ K2_TAIL = "2u, 5u, 2u, 8u});"  # burst, retain, carrier, reader depth of a corr_
 def _require_k2_build(case: rts.RuntimeCase) -> None:
     """Skip (fail under RCLLF_REQUIRE_RUNTIME_SMOKE=1) unless the k 2 build is installed."""
     init = (rts._PACKAGES_ROOT / "lf-generated" / case.gen_pkg / "src" /
-            "ros2_lf_reaction_ids_init.cpp")
+            "rcllf_reaction_ids_init.cpp")
     text = init.read_text(encoding="utf-8") if init.is_file() else ""
     if K2_TAIL in text:
         return

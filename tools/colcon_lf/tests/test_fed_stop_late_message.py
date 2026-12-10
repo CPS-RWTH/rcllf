@@ -35,16 +35,11 @@ message already sent. ``SEND_DROPPED`` names a send refused at the sender.
 from __future__ import annotations
 
 import os
-import shutil
-import socket
 import subprocess
-import sys
-from pathlib import Path
 
-import pytest
 
-REPO = Path(__file__).resolve().parents[3]
-PATCH_LFC = REPO / "third_party" / "patches" / "patch_lfc_runtime.py"
+from .lfc_copy import free_port
+
 
 PROGRAM = """\
 target C { logging: warn, coordination: centralized }
@@ -127,26 +122,6 @@ federated reactor {
 """
 
 
-@pytest.fixture(scope="module")
-def patched_lfc(tmp_path_factory) -> Path:
-    lfc = shutil.which("lfc")
-    if lfc is None:
-        pytest.skip("lfc not on PATH (run in the dev container)")
-    if shutil.which("patch") is None:
-        pytest.skip("patch not available")
-    lfc_dir = Path(lfc).resolve().parent.parent
-    copy = tmp_path_factory.mktemp("lfc") / "lfc"
-    shutil.copytree(lfc_dir, copy, symlinks=True)
-    subprocess.run([sys.executable, str(PATCH_LFC), str(copy)], check=True, timeout=300)
-    return copy / "bin" / "lfc"
-
-
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 def test_message_past_stop_tag_from_rti_is_discarded(patched_lfc, tmp_path):
     src = tmp_path / "src" / "LateStop.lf"
     src.parent.mkdir()
@@ -156,7 +131,7 @@ def test_message_past_stop_tag_from_rti_is_discarded(patched_lfc, tmp_path):
     assert build.returncode == 0, build.stdout + build.stderr
     # lfc writes the federates and an RTI built from the same runtime here.
     bindir = tmp_path / "fed-gen" / "LateStop" / "bin"
-    port = _free_port()
+    port = free_port()
     markers = tmp_path / "markers"
     markers.mkdir()
     env = {**os.environ, "LATE_STOP_DIR": str(markers)}

@@ -66,7 +66,7 @@ def test_server_reactions_are_triggered_by_the_physical_action():
         assert r.triggers == [_PHYS], kind
         assert r.external_action == _PHYS
         assert r.external_register_rid == _GOAL_RID
-        assert f"ros2_lf_action_external_pending(self, {_GOAL_RID}, {entity}));" in r.body
+        assert f"rcllf_action_external_pending(self, {_GOAL_RID}, {entity}));" in r.body
         assert "_req->value" not in r.body
     # The goal reaction still claims what its callbacks sent.
     assert by_kind["action_goal_server"].effects == [
@@ -84,7 +84,7 @@ def test_emitted_reactor_declares_and_registers_once():
     text = emit_lf_system(generate_declared(_graph(with_client=False), target_lfc=True))
     assert text.count(f"physical action {_PHYS}: int64_t") == 1
     assert text.count(
-        f"ros2_lf_action_external_register(self, {_GOAL_RID}, "
+        f"rcllf_action_external_register(self, {_GOAL_RID}, "
         f"rcllf_external_wake, {_PHYS});") == 1
     assert f"reaction(startup) -> {_PHYS} {{=" in text
 

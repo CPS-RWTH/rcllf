@@ -136,7 +136,7 @@ def test_adapter_node_gets_the_wake_loop_ingest_notice_and_wake_reaction():
     system = generate_declared(graph)
     reactor = _lst_reactor(system)
     assert "tf2_wake" in reactor.logical_actions
-    loop = ('{ int64_t tw; while ((tw = ros2_lf_tf2_take_wake("LstNode")) >= 0) '
+    loop = ('{ int64_t tw; while ((tw = rcllf_tf2_take_wake("LstNode")) >= 0) '
             '{ lf_schedule(tf2_wake, tw); } }')
     by_cb = {}
     for r in reactor.reactions:
@@ -148,7 +148,7 @@ def test_adapter_node_gets_the_wake_loop_ingest_notice_and_wake_reaction():
         lines = r.body.split("\n")
         assert loop in lines and "tf2_wake" in r.effects, (cb, r.body)
         # The notice follows the user callback, the loop follows the notice.
-        notice = 'ros2_lf_tf2_ingested("LstNode");'
+        notice = 'rcllf_tf2_ingested("LstNode");'
         if cb == "on_sample":
             assert notice not in lines
         else:
@@ -157,7 +157,7 @@ def test_adapter_node_gets_the_wake_loop_ingest_notice_and_wake_reaction():
     wake = kinds.index("tf2_wake")
     assert wake > max(reactor.reactions.index(r) for r in by_cb.values())
     assert reactor.reactions[wake].triggers == ["tf2_wake"]
-    assert reactor.reactions[wake].body == f'ros2_lf_tf2_wake("LstNode");\n{loop}'
+    assert reactor.reactions[wake].body == f'rcllf_tf2_wake("LstNode");\n{loop}'
     assert all(k == "corr_arrive" for k in kinds[wake + 1:] if k not in ("tf2_close",))
     assert kinds.count("tf2_close") == 1
 
@@ -166,4 +166,4 @@ def test_listener_without_an_adapter_gets_no_tf2_reactions():
     _, system = _system(static=False)
     reactor = _lst_reactor(system)
     assert "tf2_wake" not in reactor.logical_actions
-    assert not any("ros2_lf_tf2_" in r.body for r in reactor.reactions)
+    assert not any("rcllf_tf2_" in r.body for r in reactor.reactions)

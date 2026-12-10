@@ -6,10 +6,10 @@ A **binding key** is the string that identifies one node *instance* across the
 whole generated artifact set:
 
 * the LF reactor definition name (``lf_generator.py``),
-* the ``ros2_lf_bind_node(self, "<key>")`` string baked into the startup body,
+* the ``rcllf_bind_node(self, "<key>")`` string baked into the startup body,
 * ``RidEntry.node_class`` / the ``RID_<key>_<callback>`` macro
   (``binding_header_emitter.py``),
-* the ``ros2_lf_register_node("<key>", ...)`` factory registration and the
+* the ``rcllf_register_node("<key>", ...)`` factory registration and the
   per-instance component-list entry (``verb/generate.py``),
 * the ``node_class`` field of ``exec_config.json`` (``exec_config/resolve.py``).
 

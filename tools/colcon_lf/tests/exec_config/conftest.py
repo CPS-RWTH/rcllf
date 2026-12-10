@@ -4,15 +4,10 @@
 
 from __future__ import annotations
 
-from colcon_lf.comm_analysis.models import SystemCommunication, TopicConnection
-from colcon_lf.graph.models import SystemGraph
-from colcon_lf.launch_analysis.models import LaunchFileInfo, LaunchGraph
 from colcon_lf.node_analysis.models import NodeInfo, SubscriberInfo, TimerInfo
 
-
-def make_launch_graph() -> LaunchGraph:
-    root = LaunchFileInfo(file_path="/fake/bringup.launch.py", package="test_pkg")
-    return LaunchGraph(root=root, all_nodes=[])
+# The graph builders are the features/ ones; make_node differs (topics and timers).
+from ..features.conftest import make_graph  # noqa: F401
 
 
 def make_node(
@@ -40,16 +35,4 @@ def make_node(
         source_file=f"/fake/{name}.cpp",
         subscribers=subs,
         timers=timer_infos,
-    )
-
-
-def make_graph(
-    nodes: dict[str, NodeInfo],
-    topics: list[TopicConnection] | None = None,
-) -> SystemGraph:
-    return SystemGraph(
-        name="test_system",
-        launch_graph=make_launch_graph(),
-        nodes=nodes,
-        communication=SystemCommunication(topics=topics or []),
     )

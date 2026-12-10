@@ -4,9 +4,11 @@
 
 Every fixture is a real output: ``*_o1_*.jsonl``, ``b8_o1ref_*.jsonl`` and ``f1_mut_*.jsonl`` come
 from ``sync_oracle`` (header, and ref with one mutant flag); ``*_run.log`` are
-converted runs (evidence/impl-90/s5_*) filtered to instance exact_q1 and the
-player (RCLLF_SYNC, drain, dispatch and corr lines). The expected reports are
-the hand derivations in the corpus files.
+converted runs filtered to instance exact_q1 and the player (RCLLF_SYNC,
+drain, dispatch and corr lines). ``u1_*`` and ``u2_*`` come from the corpora
+with unequal input delays, and ``u1_rev_run.log`` from a U1 build whose input
+drains run input 1 first. The expected reports are the hand derivations in the
+corpus files.
 """
 
 from __future__ import annotations
@@ -16,8 +18,9 @@ from pathlib import Path
 import pytest
 
 from lf_eval.sync_oracle import __main__ as cli
-from lf_eval.sync_oracle.compare import compare, compare_config, compare_tuples, parse_jsonl
-from lf_eval.sync_oracle.corpus import arrival_order, load_corpus
+from lf_eval.sync_oracle.compare import (
+    check_domain, compare, compare_config, compare_order, compare_tuples, parse_jsonl)
+from lf_eval.sync_oracle.corpus import arrival_order, corpus_order, load_corpus, parse_corpus
 from lf_eval.sync_oracle.order import parse_run
 
 FIX = Path(__file__).parent / "fixtures"
@@ -73,6 +76,32 @@ def test_arrival_order_is_tick_then_input_then_publish_order():
     assert [r["row"] for r in arrival_order(rows)] == [1, 4, 0, 2, 3]
 
 
+def test_arrival_order_adds_each_inputs_delay():
+    """corpora/u1.yaml and u2.yaml: the hand-derived arrival orders."""
+    u1, u2 = load_corpus(CORPORA / "u1.yaml"), load_corpus(CORPORA / "u2.yaml")
+    assert (u1["delays_ns"], u2["delays_ns"]) == ([0, 50_000_000], [75_000_000, 0])
+    assert [r["row"] for r in corpus_order(u1)] == [0, 2, 1, 3]
+    assert [r["row"] for r in corpus_order(u2)] == [1, 3, 0, 5, 2, 4]
+    assert load_corpus(CORPORA / "b8.yaml")["delays_ns"] == [0, 0]
+
+
+@pytest.mark.parametrize("value", ["[5]", "[1, 2, 3]", "[-1, 0]", "5, 0"])
+def test_delays_ms_must_be_two_non_negative_values(value):
+    with pytest.raises(ValueError, match="delays_ms is not"):
+        parse_corpus(f"name: X\ndelays_ms: {value}\n".encode())
+
+
+def test_unknown_domain_is_reported():
+    assert _config_case(domain="mf-sync/2") == \
+        "config_mismatch:domain O1 mf-sync/1, converted mf-sync/2"
+    corpus = load_corpus(CORPORA / "f1.yaml")
+    o1 = [dict(r, domain="mf-sync/9") if r.get("ev") == "config" else r
+          for r in _o1("f1_o1_exact_q2.jsonl")]
+    player = [{"ev": "corpus", "corpus": corpus["digest"]}]
+    assert compare_config(o1, o1, corpus, player) == \
+        "config_mismatch:domain O1 mf-sync/9, declared mf-sync/1 or mf-sync/2"
+
+
 def test_cli_prints_one_line_per_instance(tmp_path, capsys):
     o1 = tmp_path / "o1.jsonl"
     o1.write_text((FIX / "f1_o1_exact_q2.jsonl").read_text(encoding="utf-8"))
@@ -93,9 +122,54 @@ def _run_report(run_name: str, corpus: str) -> str | None:
                    _o1(f"{corpus}_o1_exact_q1.jsonl"), run, "exact_q1")
 
 
-@pytest.mark.parametrize("run_name,corpus", [("b8", "b8"), ("f1", "f1")])
+@pytest.mark.parametrize("run_name,corpus", [("b8", "b8"), ("f1", "f1"), ("u1", "u1"),
+                                             ("u2", "u2")])
 def test_converted_run_is_compatible(run_name, corpus):
     assert _run_report(run_name, corpus) is None
+
+
+def _u_run(name: str):
+    return parse_run((FIX / f"{name}_run.log").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("name,report", [
+    # U1: r1 (input 1, tick 0) and r2 (input 0, tick 1) both arrive at 50 ms.
+    ("u1", "arrival_order_mismatch at dispatch 1: expected input 1 row 1 at +0 ns microstep 0, "
+           "converted input 0 row 2 at +50000000 ns microstep 0"),
+    # U2: input 1's r1 arrives first, input 0 is 75 ms late.
+    ("u2", "arrival_order_mismatch at dispatch 0: expected input 0 row 0 at +0 ns microstep 0, "
+           "converted input 1 row 1 at +0 ns microstep 0"),
+])
+def test_the_order_without_input_delays_is_refuted(name, report):
+    """The arrival key before mf-sync/2, (tick, input), fails on the real runs."""
+    corpus = load_corpus(CORPORA / f"{name}.yaml")
+    assert compare_order(_u_run(name), "exact_q1", {**corpus, "delays_ns": [0, 0]}) == report
+
+
+def test_run_with_other_input_delays_than_the_corpus_is_a_config_mismatch():
+    corpus = load_corpus(CORPORA / "u1.yaml")
+    assert compare({**corpus, "delays_ns": [50_000_000, 0]}, _o1("u1_o1_exact_q1.jsonl"),
+                   _u_run("u1"), "exact_q1") == \
+        "config_mismatch:delays corpus [50000000, 0] ns, converted input edges [0, 50000000] ns"
+
+
+def test_unequal_input_delays_stay_out_of_mf_sync_1():
+    corpus = load_corpus(CORPORA / "u1.yaml")
+    player = _u_run("u1").sync["corpus_player"]
+    assert check_domain(_u_run("u1"), "exact_q1", corpus, player, domain="mf-sync/1") == \
+        "out_of_domain: unequal input delays [0, 50000000] ns (domain mf-sync/1)"
+
+
+def test_input_fed_by_two_delays_is_out_of_domain():
+    """A second writer into input 1 at d = 0 next to the player's 50 ms edge."""
+    log = (FIX / "u1_run.log").read_text(encoding="utf-8")
+    [line] = [x for x in log.splitlines() if "admitted edge 5 " in x]
+    log += line.replace("admitted edge 5 CorpusPlayer", "admitted edge 99 OtherPlayer").replace(
+        "d = 50000000 ns", "d = 0 ns") + "\n"
+    corpus = load_corpus(CORPORA / "u1.yaml")
+    run = parse_run(log)
+    assert check_domain(run, "exact_q1", corpus, run.sync["corpus_player"]) == \
+        "out_of_domain: input 1 of exact_q1 is fed by delays [0, 50000000] ns"
 
 
 def test_reversed_drains_are_an_arrival_order_mismatch():
@@ -108,6 +182,17 @@ def test_reversed_drains_are_an_arrival_order_mismatch():
     rev = parse_run((FIX / "b8_rev_run.log").read_text(encoding="utf-8")).sync["exact_q1"]
     assert compare_tuples(_o1("b8_o1_exact_q1.jsonl"), rev) == \
         "tuple_mismatch at seq 0: O1 drop 1 -, converted drop - 2"
+
+
+def test_reversed_drains_at_a_delay_tie_are_an_arrival_order_mismatch():
+    """U1 generated with RCLLF_TEST_SYNC_REVERSE_DRAINS=1: at the 50 ms tie input
+    1's r1 goes before input 0's r2, so the policy pairs r0 with r1 (u1.yaml)."""
+    assert _run_report("u1_rev", "u1") == (
+        "arrival_order_mismatch at dispatch 1: expected input 0 row 2 at +50000000 ns "
+        "microstep 0, converted input 1 row 1 at +50000000 ns microstep 0")
+    rev = _u_run("u1_rev").sync["exact_q1"]
+    assert compare_tuples(_o1("u1_o1_exact_q1.jsonl"), rev) == \
+        "tuple_mismatch at seq 0: O1 drop 0 -, converted signal 0 1"
 
 
 def test_dropped_sample_is_out_of_domain():
@@ -153,14 +238,14 @@ def test_run_without_admitted_input_edges_is_not_compatible():
 def test_unrelated_legacy_edge_does_not_take_the_instance_out_of_domain():
     """A legacy edge elsewhere in the launch (count 1, into another node)."""
     log = _b8_log().replace("0 legacy edge(s)", "1 legacy edge(s)") + (
-        "\n[Corpus-1] [INFO] [1.0] [ros2_lf_binding.corr]: rcllf corr: legacy edge "
+        "\n[Corpus-1] [INFO] [1.0] [rcllf_binding.corr]: rcllf corr: legacy edge "
         "/other CorpusPlayer -> Other__other: transient_local\n")
     assert _b8_report(log) is None
 
 
 def test_legacy_edge_into_an_input_topic_is_out_of_domain():
     log = _b8_log().replace("0 legacy edge(s)", "1 legacy edge(s)") + (
-        "\n[Corpus-1] [INFO] [1.0] [ros2_lf_binding.corr]: rcllf corr: legacy edge "
+        "\n[Corpus-1] [INFO] [1.0] [rcllf_binding.corr]: rcllf corr: legacy edge "
         "/sync/in0 Late -> ExactSyncNode__exact_q1: transient_local\n")
     assert _b8_report(log) == (
         "out_of_domain: legacy edge Late -> ExactSyncNode__exact_q1 on /sync/in0 "
@@ -283,7 +368,7 @@ def test_input_edge_in_another_line_form_still_counts():
 
 
 def test_deferred_reader_line_is_an_admitted_edge_record():
-    line = ("[X-1] [INFO] [1.0] [ros2_lf_binding.corr]: rcllf corr: admitted edge 3 "
+    line = ("[X-1] [INFO] [1.0] [rcllf_binding.corr]: rcllf corr: admitted edge 3 "
             "CorpusPlayer -> ExactSyncNode__exact_q1 on '/sync/in0' with a deferred reader: "
             "the lifecycle node makes or resets the subscription in a hook")
     assert parse_run(line).edges == {3: {

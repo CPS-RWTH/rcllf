@@ -6,7 +6,7 @@ The runtime binds each timer or subscription handle to exactly one reaction,
 in the order the node creates them. The generator side of that contract:
 
 * every timer and subscription RID carries its creation index into the
-  generated ``ros2_lf_reaction_ids_init.cpp`` (``RidEntry::creation_index``);
+  generated ``rcllf_reaction_ids_init.cpp`` (``RidEntry::creation_index``);
 * two subscriptions on one topic share one input port and one connection, so
   lfc accepts the program (it used to emit ports ``twin`` and ``twin_2`` and a
   duplicated top-level connection, which lfc rejects with "Port named 'twin'
@@ -185,7 +185,7 @@ def test_acknowledged_r002_registers_foreign_executor_ack():
     assert acks == [("GroupedNode", "RCLLF-R002")], acks
     cpp = emit_rid_init_cpp([], "p", foreign_executor_acks=acks)
     assert (
-        'ros2_lf_binding::register_foreign_executor_ack("GroupedNode", "RCLLF-R002");'
+        'rcllf_binding::register_foreign_executor_ack("GroupedNode", "RCLLF-R002");'
     ) in cpp, cpp
 
 

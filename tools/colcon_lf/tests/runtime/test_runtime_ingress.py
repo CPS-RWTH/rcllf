@@ -8,7 +8,7 @@ come from the example sources, not from a previous run:
 
 * ``pubsub_example``: no parameter overrides, so rclcpp's ``use_sim_time`` is False.
 * ``parameter_example`` (``parameter_node.cpp``): the launch file loads
-  ``config/params.yaml``, so ``robot_name`` is ``ros2_lf_robot`` and ``max_speed``
+  ``config/params.yaml``, so ``robot_name`` is ``rcllf_robot`` and ``max_speed``
   is 2.5, not the C++ default ``default_robot``.
   The on-set handler logs ``Parameter changed: max_speed =
   <v>`` and the 1 s timer logs ``Max speed: <v>``.
@@ -72,7 +72,7 @@ def test_parameter_set_reaches_node_on_lf_worker():
     case = rts.require_case("parameter")
 
     def during(run):
-        _ok(run, "param", "get", "/parameter_node", "robot_name", expect="String value is: ros2_lf_robot")
+        _ok(run, "param", "get", "/parameter_node", "robot_name", expect="String value is: rcllf_robot")
         _ok(run, "param", "set", "/parameter_node", "max_speed", "3.5", expect="Set parameter successful")
         time.sleep(2.5)  # > one 1 s timer period
 

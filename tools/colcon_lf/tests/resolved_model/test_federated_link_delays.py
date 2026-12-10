@@ -165,7 +165,7 @@ def test_channels_with_different_delays_leave_the_record_unresolved():
 def test_each_federate_registers_its_end_of_the_link(tmp_path):
     _generate(tmp_path)
     cpp = {p.parent.parent.name: p.read_text()
-           for p in (tmp_path / "lf-generated").rglob("ros2_lf_reaction_ids_init.cpp")}
+           for p in (tmp_path / "lf-generated").rglob("rcllf_reaction_ids_init.cpp")}
     pub = next(t for k, t in cpp.items() if "loss_publisher" in k)
     sub = next(t for k, t in cpp.items() if "loss_subscriber" in k)
     assert '"network-out"' in pub and '"network"' not in pub

@@ -160,17 +160,17 @@ ros2 lf launch my_bringup minimal_pubsub
 ```
 
 ```
-[MinimalPubsub-1] [WARN] [ros2_lf_binding]: Node class 'MinimalPublisher' does not accept NodeOptions; instance identity not realized (instances share the constructor-defined node name and namespace).
-[MinimalPubsub-1] [WARN] [ros2_lf_binding]: Node class 'MinimalSubscriber' does not accept NodeOptions; instance identity not realized (instances share the constructor-defined node name and namespace).
-[MinimalPubsub-1] [INFO] [ros2_lf_binding.corr]: rcllf corr: admitted edge 0 MinimalPublisher -> MinimalSubscriber on '/topic' (d = 0 ns, ...)
-[MinimalPubsub-1] [INFO] [ros2_lf_binding]: Bound subscription RID 1 (MinimalSubscriber::topic_callback, topic 'topic', resolved '/topic', take_mode=skip timeout_ms=100)
-[MinimalPubsub-1] [INFO] [ros2_lf_binding]: Bound timer RID 0 (MinimalPublisher::timer_callback, period 500000000 ns)
+[MinimalPubsub-1] [WARN] [rcllf_binding]: Node class 'MinimalPublisher' does not accept NodeOptions; instance identity not realized (instances share the constructor-defined node name and namespace).
+[MinimalPubsub-1] [WARN] [rcllf_binding]: Node class 'MinimalSubscriber' does not accept NodeOptions; instance identity not realized (instances share the constructor-defined node name and namespace).
+[MinimalPubsub-1] [INFO] [rcllf_binding.corr]: rcllf corr: admitted edge 0 MinimalPublisher -> MinimalSubscriber on '/topic' (d = 0 ns, ...)
+[MinimalPubsub-1] [INFO] [rcllf_binding]: Bound subscription RID 1 (MinimalSubscriber::topic_callback, topic 'topic', resolved '/topic', take_mode=skip timeout_ms=100)
+[MinimalPubsub-1] [INFO] [rcllf_binding]: Bound timer RID 0 (MinimalPublisher::timer_callback, period 500000000 ns)
 [MinimalPubsub-1] [INFO] [minimal_publisher]: Publishing: 'Hello, world! 0'
 [MinimalPubsub-1] [INFO] [minimal_subscriber]: I heard: 'Hello, world! 0'
 [MinimalPubsub-1] [INFO] [minimal_publisher]: Publishing: 'Hello, world! 1'
 [MinimalPubsub-1] [INFO] [minimal_subscriber]: I heard: 'Hello, world! 1'
 ...
-[MinimalPubsub-1] [INFO] [ros2_lf_binding.corr]: rcllf corr: {"event":"reconcile", ... "outcomes":{"MATCHED":23}, ... "missing_total":0, ... "reconciled":true ...}
+[MinimalPubsub-1] [INFO] [rcllf_binding.corr]: rcllf corr: {"event":"reconcile", ... "outcomes":{"MATCHED":23}, ... "missing_total":0, ... "reconciled":true ...}
 ```
 
 Read the log from the top:

@@ -27,13 +27,7 @@ INERT = "the timeout is inert"
 OLD_WARNING = "'take_timeout_ms' is set but resolved 'take_mode' is 'skip'"
 
 
-@pytest.fixture(autouse=True)
-def _no_lfc_package_emission(monkeypatch):
-    """The .lf text and the warnings come before the lfc package, which stages
-    the user's C++ sources this synthetic graph does not have."""
-    import colcon_lf.verb.generate as gen
-
-    monkeypatch.setattr(gen, "_emit_lfc_artifacts", lambda **kwargs: "lf_generated_test")
+pytestmark = pytest.mark.usefixtures("no_lfc_package_emission")
 
 
 def _generate(tmp_path, capfd, yaml_text: str, federate: str | None = None,
@@ -105,7 +99,7 @@ def test_legacy_edge_gets_no_inert_warning(tmp_path, capfd):
     """RED on a generator that warned for legacy edges, with its own warning text."""
     err, out = _generate(tmp_path, capfd, LEGACY)
     (lf_file,) = out.glob("*.lf")
-    assert "ros2_lf_corr_emit" not in lf_file.read_text(), "fixture edge is admitted"
+    assert "rcllf_corr_emit" not in lf_file.read_text(), "fixture edge is admitted"
     assert not _inert_lines(err), (
         "lf-generate warned that the take_timeout_ms of a LEGACY edge under take_mode skip "
         "is inert, but a skip take waits up to the timeout for a counted sample: "
@@ -116,7 +110,7 @@ def test_legacy_edge_gets_no_inert_warning(tmp_path, capfd):
 def test_admitted_edge_gets_no_inert_warning(tmp_path, capfd):
     err, out = _generate(tmp_path, capfd, ADMITTED)
     (lf_file,) = out.glob("*.lf")
-    assert "ros2_lf_corr_emit" in lf_file.read_text(), "fixture edge is not admitted"
+    assert "rcllf_corr_emit" in lf_file.read_text(), "fixture edge is not admitted"
     assert not _inert_lines(err), (
         "lf-generate warned that the take_timeout_ms of an ADMITTED edge is inert, but its "
         f"join waits up to that timeout: {_inert_lines(err)}")

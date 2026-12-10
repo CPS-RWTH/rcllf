@@ -73,37 +73,6 @@ ros2 launch lf_generated_fanin_order_example_gg_federated lf_gg_federated.launch
 The launch starts the RTI on `RTI_PORT` (default 15045). Ranks are fixed before
 the program is split, so every federate orders the group the same way.
 
-## Fan-in at two microsteps
-
-`launch/gg_relay.launch.py` is the d = 0 variant in which the two writers of
-`/cmd` publish at different microsteps of one time:
-
-| Node | Executable | Does |
-|---|---|---|
-| `gg_tick` | `gg_tick` | publishes `"tick:<seq>"` on `/tick` every 20 ms |
-| `gg_pub_a` (`pub_id: a`) | `gg_relay` | republishes every `/tick` sample as `"a:<seq>"` on `/cmd`, from its subscription callback |
-| `gg_pub_b` (`pub_id: b`) | `gg_publisher` | publishes `"b:<seq>"` on `/cmd` from its own 20 ms timer |
-| `gg_sub` | `gg_subscriber` | as above |
-
-`lf/gg_relay.execution.yaml` sets d = 0 on both topics. At a tag `(t, 0)` both
-timers fire; `gg_pub_b` publishes at `(t, 0)`, `gg_pub_a` gets the `/tick` sample at
-`(t, 1)` and publishes then. The fan-in group releases b at `(t, 1)` and a at
-`(t, 2)`, so `gg_sub` gets `b0 a0 b1 a1 ...`: the release tag decides, not the
-rank (`gg_pub_a` is rank 0).
-
-`config/gg_relay_2host.federation.yaml` puts `gg_sub` alone on `host_b`, so both
-`/cmd` edges cross the federate boundary at d = 0, the default:
-
-```bash
-colcon lf-analyze --package fanin_order_example
-colcon lf-generate \
-  --system-json lf-analysis/fanin_order_example/gg_relay/system.json \
-  --federate src/fanin_order_example/config/gg_relay_2host.federation.yaml
-```
-
-The two-federate program must deliver the same sequence as the one-process
-program.
-
 
 The rule and its limits:
 [Several publishers into one subscription](../../../docs/guarantees/index.md#several-publishers-into-one-subscription).

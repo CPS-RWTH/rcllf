@@ -59,4 +59,9 @@ docker compose run --rm -e ENTRYPOINT_PACKAGES="action_example" dev
 | `tf2_acq_example` | the example of the tf2 lookups in [Use synchronizers and tf2](../guides/synchronizers-and-tf2.md) | `ros2 launch tf2_acq_example bringup.launch.py` |
 | `sync_oracle_showcase` | the test system of the `message_filters` synchronizers in [Use synchronizers and tf2](../guides/synchronizers-and-tf2.md) | `ros2 launch sync_oracle_showcase corpus.launch.py` |
 | `bna_example` | the example of the BoundedNearestToAnchor synchronizer in [Use synchronizers and tf2](../guides/synchronizers-and-tf2.md) | `ros2 launch bna_example bringup.launch.py` |
+| `external_send_example` | callbacks on [external topics](../guides/external-topics.md) that send a service request or an action goal, and a lifecycle node that subscribes to an external topic. You publish the topics with `ros2 topic pub` | `ros2 lf launch external_send_example bringup` |
+| `stamped_input_example` | an external topic [anchored at `header.stamp`](../guides/external-topics.md#anchoring-a-topic-at-headerstamp): each message runs at a tag computed from its stamp, not from its arrival. The `replay` launch records a run and replays it | `ros2 lf launch stamped_input_example bringup` |
+| `actuation_late_example` | a 10 Hz actuator command with an [output deadline](../reference/execution-yaml.md#publishers-output-deadline). Two slow ticks publish late; rcllf reports them as `actuation_late` and publishes them anyway | `ros2 lf launch actuation_late_example bound` |
+| `self_loop_example` | a node that subscribes to the topic it publishes. Under rcllf each value is delivered once, in order | `ros2 lf launch self_loop_example bringup` |
+| `fixtures/maxwait_chain_fixture` | a three-node timer chain for the [cutoff of a wait](../guarantees/delivery.md#counting-the-cutoff-from-the-tag). An environment variable stalls the first node once, and its README shows which samples miss their cutoff | see its `README.md` |
 

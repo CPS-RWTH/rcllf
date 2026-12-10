@@ -202,7 +202,7 @@ a run reports a loss although no message was late.
    warning.** This affects an edge that is not admitted when rcllf does not know how
    many messages the publishing callback sends and the take mode is `skip`. The take
    does not wait. The message is not seen at that tag and is read at a later
-   callback. Only the counter `sub_skipped` of the `ros2_lf_take_stats` line shows it. Within one process
+   callback. Only the counter `sub_skipped` of the `rcllf_take_stats` line shows it. Within one process
    Fast DDS delivers inside the publish call, so only a link between federates is
    exposed.
 2. **A late message can be accepted without a report.** On an edge that is not

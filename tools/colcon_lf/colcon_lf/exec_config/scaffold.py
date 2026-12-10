@@ -10,18 +10,15 @@ Two files:
 - ``execution.yaml`` — user-owned, sparse, machine-readable. First scaffold
   writes ``schema_version`` + an empty ``defaults:`` + a pointer comment to
   the reference file. This tool NEVER rewrites an existing ``execution.yaml``
-  (the whole point of the reference/sparse split); stale entries (nodes or
-  topics that no longer exist in the model) are reported as diagnostics on
-  stdout, never edited away.
+  (the whole point of the reference/sparse split). A key that no longer names
+  a node or topic of the model fails the validation of ``ExecConfig``.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-
-import yaml
 
 from colcon_lf.exec_config.policies import (
     REGISTRY,
@@ -45,19 +42,14 @@ class ScaffoldResult:
     reference_path: Path
     sparse_path: Path
     sparse_created: bool
-    stale_nodes: list[str] = field(default_factory=list)
-    # (node_key, topic_key) pairs present in execution.yaml but not in the model
-    stale_subscription_topics: list[tuple[str, str]] = field(default_factory=list)
 
 
 def scaffold(config_dir: Path, graph: "SystemGraph", *, write: bool = True) -> ScaffoldResult:
     """Regenerate the reference file; create the sparse file if absent.
 
     Never touches an existing ``execution.yaml``. Returns a ``ScaffoldResult``
-    describing what happened, including any stale entries found in an
-    existing sparse file (reported, not edited). With ``write=False`` nothing
-    is written: the result only names the paths and the stale entries of an
-    existing sparse file (``colcon lf-configure --show``).
+    describing what happened. With ``write=False`` nothing is written: the
+    result only names the paths (``colcon lf-configure --show``).
     """
     config_dir = Path(config_dir)
     reference_path = config_dir / REFERENCE_FILENAME
@@ -72,17 +64,10 @@ def scaffold(config_dir: Path, graph: "SystemGraph", *, write: bool = True) -> S
         sparse_path.write_text(_emit_initial_sparse(), encoding="utf-8")
         sparse_created = True
 
-    stale_nodes: list[str] = []
-    stale_subscription_topics: list[tuple[str, str]] = []
-    if not sparse_created and sparse_path.is_file():
-        stale_nodes, stale_subscription_topics = _find_stale_entries(sparse_path, graph)
-
     return ScaffoldResult(
         reference_path=reference_path,
         sparse_path=sparse_path,
         sparse_created=sparse_created,
-        stale_nodes=stale_nodes,
-        stale_subscription_topics=stale_subscription_topics,
     )
 
 
@@ -158,57 +143,3 @@ def _default_str(spec) -> str:
     if spec.default is None:
         return "(unset)"
     return repr(spec.default)
-
-
-def _find_stale_entries(
-    sparse_path: Path, graph: "SystemGraph"
-) -> tuple[list[str], list[tuple[str, str]]]:
-    """Report node/topic keys in an existing sparse file no longer in the model.
-
-    Uses the same slash-tolerant matching as ``ExecConfig`` so a merely
-    differently-slashed key is not reported as stale.
-    """
-    try:
-        raw = yaml.safe_load(sparse_path.read_text(encoding="utf-8")) or {}
-    except yaml.YAMLError:
-        return [], []
-    if not isinstance(raw, dict):
-        return [], []
-
-    node_keys = set(graph.nodes.keys())
-
-    def _known_node(key: str) -> bool:
-        return key in node_keys or f"/{key}" in node_keys or key.lstrip("/") in node_keys
-
-    def _known_topic(node_key: str, topic_key: str) -> bool:
-        resolved_node = None
-        for candidate in (node_key, f"/{node_key}", node_key.lstrip("/")):
-            if candidate in graph.nodes:
-                resolved_node = candidate
-                break
-        if resolved_node is None:
-            return False
-        topics = {s.topic for s in graph.nodes[resolved_node].subscribers}
-        return (
-            topic_key in topics
-            or f"/{topic_key}" in topics
-            or topic_key.lstrip("/") in topics
-        )
-
-    stale_nodes: list[str] = []
-    for node_key in (raw.get("nodes") or {}):
-        if not _known_node(node_key):
-            stale_nodes.append(node_key)
-
-    stale_subscription_topics: list[tuple[str, str]] = []
-    for node_key, topics in (raw.get("subscriptions") or {}).items():
-        if not _known_node(node_key):
-            stale_nodes.append(node_key)
-            continue
-        if not isinstance(topics, dict):
-            continue
-        for topic_key in topics:
-            if not _known_topic(node_key, topic_key):
-                stale_subscription_topics.append((node_key, topic_key))
-
-    return stale_nodes, stale_subscription_topics

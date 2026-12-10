@@ -13,9 +13,9 @@
 # limitations under the License.
 """Load recorded goldens and apply named, scripted mutations (T6-T8).
 
-Goldens are recorded from real traced runs by a maintainer recording script
-(see golden/README.md); nothing here writes events by hand beyond the named
-mutations below, each a small edit of a recorded run.
+Goldens are recorded from real traced runs by a maintainer recording script;
+nothing here writes events by hand beyond the named mutations below, each a
+small edit of a recorded run.
 """
 
 from __future__ import annotations

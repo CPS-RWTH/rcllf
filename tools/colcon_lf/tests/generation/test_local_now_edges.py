@@ -79,7 +79,7 @@ def test_join_deferred_on_a_cross_federate_edge_stays_accepted(tmp_path):
     # Regression guard: the ingress row of a cross-federate edge keeps its
     # deferred join, only local edges are refused.
     out = _pubsub(tmp_path, deferred_join={("sub", "data")})
-    assert "  ros2_lf_binding::set_corr_edge_deferred(0);" in out["sub"]["init"].splitlines(), (
+    assert "  rcllf_binding::set_corr_edge_deferred(0);" in out["sub"]["init"].splitlines(), (
         out["sub"]["init"])
 
 

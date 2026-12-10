@@ -68,12 +68,6 @@ def resolve_name(
     return resolved
 
 
-# Backward-compat alias: `resolve_name` was made public (the
-# resolved-model resolver re-derives endpoint names through this same
-# function); existing test imports of the private name keep working.
-_resolve_name = resolve_name
-
-
 def build_communication(
     nodes: list[tuple[LaunchNodeAction | None, NodeInfo]],
     workspace_root: Path | None = None,

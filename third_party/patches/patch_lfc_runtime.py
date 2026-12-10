@@ -13,8 +13,8 @@ tools/colcon_lf/tests/test_rti_accept_timeout.py.
 
 ``--check`` changes nothing. It exits 1 unless every patch reads
 "previously applied" on the jar's runtime (a patch that is missing or whose
-application failed fails) and every marker a marker patch adds is in the
-runtime sources. It prints one JSON object: the jar, its sha256, the patch
+application failed fails) and every marker a patch adds (the string its
+``Rcllf-Marker-For:`` line names) is in the runtime sources. It prints one JSON object: the jar, its sha256, the patch
 states and the markers found. The Dockerfile runs it after patching, and the
 benchmark campaign preparation runs it on the
 container it is about to use, so a stale image is refused before launch.
@@ -24,7 +24,7 @@ catalog that lost one (0007 above all, whose absence was an earlier image's defe
 failure, not a smaller set of expectations. Add a new patch to both.
 
 ``--rti <binary>`` with ``--check`` also requires, in the RTI binary, the
-marker of every marker patch on a source the RTI compiles (network/ and, since
+marker of every patch that changes a source the RTI compiles (network/ and, since
 patch 0009, core/federated/RTI/), and adds the RTI's sha256 to the JSON.
 
 Usage: patch_lfc_runtime.py [--check [--rti <binary>]] <lfc-install-dir>
@@ -52,12 +52,8 @@ FOR_RE = re.compile(r"^Rcllf-Marker-For:\s*(\S+)", re.M)
 REQUIRED_PATCHES = (
     "0001-socket_common-retry-accept-on-timeout",
     "0002-reactor_common-defer-colliding-event-past-queued",
-    "0003-rcllf-marker-0001-socket_common",
-    "0004-rcllf-marker-0002-reactor_common",
     "0005-federate-discard-rti-message-past-stop",
-    "0006-rcllf-marker-0005-federate",
     "0007-federate-dnet-handler-env-mutex",
-    "0008-rcllf-marker-0007-federate",
     "0009-rti-federate-upstream-failed-notice",
     "0010-federate-reconnect-after-failed-rti-attempt",
 )
@@ -81,7 +77,7 @@ def patch_states(src: Path) -> dict[str, str]:
 
 
 def expected_markers() -> list[str]:
-    """The marker strings the marker patches put into the runtime."""
+    """The marker strings the patches put into the runtime."""
     return sorted(
         "rcllf-reactor-c-patch:" + m.group(1)
         for p in (HERE / "reactor-c").glob("*.patch")
@@ -89,7 +85,7 @@ def expected_markers() -> list[str]:
 
 
 def expected_rti_markers() -> list[str]:
-    """Markers of the marker patches on sources the RTI compiles (network/, core/federated/RTI/)."""
+    """Markers of the patches on sources the RTI compiles (network/, core/federated/RTI/)."""
     out = []
     for p in (HERE / "reactor-c").glob("*.patch"):
         text = p.read_text(errors="replace")

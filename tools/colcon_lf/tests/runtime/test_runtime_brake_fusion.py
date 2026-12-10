@@ -236,14 +236,14 @@ _BF_STOP_LINE = (
     "[T2Approx-1] [INFO] [1794890166.362737237] [simulator]: "
     "BF_STOP position=35.38489000000461 step=3743\n")
 _LAG_LINES = (
-    "[T2Approx-1] [ERROR] [1794890198.667749434] [ros2_lf_binding.corr]: rcllf corr: "
+    "[T2Approx-1] [ERROR] [1794890198.667749434] [rcllf_binding.corr]: rcllf corr: "
     "reconcile: worker_lag_exceeded edge 2: 276 drain measurement(s) above "
     "L = 200000000 ns, worst lag 544022294 ns at tag 1794890198118081581 point=complete\n"
-    "[T2Approx-1] [ERROR] [1794890198.667778629] [ros2_lf_binding.corr]: rcllf corr: "
+    "[T2Approx-1] [ERROR] [1794890198.667778629] [rcllf_binding.corr]: rcllf corr: "
     "reconcile: worker_lag_exceeded edge 6: 8199 drain measurement(s) above "
     "L = 200000000 ns, worst lag 545250032 ns at tag 1794890198120081581 point=complete\n")
 _UNDELIVERED_LINE = (
-    "[T2Approx-1] [ERROR] [1794890198.667813384] [ros2_lf_binding.corr]: rcllf corr: "
+    "[T2Approx-1] [ERROR] [1794890198.667813384] [rcllf_binding.corr]: rcllf corr: "
     "reconcile: missing_undelivered edge 4: 2 missing token(s) never reached a dispatch\n")
 
 
@@ -307,7 +307,7 @@ def _run(case_key: str, label: str, monkeypatch,
     # these process-wide overrides beat it (docker-compose.yml sets two of
     # them in the dev container, CI sets none), so clear them: the recorded
     # stop is the one the shipped config gives.
-    for var in ("ROS2_LF_TAKE_MODE", "ROS2_LF_MAXWAIT_MS", "ROS2_LF_TAKE_TIMEOUT_MS"):
+    for var in ("RCLLF_TAKE_MODE", "RCLLF_MAXWAIT_MS", "RCLLF_TAKE_TIMEOUT_MS"):
         monkeypatch.delenv(var, raising=False)
     # The worker count the shipped launch pins, not one a caller's
     # RCLLF_LF_ARGS would override (see the rcllf_workers note above).

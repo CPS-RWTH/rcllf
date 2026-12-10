@@ -12,7 +12,7 @@ Reads a ``ros2 launch`` log of a generated system run with
   edge`` and ``... with a deferred reader`` forms of the same record
   (``kind`` ingress / deferred, no delay for the deferred form). The binding
   prints one of the three for every edge it admits into a node;
-* ``callback_start`` trace records of ``ros2_lf_corr_drain``: one per
+* ``callback_start`` trace records of ``rcllf_corr_drain``: one per
   dispatched sample, with the writer's ``pub_gid``/``pub_seq`` and the tag;
 * ``corr`` ``dispatch`` records and their outcome (MATCHED, LOST, TIMED_OUT,
   push_overflow, schedule_refused, ...);
@@ -92,7 +92,8 @@ def parse_run(text: str) -> Run:
             run.legacy_edges.append({"topic": m.group(1), "pub": m.group(2), "sub": m.group(3),
                                      "reason": m.group(4).strip()})
             continue
-        if '"event":"callback_start"' in line and '"ros2_lf_corr_drain"' in line:
+        if '"event":"callback_start"' in line and any(
+                n in line for n in ('"rcllf_corr_drain"', '"ros2_lf_corr_drain"')):
             run.drains.append(_json_after(line, '{"event":"callback_start"'))
             continue
         if '"event":"corr","kind":"dispatch"' in line:

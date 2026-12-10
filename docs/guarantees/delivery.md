@@ -107,8 +107,8 @@ publishes. The connection in the main reactor has no `after` delay:
 
 ```lf
 reaction(t_timer_callback) rcllf_bound -> corr_e0 {=
-    ros2_lf_invoke_timer(self, RID_PublisherNode_timer_callback);
-    { uint32_t n = ros2_lf_corr_emit(self, 0); if (n > 0) { rcllf_corr_t c = {0, n}; lf_set(corr_e0, c); } }
+    rcllf_invoke_timer(self, RID_PublisherNode_timer_callback);
+    { uint32_t n = rcllf_corr_emit(self, 0); if (n > 0) { rcllf_corr_t c = {0, n}; lf_set(corr_e0, c); } }
 =}
 ...
 publisher_node.corr_e0 -> subscriber_node.corr_e0
@@ -124,9 +124,9 @@ ros2 lf launch pubsub_example bringup
 ```
 
 ```text
-[ros2_lf_binding.corr]: rcllf corr: edge 0 is local, decided when its publish returns, no cutoff
-[ros2_lf_binding.corr]: rcllf corr: admitted edge 0 PublisherNode -> SubscriberNode on '/sensor_data' (d = 0 ns, T = 100000000 ns, L = 200000000 ns, B = 1, retain = 2, carrier = 1, reader depth 10, user 10, reader reliable, join blocking)
-[ros2_lf_binding.corr]: rcllf corr: run_epoch 910612842231703590, 1 admitted edge(s), 0 legacy edge(s)
+[rcllf_binding.corr]: rcllf corr: edge 0 is local, decided when its publish returns, no cutoff
+[rcllf_binding.corr]: rcllf corr: admitted edge 0 PublisherNode -> SubscriberNode on '/sensor_data' (d = 0 ns, T = 100000000 ns, L = 200000000 ns, B = 1, retain = 2, carrier = 1, reader depth 10, user 10, reader reliable, join blocking)
+[rcllf_binding.corr]: rcllf corr: run_epoch 910612842231703590, 1 admitted edge(s), 0 legacy edge(s)
 ```
 
 The first line says that the edge is inside one process. The second line gives the
@@ -144,7 +144,7 @@ edge's [bounds](../reference/execution-yaml.md#correspondence-bounds):
 When you stop the program with Ctrl+C, the reconcile line reports each edge:
 
 ```text
-[ros2_lf_binding.corr]: rcllf corr: {"event":"reconcile",...,"edges":[{"edge":0,"delay_ns":0,"timeout_ns":100000000,"expectations":15,"outcomes":{"MATCHED":15},...,"missing_total":0,...}],...,"missing_total":0,"reconciled":true}
+[rcllf_binding.corr]: rcllf corr: {"event":"reconcile",...,"edges":[{"edge":0,"delay_ns":0,"timeout_ns":100000000,"expectations":15,"outcomes":{"MATCHED":15},...,"missing_total":0,...}],...,"missing_total":0,"reconciled":true}
 ```
 
 The edge expected 15 publishes, and all 15 ended `MATCHED`.
@@ -160,8 +160,8 @@ RCLLF_TRACE_CALLBACKS=1 ros2 lf launch pubsub_example bringup
 ```
 
 ```text
-[ros2_lf_binding.trace]: {"event":"corr","kind":"emit","edge":0,"count":1,"elapsed":0,"microstep":0,"tokens":[{"gid":"010f7fc4330622140000000000003e03","ordinal":1}]}
-[ros2_lf_binding.trace]: {"event":"corr","kind":"dispatch","edge":0,"gid":"010f7fc4330622140000000000003e03","ordinal":1,"outcome":"MATCHED","elapsed":0,"microstep":0,...}
+[rcllf_binding.trace]: {"event":"corr","kind":"emit","edge":0,"count":1,"elapsed":0,"microstep":0,"tokens":[{"gid":"010f7fc4330622140000000000003e03","ordinal":1}]}
+[rcllf_binding.trace]: {"event":"corr","kind":"dispatch","edge":0,"gid":"010f7fc4330622140000000000003e03","ordinal":1,"outcome":"MATCHED","elapsed":0,"microstep":0,...}
 ```
 
 `gid` names the publisher and `ordinal` numbers its publishes. Every field of these
@@ -206,7 +206,7 @@ cutoff = t + max(0, d) + T + eps
 - T is the subscription's `maxwait_ms`, 100 ms by default.
 - eps is the bound on the clock offset between the two hosts. It is 0 between
   federates on one host. Between hosts it is the value of
-  [`ROS2_LF_XFED_CLOCK_BOUND_NS`](../reference/environment-variables.md#ros2_lf_xfed_clock_bound_ns).
+  [`RCLLF_XFED_CLOCK_BOUND_NS`](../reference/environment-variables.md#rcllf_xfed_clock_bound_ns).
 
 The time that counts is the moment the subscriber's reader took the sample in, on the
 subscriber's own clock: it must lie strictly before the cutoff. The moment the worker
@@ -322,7 +322,7 @@ A missing message is logged when it is decided, whether or not the node register
 callback:
 
 ```
-[WARN] [ros2_lf_binding.corr]: rcllf corr: edge 0: writer 01000000... ordinal 7 TIMED_OUT
+[WARN] [rcllf_binding.corr]: rcllf corr: edge 0: writer 01000000... ordinal 7 TIMED_OUT
   (publish tag 600000000 ns): the sample never reached its reaction and is missing
   (1 missing on this edge so far, 1 since the last line; at most one line per edge
   per 1000 ms, the record at stop lists them all)
@@ -562,8 +562,8 @@ count of the publishes rcllf saw in the publishing reaction. For the test fixtur
 
 ```lf
 reaction(t_timer_callback) rcllf_bound -> take {=
-    ros2_lf_invoke_timer(self, RID_TakeWriterNode_timer_callback);
-    { int n = ros2_lf_topic_sent(RID_TakeWriterNode_timer_callback, "take"); if (n > 0) { ... lf_set(take, rcllf_c); } }
+    rcllf_invoke_timer(self, RID_TakeWriterNode_timer_callback);
+    { int n = rcllf_topic_sent(RID_TakeWriterNode_timer_callback, "take"); if (n > 0) { ... lf_set(take, rcllf_c); } }
 =}
 ...
 take_writer.take -> take_reader.take after 0
@@ -590,7 +590,7 @@ delivered later. It is dropped when it arrives and counted in `late_dropped`.
 | The sample is lost in transit | Its take skips. Nothing else is dropped or delayed. | `sub_skipped` |
 | A sample is published outside any reaction and not claimed | It is delivered at the next take, in addition to that tag's own samples. | `untagged`, the WARN `published outside any reaction` once |
 
-To announce a publish from a thread of your own, call `ros2_lf_claim_publish` inside the
+To announce a publish from a thread of your own, call `rcllf_claim_publish` inside the
 callback. Or generate with `RCLLF_COUNT_PUBLISHES=0`. Then each callback run counts as
 one publish, and late samples are no longer dropped by tag. rcllf keeps the last 4096
 records per topic.
@@ -614,7 +614,7 @@ of these holds:
 
 With counting only, a late sample that is alone at the next take is delivered one tag
 late (WARN `cannot be told from an on-time one`). A sample still held at shutdown is
-counted as `unsettled=` in the `ros2_lf_take_stats` line.
+counted as `unsettled=` in the `rcllf_take_stats` line.
 
 **Fixes, in order of preference:**
 
@@ -630,11 +630,11 @@ counted as `unsettled=` in the `ros2_lf_take_stats` line.
    `grep " after " lf-analysis/<pkg>/<stem>/lf/<Stem>.lf`. It prints
    `take_writer.take -> take_reader.take after 5 msec` with the flag and `after 0`
    without it.
-3. **Make the misses visible.** The program prints `ros2_lf_take_stats` periodically and
+3. **Make the misses visible.** The program prints `rcllf_take_stats` periodically and
    at shutdown:
 
     ```text
-    ros2_lf_take_stats: reason=shutdown mode=per-sub timeout_ms=per-sub sub_first_try=35 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
+    rcllf_take_stats: reason=shutdown mode=per-sub timeout_ms=per-sub sub_first_try=35 sub_skipped=0 sub_waited=0 wait_total_us=0 wait_max_us=0 wait_timeouts=0
     ```
 
     `sub_skipped` counts takes that found nothing. `sub_waited` counts takes that waited

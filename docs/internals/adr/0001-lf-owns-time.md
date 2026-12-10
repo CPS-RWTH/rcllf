@@ -32,7 +32,7 @@ rejected for the reasons listed under [Consequences](#consequences).
 1. `rclcpp::Clock(RCL_ROS_TIME)` of every node in the LF-controlled process
    returns the logical time of the current tag, set in memory, without going
    through a `/clock` topic.
-2. `packages/lf-frame/ros2_lf_binding/src/time_source.cpp` binds the clocks, as
+2. `packages/lf-frame/rcllf_binding/src/time_source.cpp` binds the clocks, as
    described under
    [Amendment 2026-10-09](#amendment-2026-10-09-how-node-clocks-are-actually-bound):
    a non-component node's clock gets a ROS time override set to the current tag
@@ -91,7 +91,7 @@ in-process consumers reading time via DDS would see stale values compared with
 LF's in-memory override. That still holds for in-process consumers.
 
 This amendment adds *observability-only* /clock and /lf_clock publication,
-gated by the `ROS2_LF_CLOCK_PUBLISH` environment variable (default `on_change`,
+gated by the `RCLLF_CLOCK_PUBLISH` environment variable (default `on_change`,
 also `off` and `every_reaction`).
 
 - In-process clock authority is unchanged. `g_lf_clock` continues to be
@@ -113,7 +113,7 @@ The mechanism in Decision item 2 was never wired up.
 clock, so `Node::now()` returned physical time inside reactions. The decision
 stands. The mechanism is now as follows.
 
-- **Non-component nodes** pass through `ros2_lf_register_node()`, which hands
+- **Non-component nodes** pass through `rcllf_register_node()`, which hands
   `node->get_clock()` to the binding. The binding enables the ROS time override
   on that clock and sets it to the current tag before every reaction, together
   with `g_lf_clock`. Timers created on the node clock share its handle and
@@ -134,7 +134,7 @@ stands. The mechanism is now as follows.
   fails.
 - The binding takes each clock's own mutex, the one the TimeSource holds,
   whenever it sets the clock.
-- The binding sets the start tag in `ros2_lf_bind_node()`, before lifecycle
+- The binding sets the start tag in `rcllf_bind_node()`, before lifecycle
   callbacks run. Before the first tag, `now()` returns 0.
 
 The 2026-04-25 statement that component nodes do not subscribe to `/clock` is
@@ -154,7 +154,7 @@ explicit answer. A clock gate compiled into every generated executable
 (`clock_gate.cpp`, next to the publication gate) sees `rclcpp::Clock::now()`,
 `rclcpp::Clock::sleep_until()`, `rcl_clock_add_jump_callback()` and
 `rcl_clock_fini()`. A clock counts as attached only when the binding attached
-it by its own call (`g_lf_clock` and `ros2_lf_attach_node_clock()`), and
+it by its own call (`g_lf_clock` and `rcllf_attach_node_clock()`), and
 `rcl_clock_fini()` forgets it.
 
 The gate refuses what it can identify reliably and fails open, letting the call

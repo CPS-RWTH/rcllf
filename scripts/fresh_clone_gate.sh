@@ -235,7 +235,7 @@ if want reachable-image; then
 fi
 
 # --- build and test the minimum slice in the dev container --------------------
-SLICE="ros2_lf_binding pubsub_example"
+SLICE="rcllf_binding pubsub_example"
 if want colcon-build; then
     if in_dev "cd packages && colcon build --packages-up-to $SLICE --parallel-workers 2 \
             --event-handlers console_cohesion- status-" >"$LOGS/colcon-build.log" 2>&1; then

@@ -40,12 +40,12 @@ class TestFactorySuffix:
         suffix = emit_headerless_factory_suffix(
             0, "CounterNode", qualified_name="main_only_example::CounterNode")
         assert (
-            'ros2_lf_construct_node_0<main_only_example::CounterNode>("CounterNode"'
+            'rcllf_construct_node_0<main_only_example::CounterNode>("CounterNode"'
         ) in suffix
 
     def test_empty_qualified_name_keeps_bare_class(self):
         suffix = emit_headerless_factory_suffix(0, "CounterNode")
-        assert 'ros2_lf_construct_node_0<CounterNode>("CounterNode"' in suffix
+        assert 'rcllf_construct_node_0<CounterNode>("CounterNode"' in suffix
 
 
 @pytest.fixture
@@ -88,6 +88,6 @@ def test_staged_main_only_source_uses_qualified_class(gen_dir: Path):
     assert len(staged) == 1
     text = staged[0].read_text()
     assert (
-        'ros2_lf_construct_node_0<main_only_example::CounterNode>("CounterNode"'
+        'rcllf_construct_node_0<main_only_example::CounterNode>("CounterNode"'
     ) in text
-    assert "ros2_lf_construct_node_0<CounterNode>" not in text
+    assert "rcllf_construct_node_0<CounterNode>" not in text

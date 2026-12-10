@@ -25,7 +25,8 @@ case "${1:-}" in
   colcon-test)
     ros_env
     cd packages
-    colcon test --event-handlers console_direct+ --python-testing pytest
+    skip=()
+    colcon test --event-handlers console_direct+ --python-testing pytest "${skip[@]}"
     colcon test-result --verbose
     ;;
   shards)

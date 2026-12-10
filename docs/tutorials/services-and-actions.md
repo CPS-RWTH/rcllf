@@ -62,9 +62,9 @@ Launching LF-controlled system: service_example/bringup
   Launch file: lf_bringup.launch.py
 ...
 [Bringup-1] [INFO] [...] [service_example.service_server]: Service server ready on 'process_data'
-[Bringup-1] [INFO] [...] [ros2_lf_binding]: Bound srv_send RID 1 (ServiceClientNode::timer_callback, period 1000000000 ns)
-[Bringup-1] [INFO] [...] [ros2_lf_binding]: Bound service server RID 0 (ServiceServerNode::handle_process_data, service 'process_data')
-[Bringup-1] [INFO] [...] [ros2_lf_binding]: Bound service client RID 2 (ServiceClientNode::process_data_response_callback, service 'process_data')
+[Bringup-1] [INFO] [...] [rcllf_binding]: Bound srv_send RID 1 (ServiceClientNode::timer_callback, period 1000000000 ns)
+[Bringup-1] [INFO] [...] [rcllf_binding]: Bound service server RID 0 (ServiceServerNode::handle_process_data, service 'process_data')
+[Bringup-1] [INFO] [...] [rcllf_binding]: Bound service client RID 2 (ServiceClientNode::process_data_response_callback, service 'process_data')
 [Bringup-1] [INFO] [...] [service_example.service_client]: Sending request: method='sum', 4 values
 [Bringup-1] [INFO] [...] [service_example.service_server]: Request: method='sum', 4 values
 [Bringup-1] [INFO] [...] [service_example.service_client]: Result: 6.00, success=true, message='Computed sum'
@@ -221,11 +221,11 @@ Launching LF-controlled system: action_example/bringup
   Package: lf_generated_action_example_bringup
   Launch file: lf_bringup.launch.py
 ...
-[Bringup-1] [INFO] [...] [ros2_lf_binding]: Bound action_goal_send RID 4 (ActionClientNode::send_goal, period 2000000000 ns)
-[Bringup-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 0 (ActionServerNode::step_goals, period 100000000 ns)
-[Bringup-1] [INFO] [...] [ros2_lf_binding]: Bound action server RID 1 (ActionServerNode::handle_goal, action 'analyze')
-[Bringup-1] [INFO] [...] [ros2_lf_binding]: Bound action server RID 2 (ActionServerNode::get_result_callback, action 'analyze')
-[Bringup-1] [INFO] [...] [ros2_lf_binding]: Bound action server RID 3 (ActionServerNode::handle_cancel, action 'analyze')
+[Bringup-1] [INFO] [...] [rcllf_binding]: Bound action_goal_send RID 4 (ActionClientNode::send_goal, period 2000000000 ns)
+[Bringup-1] [INFO] [...] [rcllf_binding]: Bound timer RID 0 (ActionServerNode::step_goals, period 100000000 ns)
+[Bringup-1] [INFO] [...] [rcllf_binding]: Bound action server RID 1 (ActionServerNode::handle_goal, action 'analyze')
+[Bringup-1] [INFO] [...] [rcllf_binding]: Bound action server RID 2 (ActionServerNode::get_result_callback, action 'analyze')
+[Bringup-1] [INFO] [...] [rcllf_binding]: Bound action server RID 3 (ActionServerNode::handle_cancel, action 'analyze')
 ...
 [Bringup-1] [INFO] [...] [action_example.action_client]: Feedback: samples_processed=0, progress=0.0%
 ...

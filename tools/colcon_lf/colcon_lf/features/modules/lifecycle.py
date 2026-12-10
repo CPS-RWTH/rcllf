@@ -5,7 +5,7 @@
 The wrapper builds, constructs, and registers ``rclcpp_lifecycle::LifecycleNode``
 classes, then drives ``configure()``/``activate()`` before binding so that
 entities created in ``on_configure``/``on_activate`` exist by the time
-``ros2_lf_bind_node`` walks the node's callback groups. Transitions
+``rcllf_bind_node`` walks the node's callback groups. Transitions
 are driven once, at startup.
 
 A lifecycle node registered with ``rclcpp_components_register_nodes`` is built

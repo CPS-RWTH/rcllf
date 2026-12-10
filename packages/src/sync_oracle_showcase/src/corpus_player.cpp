@@ -18,6 +18,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <string>
+#include <thread>
 
 using namespace std::chrono_literals;
 
@@ -39,12 +40,19 @@ CorpusPlayer::CorpusPlayer(const rclcpp::NodeOptions & options)
   if (wait_env != nullptr && wait_env[0] != '\0') {
     wait_matched_ = std::stoll(wait_env);
   }
+  // Stock runs with unequal input delays play them here; the converted
+  // system gets them from the after delays of its input links.
+  const char * delays_env = std::getenv("SYNC_PLAYER_DELAYS");
+  player_delays_ = delays_env != nullptr && std::string(delays_env) == "1";
   corpus_ = load_corpus(path);
   for (const auto & r : corpus_.rows) {
     has_input_[r.input] = true;
-    if (r.tick > last_tick_) {
-      last_tick_ = r.tick;
+    if (due_ns(r) / kTickNs > last_tick_) {
+      last_tick_ = due_ns(r) / kTickNs;
     }
+  }
+  if (player_delays_) {
+    corpus_.rows = arrival_order(corpus_);
   }
   pub0_ = this->create_publisher<custom_interfaces::msg::SyncSample>("/sync/in0", 10);
   pub1_ = this->create_publisher<custom_interfaces::msg::SyncSample>("/sync/in1", 10);
@@ -59,6 +67,11 @@ CorpusPlayer::CorpusPlayer(const rclcpp::NodeOptions & options)
   timer_ = this->create_wall_timer(50ms, std::bind(&CorpusPlayer::tick, this));
 }
 
+int64_t CorpusPlayer::due_ns(const Row & r) const
+{
+  return r.tick * kTickNs + (player_delays_ ? corpus_.delays_ns[r.input] : 0);
+}
+
 void CorpusPlayer::tick()
 {
   if (wait_matched_ > 0 && tick_ == 0 &&
@@ -67,9 +80,13 @@ void CorpusPlayer::tick()
   {
     return;
   }
+  const auto start = std::chrono::steady_clock::now();
   for (const auto & r : corpus_.rows) {
-    if (r.tick != tick_) {
+    if (due_ns(r) / kTickNs != tick_) {
       continue;
+    }
+    if (player_delays_) {
+      std::this_thread::sleep_until(start + std::chrono::nanoseconds(due_ns(r) - tick_ * kTickNs));
     }
     custom_interfaces::msg::SyncSample m;
     m.header.stamp = rclcpp::Time(r.stamp_ns, RCL_ROS_TIME);

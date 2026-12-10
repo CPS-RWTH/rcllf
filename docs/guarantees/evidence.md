@@ -83,8 +83,8 @@ The check has three parts.
 | Report | Meaning |
 |---|---|
 | `version_unpinned:<package> <found>` | A run used a library version outside the pinned one. |
-| `config_mismatch:<field> ...` | Policy, queue, corpus digest or domain differ between O1 and the run, or O1 was not produced by the pinned header (`--impl ref` or a mutant). |
-| `out_of_domain: ...` | The run is outside the domain of the claim, and nothing is compared. Causes: an input has no record of an admitted edge, an input is an edge that is not admitted, the delays of the inputs differ, a message was lost, or a burst exceeded its bound. Only the two inputs of the instance count, which are the admitted edges into the node on `/sync/in0` and `/sync/in1`. Each input must be the only subscription of the node on its topic. A second subscription gives `out_of_domain: second subscription on <topic>: ...`. An input that took none of the rows of its corpus is `out_of_domain` too, because nothing ties its edge to the subscription of the synchronizer. |
+| `config_mismatch:<field> ...` | Policy, queue, corpus digest or domain differ between O1 and the run, or O1 was not produced by the pinned header (`--impl ref` or a mutant). `config_mismatch:delays` means the delays of the run's input links differ from the corpus's `delays_ms`. |
+| `out_of_domain: ...` | The run is outside the domain of the claim, and nothing is compared. Causes: an input has no record of an admitted edge, an input is an edge that is not admitted, two links into one input have different delays, a message was lost, or a burst exceeded its bound. Only the two inputs of the instance count, which are the admitted edges into the node on `/sync/in0` and `/sync/in1`. Each input must be the only subscription of the node on its topic. A second subscription gives `out_of_domain: second subscription on <topic>: ...`. An input that took none of the rows of its corpus is `out_of_domain` too, because nothing ties its edge to the subscription of the synchronizer. |
 | `arrival_order_mismatch at dispatch <k>` | The run fed the policy in another order than the LF order of arrival. |
 | `tuple_mismatch at seq <k>` | The k-th tuple or drop differs. |
 | `classification_mismatch ...` | A message ended in another class than under O1. |
@@ -99,6 +99,13 @@ the comparison can fail.
   gives `arrival_order_mismatch at dispatch 0` on corpus B8.
 - A run that drops one message on an input edge (`RCLLF_TEST_CORR_DROP_SAMPLE`) gives
   `out_of_domain: LOST on edge <id> ordinal 2 (row 2)` on corpus P1.
+
+Corpora U1 and U2 give the two inputs different delays, set in the corpus as
+`delays_ms` and in the generated program as the `after` delays of the input links. In U1
+input 1 is 50 ms late, so a message of input 1 and the next message of input 0 arrive at
+one logical time, and input 0 goes first. In U2 input 0 is 75 ms late and the inputs
+never arrive together. Both match O1 for all five instances. Under stock ROS 2, with the
+player publishing each row at its arrival time, U2 matches O1 as well.
 
 Corpus P3 is a fork and join. One source goes through two branches into an ExactTime
 join. One branch works 0 ms per row and the other 8 ms. The converted program gives the
@@ -203,8 +210,8 @@ page find many of their faults, and none of the parts is proven correct.
 |---|---|---|
 | The analyzer (`colcon lf-analyze`) | Reads the nodes, callbacks, topics and timing values from your source code. | The [soundness checker](../guides/inspect.md) compares its model with a stock run. A callback or publish that no run exercises is not compared. |
 | The generator (`colcon lf-generate`) | Writes the LF program and decides which edges are admitted. | It refuses a value without a known source. The generated program counts every publish on an admitted edge and fails the run on a difference. |
-| The binding (`ros2_lf_binding`) | Runs your callbacks from LF reactions and delivers each sample at its tag. | The reconcile summary and the exit code 3 conditions of every run, and the comparison of two runs. |
-| reactor-c, the LF C runtime | Orders the reactions by tag and advances logical time. | Its upstream tests. rcllf uses commit `2f63540d` with the ten patches in `third_party/patches/reactor-c/`, and generation refuses a runtime without them. |
+| The binding (`rcllf_binding`) | Runs your callbacks from LF reactions and delivers each sample at its tag. | The reconcile summary and the exit code 3 conditions of every run, and the comparison of two runs. |
+| reactor-c, the LF C runtime | Orders the reactions by tag and advances logical time. | Its upstream tests. rcllf uses commit `2f63540d` with the six patches in `third_party/patches/reactor-c/`, and generation refuses a runtime without them. |
 | `lfc` 0.12.1, the LF compiler | Translates the LF program to C. | Its upstream tests. |
 | ROS 2 Jazzy with Fast DDS (`rmw_fastrtps_cpp`) | Carries the samples. | A program with an admitted edge [refuses to start](delivery.md#when-it-applies) on another middleware or transport setting. rcllf detects a lost sample and reports it; it does not prevent the loss. |
 | The clocks of the hosts | Give the physical time behind each cutoff between federates. | Nothing in rcllf. Between hosts you declare the clock bound, and rcllf does not measure it. |

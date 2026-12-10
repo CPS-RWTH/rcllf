@@ -8,13 +8,8 @@ built into one shared library, `basic_components`.
 | Component | What it does |
 |---|---|
 | `TimerPublisherNode` | publishes a string every second |
-| `TimerOnlyNode` | a wall timer, no topics |
 | `ListenerNode` | one subscription |
 | `RelayNode` | subscribes and republishes |
-| `TimerAndSubscriptionNode` | a timer and a subscription in one node |
-| `DualTimerPublisherNode` | two publishers on `basic_components/dual_in_a` and `dual_in_b` |
-| `DualListenerNode` | two subscriptions |
-| `DualSubscriptionTimerPublisherNode` | two subscriptions, a timer and a publisher |
 
 ## Launch files
 

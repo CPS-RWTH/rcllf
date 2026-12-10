@@ -35,7 +35,7 @@ the `dev` service on x86_64 Linux. arm64 boards build the image themselves.
 ## Clone and start the container { #clone-and-first-start }
 
 ```bash
-git clone --branch v0.2.3 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.3.0 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev
@@ -77,7 +77,7 @@ docker tag ghcr.io/cps-rwth/rcllf:<version>-deps ghcr.io/cps-rwth/rcllf:dev
 
 The first `docker compose run --rm dev` builds:
 
-- the rcllf runtime (`ros2_lf_binding`),
+- the rcllf runtime (`rcllf_binding`),
 - these examples and what they depend on: `pubsub_example`, `timer_example`,
   `service_example`, `lifecycle_example`, `fusion_example`, `brake_fusion` and
   `fanin_order_example`,
@@ -253,7 +253,7 @@ docker compose --profile <name> run --rm <service>
 | `analyzer` | `lf` | `colcon lf-analyze --format all` over every package | `docker compose --profile lf run --rm analyzer` |
 | `reviz` | `lf` | `colcon lf-analyze --viz-only --format all`: redraws the visualizations from existing `system.json` files | `docker compose --profile lf run --rm reviz` |
 | `soundness-check` | `lf` | Analyzes, runs the system for a bounded time under tracing and [compares the traced topology with the model](../guides/inspect.md#soundness). Advisory (exit 0) unless `SOUNDNESS_STRICT=1` | `docker compose --profile lf run --rm soundness-check` |
-| `test-binding` | `lf` | Builds `ros2_lf_binding` with `BUILD_TESTING=ON` and runs its gtests | `docker compose --profile lf run --rm test-binding` |
+| `test-binding` | `lf` | Builds `rcllf_binding` with `BUILD_TESTING=ON` and runs its gtests | `docker compose --profile lf run --rm test-binding` |
 | `colcon-lf-test` | `lf` | Runs the `tools/colcon_lf` pytest suite in the dev container and tees its output to `output/colcon-lf-test.log` | `docker compose --profile lf run --rm colcon-lf-test` |
 | `rti` | `federation` | The RTI as a daemon; start it before any federate | `docker compose --profile federation up -d rti` |
 | `lf-build-federated` | `federation` | Builds `pubsub_example` as a 2-federate system with centralized coordination | `docker compose --profile federation run --rm lf-build-federated` |

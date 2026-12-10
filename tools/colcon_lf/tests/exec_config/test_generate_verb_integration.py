@@ -25,15 +25,7 @@ _SYSTEM_BRINGUP_JSON = (
 
 
 
-@pytest.fixture(autouse=True)
-def _no_lfc_package_emission(monkeypatch):
-    """These tests exercise the exec-config and hazard gates, not package
-    emission. Every lf-generate emits the lfc package, which
-    stages the user's C++ sources from the fixture's /workspace paths; stub it
-    so the gates stay testable on hosts without that tree."""
-    import colcon_lf.verb.generate as gen
-
-    monkeypatch.setattr(gen, "_emit_lfc_artifacts", lambda **kwargs: None)
+pytestmark = pytest.mark.usefixtures("no_lfc_package_emission")
 
 def _copy_fixture(tmp_path: Path) -> Path:
     work_dir = tmp_path / "system_bringup"
@@ -66,7 +58,7 @@ class TestGenerateOneDefaultExecConfig:
         assert data["defaults"] == {"take_mode": "skip", "take_timeout_ms": 100}
 
         # The lfc launch file (the only launch path) hands
-        # this staged file to the runtime through ROS2_LF_EXEC_CONFIG; that is
+        # this staged file to the runtime through RCLLF_EXEC_CONFIG; that is
         # checked by the runtime smoke tests against a real binary.
 
     def test_config_dir_execution_yaml_picked_up_by_default(self, tmp_path):

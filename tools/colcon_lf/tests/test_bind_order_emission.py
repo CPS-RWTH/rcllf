@@ -108,7 +108,7 @@ def test_every_group_reaction_reads_the_bind_port():
 
 def test_emitted_lf_carries_the_edge():
     text = emit_lf_system(generate_lf_system(_graph(_grouped_node()), target_lfc=True))
-    startup = re.search(r"reaction\(startup\) -> ([^{]+)\{=\s*ros2_lf_bind_node", text)
+    startup = re.search(r"reaction\(startup\) -> ([^{]+)\{=\s*rcllf_bind_node", text)
     assert startup, "bind startup reaction has no effects:\n" + text
     written = {e.strip() for e in startup.group(1).split(",")}
     assert {"default_group.rcllf_bound", "ex_a.rcllf_bound", "ex_b.rcllf_bound",
@@ -128,4 +128,4 @@ def test_reactor_without_groups_binds_first_in_declaration_order():
     body = text[text.index("reactor BareNode {"):]
     reactions = re.findall(r"reaction\(([^)]*)\)", body)
     assert reactions and reactions[0] == "startup", reactions
-    assert 'ros2_lf_bind_node(self, "BareNode");' in body.split("reaction(", 2)[1]
+    assert 'rcllf_bind_node(self, "BareNode");' in body.split("reaction(", 2)[1]

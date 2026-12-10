@@ -11,8 +11,8 @@ creation, so the timer, its callback, and the cancel request it drives never
 appeared anywhere in the extracted model: no generated system, single-process
 or federated, has ever emitted a reaction for it.
 
-**Why extraction is not the fix.** `ros2_lf_bind_node`
-(`packages/lf-frame/ros2_lf_binding/src/node_binding.cpp`) drives a lifecycle
+**Why extraction is not the fix.** `rcllf_bind_node`
+(`packages/lf-frame/rcllf_binding/src/node_binding.cpp`) drives a lifecycle
 node's `configure()`/`activate()` transitions *before* its single, one-shot
 callback-group walk that populates the handle table — so
 constructor- and lifecycle-hook-created timers already exist by the time that
@@ -55,7 +55,7 @@ def _message(node_key: str, timer) -> str:
         f"node '{node_key}' creates timer '{var}' (callback '{cb}') inside "
         f"'{timer.created_in}', not in the constructor or a managed-lifecycle "
         "hook. The runtime's one-shot startup bind pass "
-        "(ros2_lf_bind_node) can only observe timers that already exist by "
+        "(rcllf_bind_node) can only observe timers that already exist by "
         "then, so this timer is not extracted into the generated system: "
         f"'{cb}' never runs under lfc."
     )

@@ -5,7 +5,7 @@
 Regression tests. A lifecycle node registered with
 ``rclcpp_components_register_nodes`` used to be handed to
 ``LFComponentManager``, which records it in ``class_to_id_`` but never in the
-node registry, so ``ros2_lf_transition_node`` found nothing to drive. The node
+node registry, so ``rcllf_transition_node`` found nothing to drive. The node
 was bound while still ``unconfigured``, owning none of the entities its
 ``on_configure``/``on_activate`` create, and the only symptom was a
 ``0 timer(s), 0 subscription(s)`` line at the end of binding.

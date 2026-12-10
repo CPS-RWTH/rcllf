@@ -28,7 +28,7 @@ namespace clock_fixture
 inline int64_t lf_logical_time_ns()
 {
   using Fn = int64_t (*)();
-  static Fn fn = reinterpret_cast<Fn>(dlsym(RTLD_DEFAULT, "ros2_lf_logical_time_ns"));
+  static Fn fn = reinterpret_cast<Fn>(dlsym(RTLD_DEFAULT, "rcllf_logical_time_ns"));
   return fn ? fn() : -1;
 }
 

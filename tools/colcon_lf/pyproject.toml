@@ -1,6 +1,6 @@
 [project]
 name = "colcon-lf"
-version = "0.2.3"
+version = "0.3.0"
 description = "colcon verbs that analyze, generate and build Lingua Franca programs from ROS 2 packages"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}

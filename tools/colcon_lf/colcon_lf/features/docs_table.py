@@ -44,7 +44,7 @@ HEADER_MARKER = (
 )
 
 # Which RMW the binding runs on. Source: the startup gate in
-# packages/lf-frame/ros2_lf_binding/src/corr_runtime.cpp (refuses any identifier
+# packages/lf-frame/rcllf_binding/src/corr_runtime.cpp (refuses any identifier
 # but rmw_fastrtps_cpp).
 MIDDLEWARE_STATEMENT = (
     "**Middleware.** rcllf requires Fast DDS (`rmw_fastrtps_cpp`, the RMW the "

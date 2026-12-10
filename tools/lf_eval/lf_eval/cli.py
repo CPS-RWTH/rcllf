@@ -43,7 +43,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import math
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -97,23 +96,6 @@ def _add_window_args(parser: argparse.ArgumentParser) -> None:
         "--window-s", type=float, default=None, metavar="S",
         help="then measure exactly S seconds; a run that ends earlier is refused",
     )
-
-
-def _git_sha(value: str) -> str:
-    sha = value.strip().lower()
-    if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha):
-        raise argparse.ArgumentTypeError(f"not a full 40-hex git SHA: {value!r}")
-    return sha
-
-
-def _finite_float(value: str) -> float:
-    try:
-        number = float(value)
-    except ValueError:
-        number = math.nan
-    if not math.isfinite(number):
-        raise argparse.ArgumentTypeError(f"not a finite number: {value!r}")
-    return number
 
 
 def _window(args: argparse.Namespace):
@@ -505,76 +487,6 @@ def cmd_report(args: argparse.Namespace) -> int:
 # ── list-metrics ──────────────────────────────────────────────────────────
 
 
-def cmd_check_runs(args: argparse.Namespace) -> int:
-    """Protocol run-set check: included or excluded, with reasons."""
-    from lf_eval.runset import Expectations, check_runs, run_identity
-
-    window = _window(args)
-    total = None if window is None or window.steady_s is None else window.warmup_s + window.steady_s
-    expect = Expectations(git_sha=args.expected_git_sha, duration_s=args.expected_duration_s,
-                          scenario=args.expected_scenario,
-                          require_clean_tree=args.require_clean_tree,
-                          require_uniform_identity=args.require_uniform_identity)
-    run_dirs = [Path(d) for d in args.run_dirs]
-    rows = check_runs(run_dirs, window_total_s=total, expect=expect)
-    print(_format_table([dict(r, reasons=",".join(r["reasons"]) or "-") for r in rows]))
-    excluded = sum(1 for r in rows if not r["included"])
-    print(f"\n{len(rows) - excluded} included, {excluded} excluded")
-    if args.out:
-        doc: dict[str, Any] = {"window": None if window is None else window.to_dict(), "runs": rows}
-        if expect.requested():
-            # only with integrity flags, so an older run_set.json stays byte-identical
-            idents = [run_identity(d) for d in run_dirs]
-            doc["integrity"] = dict(expect.to_dict(), observed={
-                k: sorted({i[k] for i in idents if i[k] is not None}) for k in ("git_sha", "workload")})
-        Path(args.out).write_text(json.dumps(doc, indent=2) + "\n")
-    return 0
-
-
-def cmd_fixed_input(args: argparse.Namespace) -> int:
-    """Fixed admitted-input semantic check: exit 0 only on ``pass``."""
-    from lf_eval.semantic.fixed_input import CorpusError, check_set, load_corpus
-
-    try:
-        corpus = load_corpus(Path(args.corpus))
-    except (OSError, CorpusError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    out = Path(args.out) if args.out else None
-    report = check_set([Path(d) for d in args.run_dirs], corpus, out_dir=out)
-    print(_format_table([{"run": r["run"], "passed": r["passed"], "digest": r["digest"][:16],
-                          "inputs": r["counts"]["inputs"], "dispatches": r["counts"]["dispatches"],
-                          "reasons": ",".join(r["reasons"]) or "-"} for r in report["runs"]]))
-    print(f"\ncorpus {report['corpus']['id']} sha256 {corpus.sha256[:16]}: "
-          f"{report['verdict'].upper()} {','.join(report['reasons']) or ''}")
-    unchecked = report["input_hashes"]["recorded_only"]
-    print(f"input hashes not independently checked (no archived copy): {','.join(unchecked) or 'none'}")
-    ident = report["trace_identity"]
-    print(f"trace identity: {','.join(ident['sources'])}, {ident['distinct_ctf_uuids']} distinct CTF trace UUIDs")
-    if out is not None:
-        (out / "fixed_input_report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    return 0 if report["verdict"] == "pass" else 1
-
-
-def cmd_output_check(args: argparse.Namespace) -> int:
-    """Per-run output check of paced runs: exit 0 only if every run passes."""
-    from lf_eval.output_check import check_run
-    from lf_eval.semantic.fixed_input import CorpusError, load_corpus
-
-    try:
-        publishes = load_corpus(Path(args.corpus)).publishes
-    except (OSError, CorpusError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    rows = [check_run(Path(d), args.checks, publishes, args.window_ns) for d in args.run_dirs]
-    print(_format_table([{"run": r["run"], "mode": r["mode"], "passed": r["passed"],
-                          "reasons": ",".join(x for c in r["checks"] for x in c["reasons"]) or "-"}
-                         for r in rows]))
-    if args.out:
-        Path(args.out).write_text(json.dumps(rows, indent=2, sort_keys=True) + "\n")
-    return 0 if all(r["passed"] for r in rows) else 1
-
-
 def cmd_chain_latency(args: argparse.Namespace) -> int:
     """Message-exact end-to-end latency per declared chain of one run."""
     from lf_eval.chain_latency import chain_latency, parse_chain
@@ -838,57 +750,6 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     report.set_defaults(func=cmd_report, resolve_system_per_run=True)
-
-    check = sub.add_parser(
-        "check-runs", help="protocol run-set check: included or excluded per run, with reasons")
-    check.add_argument("run_dirs", nargs="+", metavar="RUN_DIR")
-    check.add_argument("-o", "--out", metavar="FILE", help="also write the table as JSON")
-    _add_window_args(check)
-    integrity = check.add_argument_group(
-        "metadata integrity (added after the protocol v1 freeze, opt-in; a missing or "
-        "malformed field excludes the run). Without these flags the base check is unchanged on "
-        "well-formed, loss-free runs, but now fails closed: malformed metadata, an invalid "
-        "timestamp, a malformed or channel-less trace manifest, or a non-zero or unreadable "
-        "loss count excludes the run instead of crashing or passing")
-    integrity.add_argument("--expected-git-sha", type=_git_sha, metavar="SHA",
-                           help="exclude runs whose metadata git_sha is not this full 40-hex SHA")
-    integrity.add_argument("--expected-duration-s", type=_finite_float, metavar="S",
-                           help="exclude runs whose metadata duration is not S seconds")
-    integrity.add_argument("--expected-scenario", metavar="NAME",
-                           help="exclude runs whose metadata scenario is not NAME")
-    integrity.add_argument("--require-clean-tree", action="store_true",
-                           help="exclude runs whose metadata git_dirty is not false")
-    integrity.add_argument(
-        "--require-uniform-identity", action="store_true",
-        help="require one git_sha and one workload digest (scenario_params.yaml, "
-             "scenario_overlay.env, system.json) across all given runs; on any disagreement "
-             "every run carrying a value is excluded (no majority vote)")
-    check.set_defaults(func=cmd_check_runs)
-
-    fixed = sub.add_parser(
-        "fixed-input",
-        help="fixed admitted-input semantic check: identity, corpus, oracle, reproduction")
-    fixed.add_argument("run_dirs", nargs="+", metavar="RUN_DIR")
-    fixed.add_argument("--corpus", required=True, help="corpus manifest (rcllf.fixed_input_corpus/1)")
-    fixed.add_argument("-o", "--out", metavar="DIR",
-                       help="write fixed_input_report.json and one <run>.logical.txt per run")
-    fixed.set_defaults(func=cmd_fixed_input)
-
-    oc = sub.add_parser(
-        "output-check",
-        help="per-run output check of paced runs against the declared configuration")
-    oc.add_argument("run_dirs", nargs="+", metavar="RUN_DIR")
-    oc.add_argument("--checks", required=True,
-                    type=lambda s: [p.strip() for p in s.split(",") if p.strip()],
-                    help="comma-separated: logical-oracle, publish-accounting")
-    oc.add_argument("--corpus", required=True,
-                    help="corpus file whose oracle.publishes declares the topics per callback")
-    oc.add_argument("--window-ns", default=None, metavar="START:END",
-                    type=lambda s: tuple(int(x) for x in s.split(":", 1)),
-                    help="accounting window as ns offsets from each run's first traced event "
-                         "(default: the run's own, latest reader creation to last publish)")
-    oc.add_argument("-o", "--out", metavar="FILE", help="write the rows as JSON")
-    oc.set_defaults(func=cmd_output_check)
 
     cl = sub.add_parser(
         "chain-latency",

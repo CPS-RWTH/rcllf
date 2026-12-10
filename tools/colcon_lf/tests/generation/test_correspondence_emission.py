@@ -117,7 +117,7 @@ def _pubsub(delay=None, **gen):
     return graph, system, emit_lf_system(system)
 
 
-EMIT0 = ("{ uint32_t n = ros2_lf_corr_emit(self, 0); if (n > 0) "
+EMIT0 = ("{ uint32_t n = rcllf_corr_emit(self, 0); if (n > 0) "
          "{ rcllf_corr_t c = {0, n}; lf_set(corr_e0, c); } }")
 
 
@@ -132,7 +132,7 @@ def test_admitted_publisher_emits_and_drops_the_stub():
     assert (e.status, e.edge_id, e.reason) == ("admitted", 0, None), f"edge {e.label()}: {e}"
     group = _reactor_block(text, "PubNode_DefaultGroup")
     assert "reaction(t_tick) rcllf_bound -> corr_e0 {=" in group, f"edge {e.label()}:\n{group}"
-    assert "ros2_lf_invoke_timer(self, RID_PubNode_tick);\n        " + EMIT0 in group, (
+    assert "rcllf_invoke_timer(self, RID_PubNode_tick);\n        " + EMIT0 in group, (
         f"edge {e.label()}: emit block missing after the invoke:\n{group}")
     assert "lf_set(data," not in text, f"edge {e.label()}: stub lf_set survived:\n{group}"
     assert "output data:" not in text and "input data:" not in text, (
@@ -165,7 +165,7 @@ def test_fanout_gets_one_port_and_connection_per_subscriber():
     for e in (ea, eb):
         port = f"corr_e{e.edge_id}"
         assert f"output {port}: rcllf_corr_t" in outer, f"edge {e.label()}: no {port}"
-        assert f"ros2_lf_corr_emit(self, {e.edge_id})" in text, f"edge {e.label()}: no emit"
+        assert f"rcllf_corr_emit(self, {e.edge_id})" in text, f"edge {e.label()}: no emit"
         link = f"pub.{port} -> {e.sub_node}.{port}\n"
         assert link in text, f"edge {e.label()}: no zero-delay link {link!r}:\n{text}"
     assert " after " not in text, f"edges {ea.label()}: fan-out link carries an after"
@@ -194,20 +194,20 @@ def test_subscriber_gets_one_port_triggered_drain_close_and_logical_action():
         "reaction(corr_drain_e0, corr_e0) rcllf_bound -> corr_drain_e0 {=\n"
         "        int64_t w = -1;\n"
         "        if (corr_e0->is_present) { int64_t a = "
-        "ros2_lf_corr_arrive(self, 0, corr_e0->value.count); if (a >= 0) { w = a; } }\n"
+        "rcllf_corr_arrive(self, 0, corr_e0->value.count); if (a >= 0) { w = a; } }\n"
         "        if (w == 0 || corr_drain_e0->is_present) {\n"
-        '            w = ros2_lf_corr_drain(self, 0, RID_SubNode_on_data, "data");\n'
+        '            w = rcllf_corr_drain(self, 0, RID_SubNode_on_data, "data");\n'
         "        }\n"
-        "        w = ros2_lf_corr_claim_wake(0, w);\n"
+        "        w = rcllf_corr_claim_wake(0, w);\n"
         "        if (w >= 0 && lf_schedule(corr_drain_e0, w) <= 0) "
-        "{ ros2_lf_corr_schedule_refused(0); }",
-        "reaction(shutdown) {=\n        ros2_lf_corr_close(0);\n    =}",
+        "{ rcllf_corr_schedule_refused(0); }",
+        "reaction(shutdown) {=\n        rcllf_corr_close(0);\n    =}",
     ]
     for snippet in need:
         assert snippet in group, f"edge {e.label()}: missing {snippet!r} in\n{group}"
     assert "reaction(corr_e0) " not in group, (
         f"edge {e.label()}: a separate arrive reaction wakes the drain one microstep late")
-    assert "ros2_lf_invoke_sub" not in text, f"edge {e.label()}: legacy invoke_sub left"
+    assert "rcllf_invoke_sub" not in text, f"edge {e.label()}: legacy invoke_sub left"
     assert "corr_e0 -> default_group.corr_e0" in _reactor_block(text, "SubNode"), (
         f"edge {e.label()}: input not forwarded into the group")
 
@@ -224,9 +224,9 @@ def test_subscriber_drain_is_woken_once_at_startup_to_arm_its_deadline_window():
     e = _edge(system, "pub", "sub")
     group = _reactor_block(text, "SubNode_DefaultGroup")
     arm = ("reaction(startup) -> corr_drain_e0 {=\n        int64_t w = 0;\n"
-           "        w = ros2_lf_corr_claim_wake(0, w);\n"
+           "        w = rcllf_corr_claim_wake(0, w);\n"
            "        if (w >= 0 && lf_schedule(corr_drain_e0, w) <= 0) "
-           "{ ros2_lf_corr_schedule_refused(0); }\n    =}")
+           "{ rcllf_corr_schedule_refused(0); }\n    =}")
     assert arm in group, (
         f"edge {e.label()}: no startup wake arms the deadline window of a silent edge in\n{group}")
     reactor = next(r for r in system.reactors if r.name == "SubNode_DefaultGroup")
@@ -243,15 +243,15 @@ def test_split_drain_escape_restores_arrive_drain_close(monkeypatch):
     group = _reactor_block(text, "SubNode_DefaultGroup")
     need = [
         "reaction(corr_e0) rcllf_bound -> corr_drain_e0 {=\n"
-        "        int64_t w = ros2_lf_corr_arrive(self, 0, corr_e0->value.count);\n"
-        "        w = ros2_lf_corr_claim_wake(0, w);\n"
+        "        int64_t w = rcllf_corr_arrive(self, 0, corr_e0->value.count);\n"
+        "        w = rcllf_corr_claim_wake(0, w);\n"
         "        if (w >= 0 && lf_schedule(corr_drain_e0, w) <= 0) "
-        "{ ros2_lf_corr_schedule_refused(0); }",
+        "{ rcllf_corr_schedule_refused(0); }",
         "reaction(corr_drain_e0) rcllf_bound -> corr_drain_e0 {=\n"
-        '        int64_t w = ros2_lf_corr_drain(self, 0, RID_SubNode_on_data, "data");\n'
-        "        w = ros2_lf_corr_claim_wake(0, w);\n"
+        '        int64_t w = rcllf_corr_drain(self, 0, RID_SubNode_on_data, "data");\n'
+        "        w = rcllf_corr_claim_wake(0, w);\n"
         "        if (w >= 0 && lf_schedule(corr_drain_e0, w) <= 0) "
-        "{ ros2_lf_corr_schedule_refused(0); }",
+        "{ rcllf_corr_schedule_refused(0); }",
     ]
     for snippet in need:
         assert snippet in group, f"edge {e.label()}: missing {snippet!r} in\n{group}"
@@ -267,8 +267,8 @@ def test_drain_forwards_the_subscribers_own_outgoing_edges():
     group = _reactor_block(text, "Relay_DefaultGroup")
     assert "reaction(corr_drain_e0, corr_e0) rcllf_bound -> corr_drain_e0, corr_e1 {=" in group, group
     drain = group[group.index("reaction(corr_drain_e0, corr_e0)"):]
-    assert ("ros2_lf_corr_drain(self, 0, RID_Relay_on_data" in drain
-            and "ros2_lf_corr_emit(self, 1)" in drain), f"edge /out (relay -> sink):\n{drain}"
+    assert ("rcllf_corr_drain(self, 0, RID_Relay_on_data" in drain
+            and "rcllf_corr_emit(self, 1)" in drain), f"edge /out (relay -> sink):\n{drain}"
 
 
 def test_rid_table_keeps_drain_as_sub_and_skips_arrive_and_close():
@@ -292,8 +292,8 @@ def test_init_cpp_registers_admitted_edge_with_verb_default_delay():
     e = _edge(system, "pub", "sub")
     cpp = emit_rid_init_cpp(collect_rid_table({r.name: r for r in system.reactors}, graph),
                             "pkg", corr_edges=system.corr_edges)
-    assert '#include "ros2_lf_binding/corr_table_api.h"' in cpp
-    want = (f'ros2_lf_binding::register_corr_edge({{0, "PubNode", {{{e.pub_rids[0]}}}, "data", '
+    assert '#include "rcllf_binding/corr_table_api.h"' in cpp
+    want = (f'rcllf_binding::register_corr_edge({{0, "PubNode", {{{e.pub_rids[0]}}}, "data", '
             f'"SubNode", {e.sub_rid}, "data", 0LL, 100000000LL, 200000000LL, 1u, 4u, 1u, 8u}});')
     # Bounds by hand: one 100 ms timer, k 1, d 0 (the verb default),
     # T 100 ms (default take_timeout_ms), L = 2T = 200 ms,
@@ -356,7 +356,7 @@ LEGACY_CASES = {
 def test_request_sending_subscription_writes_per_request_sent():
     # Review round 5, O1-1/O1-2: a subscription callback that sends a request
     # keeps kind sub and stays legacy, so its request port is written by the
-    # counted write after the invoke (ros2_lf_service_sent), not once per
+    # counted write after the invoke (rcllf_service_sent), not once per
     # correspondence drain. The range_guard run with the edge admitted showed
     # request_shortfalls=43 for 14 requests in 56 messages.
     graph = _graph([_pub("pub", "PubNode"), _srv_sub()], [_tc("/data", ["pub"], ["sub"])])
@@ -364,8 +364,8 @@ def test_request_sending_subscription_writes_per_request_sent():
     assert _edge(system, "pub", "sub").status == "legacy"
     (sub,) = [r for x in system.reactors for r in x.reactions
               if r.kind == "sub" and "svc_req" in r.effects]
-    assert "ros2_lf_corr_drain" not in sub.body, sub.body
-    assert 'ros2_lf_service_sent(RID_SubNode_on_data, "svc")' in sub.body, sub.body
+    assert "rcllf_corr_drain" not in sub.body, sub.body
+    assert 'rcllf_service_sent(RID_SubNode_on_data, "svc")' in sub.body, sub.body
 
 
 @pytest.mark.parametrize("reason", sorted(LEGACY_CASES))
@@ -434,7 +434,7 @@ def test_lifecycle_edge_is_admitted_and_registers_its_publisher_for_rebind():
                             "pkg", corr_edges=system.corr_edges)
     line = next(ln for ln in cpp.splitlines() if "register_corr_edge" in ln)
     # Every positional field before pub_rebind is spelled out with its default.
-    tail = ', 8u, ros2_lf_binding::CorrEdgeRole::kLocal, -1, "", "", -1, true});'
+    tail = ', 8u, rcllf_binding::CorrEdgeRole::kLocal, -1, "", "", -1, true});'
     assert line.endswith(tail), f"edge {e.label()}: {line!r} does not end with {tail!r}"
     assert e.to_json()["pub_rebind"] is True, f"edge {e.label()}: {e.to_json()}"
 
@@ -469,7 +469,7 @@ def test_lifecycle_subscription_made_or_reset_in_a_hook_is_admitted_for_rebind(
     cpp = emit_rid_init_cpp(collect_rid_table({r.name: r for r in system.reactors}, graph),
                             "pkg", corr_edges=system.corr_edges)
     line = next(ln for ln in cpp.splitlines() if "register_corr_edge" in ln)
-    tail = ', 8u, ros2_lf_binding::CorrEdgeRole::kLocal, -1, "", "", -1, true, true});'
+    tail = ', 8u, rcllf_binding::CorrEdgeRole::kLocal, -1, "", "", -1, true, true});'
     assert line.endswith(tail), f"edge {e.label()}: {line!r} does not end with {tail!r}"
 
 
@@ -518,7 +518,7 @@ def test_plain_publisher_into_a_hook_made_lifecycle_subscription_spells_pub_rebi
     cpp = emit_rid_init_cpp(collect_rid_table({r.name: r for r in system.reactors}, graph),
                             "pkg", corr_edges=system.corr_edges)
     line = next(ln for ln in cpp.splitlines() if "register_corr_edge" in ln)
-    tail = ', 8u, ros2_lf_binding::CorrEdgeRole::kLocal, -1, "", "", -1, false, true});'
+    tail = ', 8u, rcllf_binding::CorrEdgeRole::kLocal, -1, "", "", -1, false, true});'
     assert line.endswith(tail), f"edge {e.label()}: {line!r} does not end with {tail!r}"
 
 
@@ -540,7 +540,7 @@ def test_mixed_topic_keeps_stub_for_the_legacy_subscriber():
     # not the literal 1 of one callback run. The old pin asserted a write for
     # every tick, which is a phantom event for the legacy subscriber whenever
     # the tick publishes nothing (P17d note 6).
-    assert EMIT0 in group and 'ros2_lf_topic_sent(' in group and (
+    assert EMIT0 in group and 'rcllf_topic_sent(' in group and (
         _stub_add("data", "n") in group), group
     assert "pub.corr_e0 -> sub.corr_e0\n" in text, f"edge {ok.label()}:\n{text}"
     assert "pub.data -> lc.data after 1 msec" in text, f"edge {lc.label()}:\n{text}"
@@ -567,7 +567,7 @@ def test_services_are_untouched():
     text = emit_lf_system(system)
     assert "cli.svc_req -> srv.svc_req after 1 msec" in text, text
     assert "srv.svc_resp -> cli.svc_resp after 1 msec" in text, text
-    assert 'if (ros2_lf_invoke_srv_server(self, RID_SrvNode_handle, "svc") > 0) {' in text
+    assert 'if (rcllf_invoke_srv_server(self, RID_SrvNode_handle, "svc") > 0) {' in text
     # The publishing callback also sends a request (srv_send): legacy.
     e = _edge(system, "cli", "sub")
     assert (e.status, e.reason) == ("legacy", "publisher_callback_kind"), f"edge {e.label()}: {e}"
@@ -786,7 +786,7 @@ def test_latch_in_another_group_is_admitted_too():
 # Several publishing callbacks of one node
 # ---------------------------------------------------------------------------
 
-EMIT_TOCK = "ros2_lf_invoke_timer(self, RID_PubNode_tock);\n        " + EMIT0
+EMIT_TOCK = "rcllf_invoke_timer(self, RID_PubNode_tock);\n        " + EMIT0
 
 
 def test_two_publishing_callbacks_in_one_group_are_admitted():
@@ -800,7 +800,7 @@ def test_two_publishing_callbacks_in_one_group_are_admitted():
     for cb in ("tick", "tock"):
         assert f"reaction(t_{cb}) rcllf_bound -> corr_e0 {{=" in group, (
             f"edge {e.label()}: {cb} lacks the corr_e0 effect:\n{group}")
-        assert f"ros2_lf_invoke_timer(self, RID_PubNode_{cb});\n        " + EMIT0 in group, (
+        assert f"rcllf_invoke_timer(self, RID_PubNode_{cb});\n        " + EMIT0 in group, (
             f"edge {e.label()}: {cb} lacks the emit line:\n{group}")
     assert group.count("output corr_e0: rcllf_corr_t") == 1, f"edge {e.label()}:\n{group}"
     outer = _reactor_block(text, "PubNode")
@@ -820,7 +820,7 @@ def test_two_publishing_callbacks_get_both_rids():
         f"edge {e.label()}: pub_rids {e.pub_rids}, publishing reactions {want}")
     cpp = emit_rid_init_cpp(table, "pkg", corr_edges=system.corr_edges)
     rids = ", ".join(str(r) for r in e.pub_rids)
-    reg = (f'ros2_lf_binding::register_corr_edge({{0, "PubNode", {{{rids}}}, "data", '
+    reg = (f'rcllf_binding::register_corr_edge({{0, "PubNode", {{{rids}}}, "data", '
            f'"SubNode", {e.sub_rid}, "data", 1000000LL, 100000000LL, 200000000LL, 1u, 7u, 2u, 8u}});')
     # Two 100 ms timers publish the edge: N(201 ms) = 3 + 3, N(1 ms) = 1 + 1.
     assert reg in cpp, f"edge {e.label()}: {reg!r} not in\n{cpp}"
@@ -854,7 +854,7 @@ def test_admitted_edge_carries_the_analyzed_sub_reliability(reliability):
     cpp = emit_rid_init_cpp(collect_rid_table({r.name: r for r in system.reactors}, graph),
                             "pkg", corr_edges=system.corr_edges)
     line = next(ln for ln in cpp.splitlines() if "register_corr_edge" in ln)
-    tail = f', 8u, ros2_lf_binding::CorrEdgeRole::kLocal, -1, "", "{reliability}"}});'
+    tail = f', 8u, rcllf_binding::CorrEdgeRole::kLocal, -1, "", "{reliability}"}});'
     assert line.endswith(tail), f"edge {e.label()}: {line!r} does not end with {tail!r}"
 
 
@@ -885,7 +885,7 @@ def test_admitted_edge_carries_the_analyzed_sub_depth():
     cpp = emit_rid_init_cpp(collect_rid_table({r.name: r for r in system.reactors}, graph),
                             "pkg", corr_edges=system.corr_edges)
     line = next(ln for ln in cpp.splitlines() if "register_corr_edge" in ln)
-    tail = ', 8u, ros2_lf_binding::CorrEdgeRole::kLocal, -1, "", "", 5});'
+    tail = ', 8u, rcllf_binding::CorrEdgeRole::kLocal, -1, "", "", 5});'
     assert line.endswith(tail), f"edge {e.label()}: {line!r} does not end with {tail!r}"
 
 

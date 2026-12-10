@@ -161,22 +161,3 @@ def test_showcase_ids_names_the_node_of_each_case():
     origin, ids = tf2_acq.showcase_ids(log)
     assert origin == 5
     assert ids == {("/acq_sampler", 0, 1): "T1", ("/ns/second", 0, 1): "T9"}
-
-
-def test_unavailable_interval_cell_matches_only_the_unavailable_record():
-    """A reparented or zero-stamped
-    path carries "unavailable" in both interval fields; the hand cell
-    ``unavailable`` matches it, and a number in its place is named."""
-    recs = [{"event": ev, "node": "/acq_sampler", "adapter": 0, "id": 1,
-             "oldest_common": "unavailable", "latest_common": "unavailable"}
-            for ev in ("tf_request", "tf_outcome")]
-    ids = {("/acq_sampler", 0, 1): "T1"}
-    row = ("T1", "unavailable", "unavailable", "unavailable", "unavailable")
-    assert tf2_acq.compare_intervals(recs, ids, 0, [row]) is None
-    recs[1]["oldest_common"] = 100_000_000
-    assert tf2_acq.compare_intervals(recs, ids, 0, [row]) == \
-        "T1: tf_outcome oldest_common 100.0 ms != unavailable"
-    recs[1]["oldest_common"] = "unavailable"
-    num = ("T1", "10", "unavailable", "unavailable", "unavailable")
-    assert tf2_acq.compare_intervals(recs, ids, 0, [num]) == \
-        "T1: tf_request oldest_common 'unavailable' != 10"

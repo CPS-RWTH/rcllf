@@ -16,7 +16,7 @@
 ``publishers: {<node>: {<topic>: {output_deadline_ns, basis}}}`` in
 ``execution.yaml`` makes every reaction of the node whose callback publishes
 the topic arm the binding's actuation lateness check right before its
-``ros2_lf_invoke_*`` call. The generated program has no LF ``deadline``: a
+``rcllf_invoke_*`` call. The generated program has no LF ``deadline``: a
 missed LF deadline runs its handler instead of the body and drops the message.
 """
 
@@ -169,20 +169,20 @@ class TestEmission:
     def test_arm_line_sits_right_before_the_publishing_invoke(self):
         text = self._text({"controller": {"actuation": BOUND}})
         lines = [ln.strip() for ln in text.splitlines()]
-        arms = [i for i, ln in enumerate(lines) if ln.startswith("ros2_lf_output_deadline_arm(")]
+        arms = [i for i, ln in enumerate(lines) if ln.startswith("rcllf_output_deadline_arm(")]
         assert len(arms) == 1, "one publishing reaction, one bounded topic"
         arm = lines[arms[0]]
         assert re.fullmatch(
-            r'ros2_lf_output_deadline_arm\((RID_\w+_on_tick), "actuation", 20000000LL\);'
+            r'rcllf_output_deadline_arm\((RID_\w+_on_tick), "actuation", 20000000LL\);'
             r"  /\* publishers: output_deadline_ns \*/", arm), arm
-        rid = re.match(r"ros2_lf_output_deadline_arm\((RID_\w+),", arm).group(1)
-        assert lines[arms[0] + 1] == f"ros2_lf_invoke_timer(self, {rid});"
+        rid = re.match(r"rcllf_output_deadline_arm\((RID_\w+),", arm).group(1)
+        assert lines[arms[0] + 1] == f"rcllf_invoke_timer(self, {rid});"
 
     def test_only_the_publishing_reaction_is_armed(self):
         text = self._text({"controller": {"actuation": BOUND}})
         assert "on_idle);" in text
         for ln in text.splitlines():
-            if "ros2_lf_output_deadline_arm(" in ln:
+            if "rcllf_output_deadline_arm(" in ln:
                 assert "on_idle" not in ln
 
     def test_no_lf_deadline_anywhere(self):
@@ -191,7 +191,7 @@ class TestEmission:
 
     def test_without_entry_the_text_is_unchanged(self):
         assert self._text(None) == self._text({})
-        assert "ros2_lf_output_deadline_arm" not in self._text(None)
+        assert "rcllf_output_deadline_arm" not in self._text(None)
 
     def test_bounded_topic_nobody_publishes_is_refused(self):
         graph = _graph(publishers_used=())

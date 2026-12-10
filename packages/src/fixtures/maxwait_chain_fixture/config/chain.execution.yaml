@@ -1,0 +1,13 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+# Maxwait chain, chain.launch.py: both edges take a maxwait of
+# T = 50 ms. 50 ms is five 10 ms periods: a 60 ms stall in chain_s (one
+# period more than T) makes the stalled publication and the next one miss
+# their cutoff t + max(0, d) + T + eps (see README.md). Both joins block (the
+# default), so a missing sample holds the subscriber's logical time until the
+# cutoff.
+nodes:
+  chain_a:
+    take_timeout_ms: 50
+  chain_b:
+    take_timeout_ms: 50

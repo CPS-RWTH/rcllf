@@ -219,64 +219,6 @@ def compare(recs: list[dict], case_of_id: dict[CaseKey, str], origin_ns: int,
     return None
 
 
-def _interval_cell(cell: str, origin_ns: int) -> Optional[int | str]:
-    """A hand interval cell: ``null`` (tf2 cannot connect the frames),
-    ``unavailable`` (the path holds no single exact range: a reparented child
-    frame or a dynamic link stamped only at 0), ``abs:<ns>`` (an absolute
-    time, 0 for an all-static path) or ms after the origin."""
-    if cell == "null":
-        return None
-    if cell == "unavailable":
-        return "unavailable"
-    if cell.startswith("abs:"):
-        return int(cell[4:])
-    return origin_ns + int(round(float(cell) * 1_000_000))
-
-
-def read_interval_table(path: Path) -> list[tuple[str, str, str, str, str]]:
-    """Rows ``(case, request oldest, request latest, outcome oldest, outcome
-    latest)`` of a hand interval TSV (cells as in :func:`_interval_cell`)."""
-    rows = []
-    for line in Path(path).read_text().splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
-        case, ro, rl, oo, ol = line.split("\t")
-        rows.append((case, ro, rl, oo, ol))
-    return rows
-
-
-def compare_intervals(recs: list[dict], case_of_id: dict[CaseKey, str], origin_ns: int,
-                      table: list[tuple[str, str, str, str, str]]) -> Optional[str]:
-    """``None`` when every case's request and outcome carry the hand-derived
-    available interval ``[oldest_common, latest_common]`` exactly (ns), else
-    the first difference (acceptance criterion 4)."""
-    by_case: dict[tuple[str, str], dict] = {}
-    for r in recs:
-        ev = r.get("event")
-        if ev in ("tf_request", "tf_outcome"):
-            by_case[(case_name(r, case_of_id), ev)] = r
-    for case, ro, rl, oo, ol in table:
-        for ev, (o_cell, l_cell) in (("tf_request", (ro, rl)), ("tf_outcome", (oo, ol))):
-            r = by_case.get((case, ev))
-            if r is None:
-                return f"{case}: no {ev} record"
-            for key, cell in (("oldest_common", o_cell), ("latest_common", l_cell)):
-                if key not in r:
-                    return f"{case}: {ev} without {key}"
-                want = _interval_cell(cell, origin_ns)
-                got = r[key]
-                # bool is an int: a JSON true is no time.
-                if got != want or isinstance(got, bool):
-                    if got is None:
-                        shown = "null"
-                    elif isinstance(got, int) and not isinstance(got, bool):
-                        shown = f"{(got - origin_ns) / 1e6} ms"
-                    else:
-                        shown = repr(got)
-                    return f"{case}: {ev} {key} {shown} != {cell}"
-    return None
-
-
 def check_pin(found: str) -> Optional[str]:
     """``version_unpinned:tf2_ros <found>`` unless *found* is the pinned version."""
     if not found.startswith(TF2_ROS_PIN):

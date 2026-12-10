@@ -18,8 +18,8 @@
 ///
 /// Declared weak here, so a node built against this header runs under stock
 /// ROS with every symbol null (the adapter then decides on the node clock with
-/// its own timer). Under rcllf, ros2_lf_binding defines them, see
-/// ros2_lf_binding/tf2_runtime_api.h, which repeats these prototypes. A binding
+/// its own timer). Under rcllf, rcllf_binding defines them, see
+/// rcllf_binding/tf2_runtime_api.h, which repeats these prototypes. A binding
 /// test includes both headers, so a signature drift fails to compile.
 
 #ifndef RCLLF_TF2__TF2_RUNTIME_HOOKS_H_
@@ -50,25 +50,25 @@ typedef struct rcllf_tf2_hooks
 #endif  // RCLLF_TF2_TYPES_DEFINED
 
 /// 1 when an rcllf runtime is running in this process.
-__attribute__((weak)) int ros2_lf_tf2_active(void);
+__attribute__((weak)) int rcllf_tf2_active(void);
 /// Register an adapter of the node under construction. Several
 /// adapters per node are allowed. Returns a handle >= 0 or
 /// RCLLF_TF2_NOT_CONSTRUCTING.
-__attribute__((weak)) int ros2_lf_tf2_register(const rcllf_tf2_hooks * hooks);
+__attribute__((weak)) int rcllf_tf2_register(const rcllf_tf2_hooks * hooks);
 /// Forget a handle. No hook of it runs after this returns.
-__attribute__((weak)) void ros2_lf_tf2_unregister(int handle);
+__attribute__((weak)) void rcllf_tf2_unregister(int handle);
 /// The current LF tag; returns 0, or -1 outside an LF reaction (a thread that
 /// is not an LF worker).
-__attribute__((weak)) int ros2_lf_tf2_current(int64_t * time, uint32_t * micro);
+__attribute__((weak)) int rcllf_tf2_current(int64_t * time, uint32_t * micro);
 /// Ask for a wake at logical time `deadline` (microstep 0).
-__attribute__((weak)) void ros2_lf_tf2_request_wake(int handle, int64_t deadline);
+__attribute__((weak)) void rcllf_tf2_request_wake(int handle, int64_t deadline);
 /// One `RCLLF_TF2` JSON line, to stderr and the binding trace channel.
-__attribute__((weak)) void ros2_lf_tf2_trace(const char * json);
+__attribute__((weak)) void rcllf_tf2_trace(const char * json);
 /// execution.yaml `nodes.<node>.tf2` for the adapter `handle`:
 /// 1 when set, then `*wait_bound_ns` (> 0, else unset) and `on_timeout`
 /// ("" unset, else "reject", "failure" or "fallback:<name>", at most `cap`
 /// bytes with the NUL); 0 when the node has no such keys.
-__attribute__((weak)) int ros2_lf_tf2_config(
+__attribute__((weak)) int rcllf_tf2_config(
   int handle, int64_t * wait_bound_ns, char * on_timeout, uint32_t cap);
 
 #ifdef __cplusplus

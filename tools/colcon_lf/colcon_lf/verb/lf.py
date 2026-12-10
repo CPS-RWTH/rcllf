@@ -160,9 +160,9 @@ class LfVerb(VerbExtensionPoint):
 
     def _run_configure(self, args) -> int:
         # Scaffold-only: calls the shared function directly, not a
-        # FakeContext shim (verb/generate.py's discovery helper is reused
-        # so --package-scoped analyze output is picked up the same way
-        # lf-generate would find it).
+        # FakeContext shim (the discovery helper is the one lf-generate
+        # uses, so --package-scoped analyze output is picked up the same
+        # way lf-generate would find it).
         from colcon_lf.verb.configure import (
             _find_system_jsons,
             configure_one,

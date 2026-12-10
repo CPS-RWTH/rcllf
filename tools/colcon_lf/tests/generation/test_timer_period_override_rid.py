@@ -3,7 +3,7 @@
 """An execution.yaml timer period reaches the binding's RID table.
 
 ``nodes.<node>.timers.<cb>.period`` sets the LF timer, and the RID entry of
-that timer must carry the same period: ``ros2_lf_bind_node`` matches timer
+that timer must carry the same period: ``rcllf_bind_node`` matches timer
 handles to reactions by period and refuses to start when none fits ("RID 1
 (FeatureComponent::timer_callback, timer, period 0 ns) has no unbound timer
 handle ... that fits it").

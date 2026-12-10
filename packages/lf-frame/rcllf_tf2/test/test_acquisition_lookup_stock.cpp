@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Stock mode (no binding linked: the weak ros2_lf_tf2_* symbols are null).
+// Stock mode (no binding linked: the weak rcllf_tf2_* symbols are null).
 // A MultiThreadedExecutor may run two callbacks of a node at once, so two
 // requests can run concurrently; each must still get its own id
 // (review finding F91-4: the id was incremented outside the mutex).

@@ -75,7 +75,7 @@ def test_missing_candidate_runs_both_handlers_once_and_reaches_bna(monkeypatch):
     probe = _run(monkeypatch)
     edge = _edge(probe.log, "/bna/candidate")
     result = _run(monkeypatch, RCLLF_TEST_CORR_DROP_SAMPLE=f"{edge}:{schedule.DROP}",
-                  ROS2_LF_TAKE_TIMEOUT_MS="100")
+                  RCLLF_TAKE_TIMEOUT_MS="100")
     log = result.log
     assert result.finished_cleanly, "no clean shutdown:\n" + log[-3000:]
     hooks = [(k, i, int(t), int(c)) for k, i, t, c in _HOOK.findall(log)]

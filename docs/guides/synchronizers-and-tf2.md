@@ -30,7 +30,8 @@ sync_->registerCallback(
 The synchronizer sees its inputs in one fixed order in every run, so it forms the same
 pairs and drops the same messages in every run. The order is:
 
-1. by the logical time at which a message is delivered;
+1. by the logical time at which a message is delivered: its publish time plus the
+   `after` delay of its input link;
 2. at one logical time, input 0 before input 1, whatever order the node creates its
    subscriptions in;
 3. for one input, publication order.
@@ -53,7 +54,7 @@ The claim holds when the node meets all of these:
 | Shape | One `Synchronizer`, two plain `message_filters::Subscriber<M>` inputs, one `registerCallback`: the form [RCLLF-H003](../reference/diagnostic-codes.md#rcllf-h003) admits |
 | Policy | `ExactTime` or `ApproximateTime` with the library defaults: age penalty 0.1, no `setMaxIntervalDuration`, no `setInterMessageLowerBound` |
 | Queue size | A literal or a parameter that resolves to an integer of at least 1 |
-| Inputs | Each input is an [admitted edge](../guarantees/delivery.md), so its publisher is inside the converted system. Both inputs have the same `after` delay. |
+| Inputs | Each input is an [admitted edge](../guarantees/delivery.md), so its publisher is inside the converted system. Every link into one input has the same `after` delay. The two inputs may have different delays. |
 | Burst | At most the edge's declared number of publishes per logical time; a message beyond it is reported, not compared |
 | Timestamps | `header.stamp` is data. It may repeat, run backwards or collide across inputs. |
 
@@ -62,6 +63,20 @@ a run in which either occurs:
 
 - a lost message (a dropped message on an edge inside one process);
 - a burst above the declared bound.
+
+### Inputs with different delays { #inputs-with-different-delays }
+
+When the two inputs have different `after` delays, each message reaches the
+synchronizer at its publish time plus its own input's delay. With `/radar/track` at
+20 ms and `/camera/range` at 40 ms, a radar message published at 20 ms and a camera
+message published at 0 ms both arrive at 40 ms, and the radar message goes first
+because radar is input 0.
+
+The input with the smaller delay can get ahead of the other one. Generation warns with
+RCLLF-H003 `sync_queue_skew` when, during the delay difference, the early input can
+deliver at least the queue size of messages: the synchronizer can then evict messages
+that it would pair if both inputs had one delay. The warning names the number of
+messages. Raise the queue size above it, or give both inputs one delay.
 
 ### What generation refuses { #sync-refusals }
 
@@ -76,7 +91,7 @@ of these reasons:
 |---|---|---|
 | `sync_input_legacy:external` | The input's publisher is outside the converted system, for example a single node launched on its own. | Convert a launch file that contains the publishers too. |
 | `sync_input_legacy:<reason>` | The input is a legacy edge, for example with `transient_local` QoS or a publisher whose burst bound is unknown. | Fix the named reason on the edge ([When it applies](../guarantees/delivery.md#when-it-applies), limit [L6](../guarantees/support-matrix.md#l6)). |
-| `sync_input_delay_unequal` | The input links have different `after` delays, between the two inputs or between two publishers into one input, so a pair published at one logical time lands at two. | Give every input link the same delay. |
+| `sync_input_delay_mixed` | Two publishers into one input have links with different `after` delays, so the messages of that input arrive out of their publication order. | Give every link into one input the same delay. |
 
 ## BoundedNearestToAnchor { #bna }
 

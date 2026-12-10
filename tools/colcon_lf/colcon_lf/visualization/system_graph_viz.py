@@ -19,6 +19,8 @@ from typing import Any
 
 import graphviz
 
+from colcon_lf.visualization import short_type as _short_type
+
 # Lifecycle state machine ordering and transitions
 _LC_METHOD_TRANSITIONS: dict[str, tuple[str, str]] = {
     "on_configure":  ("Unconfigured", "Inactive"),
@@ -977,11 +979,6 @@ def _find_node_info(
         if executable in key or executable == data.get("name"):
             return data
     return None
-
-
-def _short_type(type_str: str) -> str:
-    """Shorten a C++ type like 'custom_interfaces::msg::SensorData' to 'SensorData'."""
-    return type_str.rsplit("::", 1)[-1] if "::" in type_str else type_str
 
 
 def _render_lifecycle_sm_in_cluster(

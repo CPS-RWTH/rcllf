@@ -8,11 +8,21 @@ federates that had not connected yet ("RTI failed to accept the federate.").
 
 Backport of the hunk upstream reactor-c already carries on main (commit
 8bcc07061, merged with lf-lang/reactor-c PR #358, 2026-08-14), applied to the
-pinned submodule 2f63540d4. Drop this patch when the pin moves past 564b622d1.
+pinned submodule 2f63540d4. Drop the fix from this patch when the pin moves past
+564b622d1.
+
+The patch also puts the string
+"rcllf-reactor-c-patch:0001-socket_common-retry-accept-on-timeout"
+into section rcllf_reactor_c_patches of every program that compiles the file, so a
+tool can read it back from the running program and check that the fix is there.
+socket_common.c is compiled into federated programs only.
+
+Rcllf-Marker-For: 0001-socket_common-retry-accept-on-timeout
+Rcllf-Marker-Scope: federated
 ---
 --- a/network/impl/src/socket_common.c
 +++ b/network/impl/src/socket_common.c
-@@ -201,8 +201,11 @@
+@@ -201,20 +201,30 @@ int accept_socket(int socket) {
      if (socket_id >= 0) {
        // Got a socket
        break;
@@ -26,3 +36,22 @@ pinned submodule 2f63540d4. Drop this patch when the pin moves past 564b622d1.
          lf_print_warning("Failed to accept the socket. %s.", strerror(errno));
        }
        break;
+     } else if (errno == EPERM) {
+       lf_print_error_system_failure("Firewall permissions prohibit connection.");
+       return -1;
+     } else {
+       // Try again
+       lf_print_warning("Failed to accept the socket. %s. Trying again.", strerror(errno));
+       continue;
+     }
+   }
++  {
++    // rcllf patch marker: the benchmark harness reads it back from the running
++    // program. The hunk also rewrites a line of the fix, so it applies only on top of it.
++    static const char rcllf_marker[]
++        __attribute__((section("rcllf_reactor_c_patches"), used, unused)) =
++        "rcllf-reactor-c-patch:0001-socket_common-retry-accept-on-timeout";
++  }
+   return socket_id;
+ }
+ 

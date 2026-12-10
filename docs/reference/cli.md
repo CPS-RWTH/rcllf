@@ -252,8 +252,8 @@ exactly one of them.
 | `--fast`, `--timeout` | off | [Fast mode and logical timeout](#fast-mode-and-logical-timeout) |
 | `--params-file` | none | A ROS 2 parameter file applied at generate time, repeatable (later files win). Feeds the RCLLF-R001/R002/R003 gate |
 
-`colcon lf-generate --help` prints the same list. `--target-lfc` is still accepted for
-one release and only prints a deprecation note.
+`colcon lf-generate --help` prints the same list. `--target-lfc` is accepted
+until v0.4.0 and only prints a deprecation note.
 
 ### Output
 
@@ -265,12 +265,12 @@ Each system becomes a self-contained colcon package at
 |--------|-------------|
 | `lf/<Main>.lf` | Lingua Franca source, one reactor per ROS 2 node class; `<Main>` is the launch file stem in CamelCase |
 | `lf/include/` | Header with the reaction ID macros |
-| `src/ros2_lf_startup.cpp` | Pre-`main()` init (constructor attribute) |
-| `src/ros2_lf_reaction_ids_init.cpp` | Populates the reaction ID table at startup |
+| `src/rcllf_startup.cpp` | Pre-`main()` init (constructor attribute) |
+| `src/rcllf_reaction_ids_init.cpp` | Populates the reaction ID table at startup |
 | `src/node_factories.cpp`, `src/nodes/` | Factories that create your node classes inside the program |
 | `launch/lf_<system>.launch.py` | Launch file that starts the program |
 | `system.json`, `exec_config.json`, `correspondence.json` | Copies of the analysis and the settings the program reads at start-up |
-| `CMakeLists.txt`, `package.xml` | Invokes `lfc`, links `ros2_lf_binding` |
+| `CMakeLists.txt`, `package.xml` | Invokes `lfc`, links `rcllf_binding` |
 
 ### Generated package names
 
@@ -320,7 +320,7 @@ Builds the generated packages: `colcon build --packages-select` over every
 `lf_generated_<package>_<system>` package (and its per-federate packages) generated from
 the analyzed systems, into the workspace's own install space. The package's
 `CMakeLists.txt` invokes `lfc` as a build step and links the result against
-`ros2_lf_binding`. A generated package that fails to build is removed from the install
+`rcllf_binding`. A generated package that fails to build is removed from the install
 space, so `source install/setup.bash` prints no `not found: .../local_setup.bash` line
 for it.
 

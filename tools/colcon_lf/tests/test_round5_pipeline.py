@@ -86,7 +86,7 @@ def test_lf_build_skips_refused_systems(tmp_path):
 
 # Recorded from a real colcon build (packages/log/latest_build/events.log).
 _EVENTS = """\
-[7.292963] (ros2_lf_msgs) JobEnded: {'identifier': 'ros2_lf_msgs', 'rc': 0}
+[7.292963] (rcllf_msgs) JobEnded: {'identifier': 'rcllf_msgs', 'rc': 0}
 [8.950964] (lf_generated_a) JobEnded: {'identifier': 'lf_generated_a', 'rc': 1}
 [9.1] (lf_generated_b) JobEnded: {'identifier': 'lf_generated_b', 'rc': 0}
 """

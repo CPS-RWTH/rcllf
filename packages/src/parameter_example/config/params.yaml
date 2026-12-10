@@ -3,7 +3,7 @@
 
 parameter_node:
   ros__parameters:
-    robot_name: "ros2_lf_robot"
+    robot_name: "rcllf_robot"
     max_speed: 2.5
     update_rate: 20
     debug_mode: true

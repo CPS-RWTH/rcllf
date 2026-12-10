@@ -50,12 +50,12 @@ x-common: &common
     # Runtime overrides of the execution configuration, passed through from the
     # host. Empty means unset: the binding then uses each subscription's
     # configured take_mode and maxwait_ms (defaults skip and 100 ms) and logs no
-    # override warning. ROS2_LF_TAKE_TIMEOUT_MS is the alias of
-    # ROS2_LF_MAXWAIT_MS; a host ROS2_LF_MAXWAIT_MS also sets the alias's
+    # override warning. RCLLF_TAKE_TIMEOUT_MS is the alias of
+    # RCLLF_MAXWAIT_MS; a host RCLLF_MAXWAIT_MS also sets the alias's
     # default, so it alone never disagrees.
-    ROS2_LF_TAKE_MODE: ${ROS2_LF_TAKE_MODE:-}
-    ROS2_LF_MAXWAIT_MS: ${ROS2_LF_MAXWAIT_MS:-}
-    ROS2_LF_TAKE_TIMEOUT_MS: ${ROS2_LF_TAKE_TIMEOUT_MS:-${ROS2_LF_MAXWAIT_MS:-}}
+    RCLLF_TAKE_MODE: ${RCLLF_TAKE_MODE:-}
+    RCLLF_MAXWAIT_MS: ${RCLLF_MAXWAIT_MS:-}
+    RCLLF_TAKE_TIMEOUT_MS: ${RCLLF_TAKE_TIMEOUT_MS:-${RCLLF_MAXWAIT_MS:-}}
     # Build limit for every colcon build in these containers: 2
     # packages at once x 3 make jobs = at most 6 compilers, as in the
     # entrypoint. Unbounded, a lint build ran 56 cc1plus and 20.8 GiB.
@@ -124,7 +124,7 @@ services:
     command: ${WORKSPACE:-/workspace}/docker/trace.sh
 
   # ---------------------------------------------------------------------------
-  # test-binding: Build ros2_lf_binding with BUILD_TESTING=ON and run gtests.
+  # test-binding: Build rcllf_binding with BUILD_TESTING=ON and run gtests.
   # Usage: docker compose run --rm test-binding
   # ---------------------------------------------------------------------------
   test-binding:
@@ -133,14 +133,14 @@ services:
     command: >
       bash -c "
         source ${WORKSPACE:-/workspace}/packages/install/setup.bash &&
-        cmake -DBUILD_TESTING=ON ${WORKSPACE:-/workspace}/packages/build/ros2_lf_binding &&
-        cmake --build ${WORKSPACE:-/workspace}/packages/build/ros2_lf_binding --target test_rid_table test_time_source test_reaction_dispatch &&
-        cd ${WORKSPACE:-/workspace}/packages/build/ros2_lf_binding &&
+        cmake -DBUILD_TESTING=ON ${WORKSPACE:-/workspace}/packages/build/rcllf_binding &&
+        cmake --build ${WORKSPACE:-/workspace}/packages/build/rcllf_binding --target test_rid_table test_time_source test_reaction_dispatch &&
+        cd ${WORKSPACE:-/workspace}/packages/build/rcllf_binding &&
         ctest --output-on-failure -R 'test_rid_table|test_time_source|test_reaction_dispatch'
       "
 
   # ===========================================================================
-  # LF pipeline: analyze → generate → build → smoke-test (lfc + ros2_lf_binding)
+  # LF pipeline: analyze → generate → build → smoke-test (lfc + rcllf_binding)
   # Usage: docker compose --profile lf run --rm lf-build [PACKAGE...]
   # ===========================================================================
 

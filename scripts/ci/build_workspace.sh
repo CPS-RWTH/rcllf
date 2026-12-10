@@ -10,7 +10,7 @@
 #
 #   deps [PATH]  apt-get update, ccache if missing, scripts/rosdep_install.sh [PATH]
 #   build        colcon build of packages/ with ccache (CCACHE_DIR); CORR_TEST_HOOKS=true
-#                builds ros2_lf_binding with the correspondence test hooks
+#                builds rcllf_binding with the correspondence test hooks
 #   tools        editable install of colcon_lf[test] and every other tool with a
 #                pyproject.toml (no dependencies; they are in the image)
 set -eo pipefail

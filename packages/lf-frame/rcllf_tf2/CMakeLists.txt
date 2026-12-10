@@ -36,7 +36,7 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_acquisition_lookup test/test_acquisition_lookup.cpp TIMEOUT 60)
   target_link_libraries(test_acquisition_lookup rcllf_tf2)
-  # Stock mode: no ros2_lf_tf2_* definitions, the weak symbols stay null.
+  # Stock mode: no rcllf_tf2_* definitions, the weak symbols stay null.
   ament_add_gtest(test_acquisition_lookup_stock test/test_acquisition_lookup_stock.cpp TIMEOUT 120)
   target_link_libraries(test_acquisition_lookup_stock rcllf_tf2)
 endif()

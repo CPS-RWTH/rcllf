@@ -9,7 +9,7 @@ Expected from the stock ``ros2 launch`` of the same launch file:
 ``TL got latched 42`` exactly once, before ``TL got live 1``, and no other
 latched value. The edge stays legacy (``transient_local``); the subscription
 reaction also runs at the start tag and delivers the sample there
-(``ros2_lf_invoke_sub_replay``), not as an untagged sample of a later trigger.
+(``rcllf_invoke_sub_replay``), not as an untagged sample of a later trigger.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def test_transient_local_replay_delivers_the_constructor_sample_once_at_start():
     live = [int(v) for kind, v in heard if kind == "live"]
     assert live[:5] == [1, 2, 3, 4, 5], f"tl_sub heard live {live[:5]}"
     assert re.search(
-        r"ros2_lf_invoke_sub_replay: RID \d+ topic 'tl_latched': 1 transient_local sample\(s\) "
+        r"rcllf_invoke_sub_replay: RID \d+ topic 'tl_latched': 1 transient_local sample\(s\) "
         r"published before the start tag delivered at the start tag", log), (
         "no start-tag replay line:\n" + log[-2000:])
     assert "published outside any reaction" not in log, "the sample was delivered untagged"

@@ -4,7 +4,7 @@
 
 Usage::
 
-    # Scaffold + validate + stale-report for all analyzed systems
+    # Scaffold + validate for all analyzed systems
     colcon lf-configure
 
     # Every analysis of one package (all launch stems)
@@ -139,7 +139,7 @@ def configure_one(
                              no --interactive. Used by `colcon lf`. Combined
                              with show=True it raises ValueError: show promises
                              to write nothing and scaffold_only only writes.
-      (default)            — scaffold + validate + stale-report.
+      (default)            — scaffold + validate.
       show=True            — also print the resolved effective table.
       interactive=True      — run last, after everything else; prompt loop.
     """
@@ -186,13 +186,6 @@ def configure_one(
     except ValueError as exc:
         print(f"  Error: {exc}", file=sys.stderr)
         return 1
-
-    if result.stale_nodes or result.stale_subscription_topics:
-        print("  Stale entries in execution.yaml (no longer in the model):")
-        for node_key in result.stale_nodes:
-            print(f"    ! nodes/subscriptions: '{node_key}'")
-        for node_key, topic_key in result.stale_subscription_topics:
-            print(f"    ! subscriptions.'{node_key}'.'{topic_key}'")
 
     from colcon_lf.exec_config.resolve import print_warnings, resolve
 
@@ -253,9 +246,9 @@ def _print_resolved_table(resolved, config) -> None:
     # reads the env var only when that value is negative, which the generator
     # never emits (corr_runtime.cpp, add_edge call), so the timeout override
     # reaches legacy subscriptions only.
-    if os.environ.get("ROS2_LF_TAKE_MODE"):
+    if os.environ.get("RCLLF_TAKE_MODE"):
         print(
-            f"    env ROS2_LF_TAKE_MODE={os.environ['ROS2_LF_TAKE_MODE']} overrides "
+            f"    env RCLLF_TAKE_MODE={os.environ['RCLLF_TAKE_MODE']} overrides "
             f"that key for every subscription at runtime"
         )
     line = maxwait_env_line(os.environ)
@@ -272,27 +265,27 @@ def _binding_maxwait_ms(value: str) -> int:
 
 
 def maxwait_env_line(environ) -> str | None:
-    """The configure line for ROS2_LF_MAXWAIT_MS and its alias.
+    """The configure line for RCLLF_MAXWAIT_MS and its alias.
 
     Mirrors the binding's maxwait_env() (take_mode.cpp): an empty variable counts
     as unset, and two set variables whose values disagree refuse the override.
     """
-    primary = environ.get("ROS2_LF_MAXWAIT_MS") or ""
-    alias = environ.get("ROS2_LF_TAKE_TIMEOUT_MS") or ""
+    primary = environ.get("RCLLF_MAXWAIT_MS") or ""
+    alias = environ.get("RCLLF_TAKE_TIMEOUT_MS") or ""
     if not primary and not alias:
         return None
     if primary and alias and _binding_maxwait_ms(primary) != _binding_maxwait_ms(alias):
         return (
-            f"env ROS2_LF_MAXWAIT_MS={primary} and its alias "
-            f"ROS2_LF_TAKE_TIMEOUT_MS={alias} disagree: the binding refuses the "
+            f"env RCLLF_MAXWAIT_MS={primary} and its alias "
+            f"RCLLF_TAKE_TIMEOUT_MS={alias} disagree: the binding refuses the "
             f"maxwait override, so every subscription keeps its configured maxwait_ms"
         )
     if primary and alias:
-        source = f"ROS2_LF_MAXWAIT_MS={primary} (and its alias ROS2_LF_TAKE_TIMEOUT_MS={alias})"
+        source = f"RCLLF_MAXWAIT_MS={primary} (and its alias RCLLF_TAKE_TIMEOUT_MS={alias})"
     elif primary:
-        source = f"ROS2_LF_MAXWAIT_MS={primary}"
+        source = f"RCLLF_MAXWAIT_MS={primary}"
     else:
-        source = f"ROS2_LF_TAKE_TIMEOUT_MS={alias} (alias of ROS2_LF_MAXWAIT_MS)"
+        source = f"RCLLF_TAKE_TIMEOUT_MS={alias} (alias of RCLLF_MAXWAIT_MS)"
     return (
         f"env {source} overrides maxwait_ms at runtime for legacy subscriptions "
         f"only. An admitted correspondence edge keeps its generated timeout, so "
@@ -301,7 +294,7 @@ def maxwait_env_line(environ) -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# Discovery (verb/generate.py aliases _find_system_jsons; _resolve_workspace is verb/workspace.py)
+# Discovery (verb/generate.py imports _find_system_jsons; _resolve_workspace is verb/workspace.py)
 # ---------------------------------------------------------------------------
 
 def _find_system_jsons(

@@ -20,15 +20,7 @@ colcon_core = pytest.importorskip("colcon_core.verb", reason="colcon_core not av
 
 
 
-@pytest.fixture(autouse=True)
-def _no_lfc_package_emission(monkeypatch):
-    """These tests exercise the exec-config and hazard gates, not package
-    emission. Every lf-generate emits the lfc package, which
-    stages the user's C++ sources from the fixture's /workspace paths; stub it
-    so the gates stay testable on hosts without that tree."""
-    import colcon_lf.verb.generate as gen
-
-    monkeypatch.setattr(gen, "_emit_lfc_artifacts", lambda **kwargs: None)
+pytestmark = pytest.mark.usefixtures("no_lfc_package_emission")
 
 def _minimal_system_json(*, schema_version=3, include_diagnostics=True, diagnostics=None) -> dict:
     """A minimal-but-complete system.json dict good enough for _generate_one."""

@@ -24,8 +24,6 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from lf_eval.semantic import schema
-
 PROVIDER = "rcllf"
 
 
@@ -68,23 +66,20 @@ def _channel_of(stream: Any) -> str:
 
 def read_ctf(tracing_dir: Path) -> tuple[list[SemEvent], ReadStats]:
     """All rcllf events of *tracing_dir* in trace order, plus loss and error stats."""
-    import bt2
+    import bt2  # noqa: F401  (a missing bt2 raises here, not as a read_error below)
+
+    from lf_eval.reader.bt2_backend import DISCARDED_EVENTS, DISCARDED_PACKETS, iter_messages
 
     events: list[SemEvent] = []
     stats = ReadStats()
     try:
-        for msg in bt2.TraceCollectionMessageIterator(str(tracing_dir)):
-            if isinstance(msg, bt2._DiscardedEventsMessageConst):
+        for kind, msg, count in iter_messages(tracing_dir):
+            if kind in (DISCARDED_EVENTS, DISCARDED_PACKETS):
+                per_channel = (
+                    stats.discarded_events if kind == DISCARDED_EVENTS else stats.discarded_packets
+                )
                 ch = _channel_of(msg.stream)
-                c = msg.count if isinstance(getattr(msg, "count", None), int) else 1
-                stats.discarded_events[ch] = stats.discarded_events.get(ch, 0) + c
-                continue
-            if isinstance(msg, bt2._DiscardedPacketsMessageConst):
-                ch = _channel_of(msg.stream)
-                c = msg.count if isinstance(getattr(msg, "count", None), int) else 1
-                stats.discarded_packets[ch] = stats.discarded_packets.get(ch, 0) + c
-                continue
-            if type(msg) is not bt2._EventMessageConst:
+                per_channel[ch] = per_channel.get(ch, 0) + count
                 continue
             ev = msg.event
             provider, _, name = ev.name.partition(":")
@@ -165,7 +160,3 @@ def read_run(run_dir: Path) -> tuple[list[SemEvent], ReadStats]:
     if is_ctf_trace(run_dir):
         return read_ctf(run_dir)
     return load_jsonl(run_dir / "semantic_events.jsonl")
-
-
-def known_event(name: str) -> bool:
-    return name in schema.EVENTS

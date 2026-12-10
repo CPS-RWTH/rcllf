@@ -1,0 +1,19 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+# rcllf execution config for launch/tiny.launch.py, read by colcon lf-generate.
+#
+# as lf/bound.execution.yaml, with a bound every real-time publish
+# misses (a publish is never at its tag's exact nanosecond), so every tick is
+# actuation_late and the outputs must still equal those of bound and off.
+publishers:
+  /actuation_node:
+    /actuation:
+      output_deadline_ns: 0
+      basis: >-
+        TEST value: 0 ns makes every publish late, to show that a late publish
+        changes nothing but the log and the trace.
+
+# rosout_watch_node subscribes to /rosout, which no node of the
+# system publishes through a publisher of its own (rcl does, per node logger).
+external_topics:
+  - /rosout

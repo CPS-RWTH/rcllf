@@ -242,8 +242,3 @@ CLOSE_GROUP = frozenset({"run_end_publisher", "run_end_edge", "run_end"})
 def event_category(event: str) -> int:
     """Category number of *event* (KeyError for an unknown event)."""
     return CATEGORIES[EVENTS[event][0]]
-
-
-def field_names(event: str) -> tuple[str, ...]:
-    """All field names of *event* including the common three, in wire order."""
-    return COMMON_FIELDS + tuple(name for _, name in EVENTS[event][1])

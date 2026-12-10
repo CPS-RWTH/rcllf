@@ -9,6 +9,8 @@ from typing import Any
 
 import graphviz
 
+from colcon_lf.visualization import short_type as _short_type
+
 # Lifecycle state machine: method -> (from_state, to_state)
 _LC_METHOD_TRANSITIONS: dict[str, tuple[str, str]] = {
     "on_configure":  ("Unconfigured", "Inactive"),
@@ -230,11 +232,6 @@ def node_internals_viz(node_data: dict[str, Any]) -> graphviz.Digraph:
             dot.edge(cbg_id, trigger_id, style="dotted", color="#AAAAAA", arrowhead="none")
 
     return dot
-
-
-def _short_type(type_str: str) -> str:
-    """Shorten a C++ type like 'custom_interfaces::msg::SensorData' to 'SensorData'."""
-    return type_str.rsplit("::", 1)[-1] if "::" in type_str else type_str
 
 
 def _render_lifecycle_state_machine(

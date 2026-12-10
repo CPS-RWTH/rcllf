@@ -307,19 +307,19 @@ def test_fan_in_group_emits_one_drain_triggered_by_every_member():
     group = _reactor_block(text, "SubNode_DefaultGroup")
     outer = _reactor_block(text, "SubNode")
     assert group.count("logical action corr_drain_e") == 1, group
-    assert group.count("ros2_lf_corr_drain(") == 1, group
+    assert group.count("rcllf_corr_drain(") == 1, group
     assert "reaction(corr_drain_e0, corr_e0, corr_e1) rcllf_bound -> corr_drain_e0 {=" in group, group
     for e in (0, 1):
         assert f"input corr_e{e}: rcllf_corr_t" in group, f"edge {e}:\n{group}"
         assert f"corr_e{e} -> default_group.corr_e{e}" in outer, f"edge {e}:\n{outer}"
-        assert f"ros2_lf_corr_close({e});" in group, f"edge {e}:\n{group}"
+        assert f"rcllf_corr_close({e});" in group, f"edge {e}:\n{group}"
         assert f"reaction(corr_e{e}) " not in group, f"edge {e}: separate arrive\n{group}"
         arrive = (f"if (corr_e{e}->is_present) {{ int64_t a = "
-                  f"ros2_lf_corr_arrive(self, {e}, corr_e{e}->value.count); "
+                  f"rcllf_corr_arrive(self, {e}, corr_e{e}->value.count); "
                   f"if (a >= 0) {{ w = a; }} }}")
         assert arrive in group, f"edge {e}:\n{group}"
-    drain = 'ros2_lf_corr_drain(self, 0, RID_SubNode_on_data, "data");'
-    assert (group.index("ros2_lf_corr_arrive(self, 0,") < group.index("ros2_lf_corr_arrive(self, 1,")
+    drain = 'rcllf_corr_drain(self, 0, RID_SubNode_on_data, "data");'
+    assert (group.index("rcllf_corr_arrive(self, 0,") < group.index("rcllf_corr_arrive(self, 1,")
             < group.index("if (w == 0 || corr_drain_e0->is_present)") < group.index(drain)), group
     # Both members are dispatched by the one drain, so they share its RID.
     rids = {p: _edge(system, p, "sub").sub_rid for p in ("pa", "pb")}
@@ -333,12 +333,12 @@ def test_fan_in_split_escape_emits_n_arrives_then_one_drain(monkeypatch):
     group = _reactor_block(emit_lf_system(system), "SubNode_DefaultGroup")
     for e in (0, 1):
         arrive = (f"reaction(corr_e{e}) rcllf_bound -> corr_drain_e0 {{=\n"
-                  f"        int64_t w = ros2_lf_corr_arrive(self, {e}, corr_e{e}->value.count);\n"
-                  f"        w = ros2_lf_corr_claim_wake(0, w);\n"
+                  f"        int64_t w = rcllf_corr_arrive(self, {e}, corr_e{e}->value.count);\n"
+                  f"        w = rcllf_corr_claim_wake(0, w);\n"
                   f"        if (w >= 0 && lf_schedule(corr_drain_e0, w) <= 0) "
-                  f"{{ ros2_lf_corr_schedule_refused(0); }}")
+                  f"{{ rcllf_corr_schedule_refused(0); }}")
         assert arrive in group, f"edge {e}:\n{group}"
-    drain = 'ros2_lf_corr_drain(self, 0, RID_SubNode_on_data, "data");'
+    drain = 'rcllf_corr_drain(self, 0, RID_SubNode_on_data, "data");'
     assert "reaction(corr_drain_e0) rcllf_bound -> corr_drain_e0 {=" in group, group
     # The drain is declared first and the split arrives last.
     assert (group.index("reaction(corr_drain_e0)") < group.index(drain)
@@ -360,10 +360,10 @@ def test_binding_header_registers_each_member_after_its_edge():
             + (ln[ln.index(","):] if "fan_in" in ln else "")
             for ln in _rid_init(graph, system)
             if "register_corr_edge(" in ln or "set_corr_edge_fan_in(" in ln]
-    assert rows == ["ros2_lf_binding::register_corr_edge(0",
-                    "ros2_lf_binding::set_corr_edge_fan_in(0, 0, 1u);",
-                    "ros2_lf_binding::register_corr_edge(1",
-                    "ros2_lf_binding::set_corr_edge_fan_in(1, 0, 0u);"], (
+    assert rows == ["rcllf_binding::register_corr_edge(0",
+                    "rcllf_binding::set_corr_edge_fan_in(0, 0, 1u);",
+                    "rcllf_binding::register_corr_edge(1",
+                    "rcllf_binding::set_corr_edge_fan_in(1, 0, 0u);"], (
         "edges pb->sub (0, rank 1) and pa->sub (1, rank 0) must each register their "
         f"group after their own row: {rows}")
     graph, lone = _fan_in(_pub("pa", "PubA"), pubs=("pa",))

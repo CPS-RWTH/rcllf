@@ -17,14 +17,14 @@ Faults are injected by the writer named ``TAKE_SKIP_INJECT_NODE``, never by
 sleep luck: an ID in ``TAKE_SKIP_LATE_IDS`` is published 50 ms after its tick
 from another thread, half a period clear of both its own take (at the tick)
 and the next one; an ID in ``TAKE_SKIP_LOST_IDS`` is never published. Both
-still count as a write at their tick (``ros2_lf_claim_publish``), and the late
+still count as a write at their tick (``rcllf_claim_publish``), and the late
 publish fills that claim.
 
 A take that knows its trigger counted a write waits for that sample up to the
 subscription's ``take_timeout_ms`` before it declares the miss, in real time
 as in fast mode. The late publish at 50 ms is late by that
 rule only when the bound is below it, so the cases run with
-``ROS2_LF_TAKE_TIMEOUT_MS`` at ``TIMEOUT_MS`` (10 ms: the wait ends 40 ms
+``RCLLF_TAKE_TIMEOUT_MS`` at ``TIMEOUT_MS`` (10 ms: the wait ends 40 ms
 before the late publish, which lands 50 ms before the next take; an on-time
 sample has 10 ms to reach the reader, where the no-wait rule gave it none). The
 ``late_in_time`` case keeps the default 100 ms bound: the same late publish is
@@ -146,7 +146,7 @@ for _exp in EXPECTED.values():
 _TICK = re.compile(r"\[(take_writer(?:_a)?)\]: TSW tick=(\d+) t=(\d+)")
 _SAMPLE = re.compile(r"\[take_reader\]: TSR t=(\d+) v=(\d+)")
 _LOST = re.compile(r"\[take_reader\]: TSR lost t=(\d+) change=(\d+) total=(\d+)")
-_STATS = re.compile(r"ros2_lf_take_stats: reason=shutdown .*")
+_STATS = re.compile(r"rcllf_take_stats: reason=shutdown .*")
 
 
 def _own(case: str, tag: int) -> list[int]:
@@ -272,7 +272,7 @@ def _check(monkeypatch, name: str, exp: dict, case: rts.RuntimeCase, d_ns: int,
     for key in ("TAKE_SKIP_LATE_IDS", "TAKE_SKIP_LOST_IDS", "TAKE_SKIP_BURST_IDS",
                 "TAKE_SKIP_BURST_N"):
         monkeypatch.setenv(key, exp["env"].get(key, ""))
-    monkeypatch.setenv("ROS2_LF_TAKE_TIMEOUT_MS", str(exp.get("timeout_ms", TIMEOUT_MS)))
+    monkeypatch.setenv("RCLLF_TAKE_TIMEOUT_MS", str(exp.get("timeout_ms", TIMEOUT_MS)))
     last = _own(exp["case"], LAST)
     result = rts.launch_and_capture(
         case, 2.0, until=lambda log: all(f"v={v}\n" in log for v in last))

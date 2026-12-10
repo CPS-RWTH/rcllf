@@ -33,7 +33,7 @@ from .test_xfed_correspondence import _federate
 
 
 def _row(key: str, topic: str, reliability: str) -> str:
-    return f'ros2_lf_binding::register_publisher_qos("{key}", "{topic}", "{reliability}");'
+    return f'rcllf_binding::register_publisher_qos("{key}", "{topic}", "{reliability}");'
 
 
 def _nodes():
@@ -64,13 +64,13 @@ def test_single_process_init_registers_every_publisher_with_its_analyzed_reliabi
     out_dir.mkdir()
     (out_dir / f"{lf_system.name}.lf").write_text(emit_lf_system(lf_system))
     pkg = _emit_lfc_artifacts(system_json=sj, out_dir=out_dir, lf_system=lf_system, graph=graph)
-    init = (tmp_path / "lf-generated" / pkg / "src/ros2_lf_reaction_ids_init.cpp").read_text()
+    init = (tmp_path / "lf-generated" / pkg / "src/rcllf_reaction_ids_init.cpp").read_text()
     for want in (_row("PubNode", "data", ""), _row("PubNode", "known", "reliable"),
                  _row("PubNode", "loose", "")):
         assert want in init, (
             f"no analyzed publisher reliability row {want!r}, so the binding cannot log "
             f"RCLLF-H000 for that publisher at startup:\n{init}")
-    assert '#include "ros2_lf_binding/corr_table_api.h"' in init
+    assert '#include "rcllf_binding/corr_table_api.h"' in init
     assert "register_publisher_qos(\"SubNode\"" not in init, "SubNode publishes nothing"
 
 

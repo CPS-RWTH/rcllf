@@ -23,10 +23,10 @@ import pytest
 from lf_eval.semantic import schema
 
 REPO = Path(__file__).resolve().parents[4]
-BINDING = REPO / "packages" / "lf-frame" / "ros2_lf_binding"
-HEADER = BINDING / "include" / "ros2_lf_binding" / "rcllf_trace_schema.h"
+BINDING = REPO / "packages" / "lf-frame" / "rcllf_binding"
+HEADER = BINDING / "include" / "rcllf_binding" / "rcllf_trace_schema.h"
 CORR_HPP = BINDING / "src" / "correspondence.hpp"
-GATE_API = BINDING / "include" / "ros2_lf_binding" / "publication_gate_api.h"
+GATE_API = BINDING / "include" / "rcllf_binding" / "publication_gate_api.h"
 
 
 def _defines(text: str) -> dict[str, str]:

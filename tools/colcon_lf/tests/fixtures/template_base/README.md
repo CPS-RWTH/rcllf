@@ -1,7 +1,7 @@
 # template_base fixtures
 
 Recorded, not hand-written. The `tb_echo` and `tb_scaled` entries of the
-`system.json` that `colcon lf-analyze` wrote for `packages/src/template_base_fixture`,
+`system.json` that `colcon lf-analyze` wrote for `packages/src/fixtures/template_base_fixture`,
 cut to the fields `test_template_base_clang.py` compares. Captured
 in the dev container with:
 

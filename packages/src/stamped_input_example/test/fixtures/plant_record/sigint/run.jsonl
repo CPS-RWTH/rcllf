@@ -1,0 +1,2 @@
+{"ev":"header","format":"rcllf_plant_record","version":1,"kind":"run","lf_time_start":1794422313842912701}
+{"ev":"lf_stop","tag_ns":1820000000,"microstep":1,"condition":"request_stop","stop_tag_ns":1820000000,"stop_microstep":1,"duration_ns":6000000000,"source":"shutdown_reaction"}

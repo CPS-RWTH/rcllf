@@ -6,7 +6,7 @@
 |---|---|
 | [`lf-frame/`](lf-frame/README.md) | The runtime packages that every generated program links. |
 | `src/` | Application packages: the eleven [examples](../docs/tutorials/index.md), the showcases, and test fixtures. |
-| `src/*_fixture/`, [`src/fixtures/`](src/fixtures/README.md) | Test fixtures. The tests and CI load them. They are not examples. |
+| [`src/fixtures/`](src/fixtures/README.md) | Test fixtures. The tests and CI load them. They are not examples. |
 
 The converter writes two more folders here. Neither is in the repository.
 

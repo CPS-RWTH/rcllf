@@ -17,7 +17,7 @@ Non-component path:
   default-construction plus a one-time ``RCLCPP_WARN`` naming the class and the
   unrealized identity (honest degradation, compile-time detected).
 
-Headerless nodes reached through ``ros2_lf_make_node_{idx}()`` get the same
+Headerless nodes reached through ``rcllf_make_node_{idx}()`` get the same
 treatment: the appended factory in the staged source takes the options.
 """
 
@@ -53,7 +53,7 @@ __all__ = [
 # inside the appended factory, where the concrete class is visible, avoids
 # needing to spell the type on the node_factories.cpp side at all.
 HEADERLESS_FACTORY_SIGNATURE = (
-    "void ros2_lf_make_node_{idx}("
+    "void rcllf_make_node_{idx}("
     "const char * binding_key, const rclcpp::NodeOptions & options)"
 )
 
@@ -67,38 +67,38 @@ HEADERLESS_FACTORY_SIGNATURE = (
 # rclcpp_lifecycle::LifecycleNode is a sibling of rclcpp::Node, not a
 # subclass, so hard-typing the return as rclcpp::Node made every lifecycle
 # node's construction fail to compile. The caller passes the
-# result straight to ros2_lf_register_node(), whose header-only template
+# result straight to rcllf_register_node(), whose header-only template
 # overload accepts any NodeT and type-erases to NodeBaseInterface via
 # get_node_base_interface(), so no per-base branching is needed here.
 #
-# ros2_lf_node_options() is the one place a node's --ros-args become
+# rcllf_node_options() is the one place a node's --ros-args become
 # NodeOptions, for header and headerless nodes alike: the inline launch
 # parameters (INLINE_PARAMS_FLAG pairs) must become temp params files before
 # rclcpp sees them, or it aborts with UnknownROSArgsError.
 _HELPER_TEMPLATE = """
 namespace {
-rclcpp::NodeOptions ros2_lf_node_options(const std::vector<std::string> & ros_args)
+rclcpp::NodeOptions rcllf_node_options(const std::vector<std::string> & ros_args)
 {
   rclcpp::NodeOptions options;
   if (!ros_args.empty()) {
     // Inline launch parameters become temp params files here.
-    options.arguments(ros2_lf_materialize_param_args(ros_args));
+    options.arguments(rcllf_materialize_param_args(ros_args));
   }
   return options;
 }
 
 template<typename C>
-auto ros2_lf_construct_node(
+auto rcllf_construct_node(
   const char * class_name, const std::vector<std::string> & ros_args)
 {
   if constexpr (std::is_constructible_v<C, const rclcpp::NodeOptions &>) {
-    return std::make_shared<C>(ros2_lf_node_options(ros_args));
+    return std::make_shared<C>(rcllf_node_options(ros_args));
   } else {
     static std::once_flag warned;
     std::call_once(
       warned, [class_name]() {
         RCLCPP_WARN(
-          rclcpp::get_logger("ros2_lf_binding"),
+          rclcpp::get_logger("rcllf_binding"),
           "Node class '%s' does not accept NodeOptions; instance identity not "
           "realized (instances share the constructor-defined node name and "
           "namespace). Add a `const rclcpp::NodeOptions &` constructor "
@@ -144,7 +144,7 @@ _WARNED_MISSING_FILES: set[tuple[str, str]] = set()
 
 
 # Pseudo-flag pairing a node's inline launch parameters with their YAML text.
-# The binding (ros2_lf_materialize_param_args) writes the text to a temp file
+# The binding (rcllf_materialize_param_args) writes the text to a temp file
 # and passes it as ``--params-file``, as launch_ros does.
 INLINE_PARAMS_FLAG = "--rcllf-params-yaml"
 
@@ -276,7 +276,7 @@ def ros_args_for(
 
 
 def _auto_transition_arg(auto_transition: bool) -> str:
-    """The third ``ros2_lf_register_node`` argument, or nothing when defaulted.
+    """The third ``rcllf_register_node`` argument, or nothing when defaulted.
 
     Emitted only for a node that opts out, so generated output for every other
     node stays byte-identical.
@@ -304,7 +304,7 @@ def emit_headerless_factory_suffix(
     over the node class and the factory just instantiates it.
 
     The appended factory registers the constructed node itself (via the
-    header-only ``ros2_lf_register_node`` template) and returns ``void``,
+    header-only ``rcllf_register_node`` template) and returns ``void``,
     rather than returning ``std::shared_ptr<rclcpp::Node>`` for
     ``node_factories.cpp`` to register: that file never includes this class's
     header (there is none — it is headerless), so it cannot name the concrete
@@ -326,7 +326,7 @@ def emit_headerless_factory_suffix(
     """
     cls_ref = qualified_name or class_name
     signature = HEADERLESS_FACTORY_SIGNATURE.format(idx=idx)
-    helper = f"ros2_lf_construct_node_{idx}"
+    helper = f"rcllf_construct_node_{idx}"
     return (
         "\n// Auto-appended by colcon lf-generate: factory for header-less node.\n"
         "namespace {\n"
@@ -338,11 +338,11 @@ def emit_headerless_factory_suffix(
         "    return std::make_shared<C>(options);\n"
         "  } else {\n"
         "    (void)options;\n"
-        "    static std::once_flag ros2_lf_warned;\n"
+        "    static std::once_flag rcllf_warned;\n"
         "    std::call_once(\n"
-        "      ros2_lf_warned, [class_name]() {\n"
+        "      rcllf_warned, [class_name]() {\n"
         "        RCLCPP_WARN(\n"
-        '          rclcpp::get_logger("ros2_lf_binding"),\n'
+        '          rclcpp::get_logger("rcllf_binding"),\n'
         '          "Node class \'%s\' does not accept NodeOptions; instance identity "\n'
         '          "not realized (instances share the constructor-defined node name "\n'
         '          "and namespace).", class_name);\n'
@@ -352,7 +352,7 @@ def emit_headerless_factory_suffix(
         "}\n"
         "}  // namespace\n"
         f"{signature} {{\n"
-        f'  ros2_lf_register_node(binding_key, "{class_name}", '
+        f'  rcllf_register_node(binding_key, "{class_name}", '
         f'{helper}<{cls_ref}>("{class_name}", options){_auto_transition_arg(auto_transition)});\n'
         "}\n"
     )
@@ -435,7 +435,7 @@ def client_cleanup_lines(entries: list[dict]) -> tuple[list[str], list[str]]:
         )
     for type_name in services:
         body += [
-            "  ros2_lf_register_client_cleanup(",
+            "  rcllf_register_client_cleanup(",
             "    [](rclcpp::ClientBase & client) -> int64_t {",
             f"      auto * typed = dynamic_cast<rclcpp::Client<{type_name}> *>(&client);",
             "      return typed == nullptr ? -1 : "
@@ -447,9 +447,9 @@ def client_cleanup_lines(entries: list[dict]) -> tuple[list[str], list[str]]:
         impl = f"{type_name}::Impl"
         body += [
             "  {",
-            "    Ros2LfActionClientOps ops;",
+            "    RcllfActionClientOps ops;",
             "    ops.goal_id = [](rclcpp::Waitable & client, const void * request, bool result,",
-            "      Ros2LfGoalId & id) -> bool {",
+            "      RcllfGoalId & id) -> bool {",
             f"        if (dynamic_cast<{client} *>(&client) == nullptr) {{return false;}}",
             "        id = result ?",
             f"          static_cast<const {impl}::GetResultService::Request *>(request)"
@@ -466,14 +466,14 @@ def client_cleanup_lines(entries: list[dict]) -> tuple[list[str], list[str]]:
             "        return true;",
             "      };",
             "    ops.deactivate = [](rclcpp::Waitable & client,",
-            "      const std::vector<Ros2LfGoalId> & ids) -> bool {",
+            "      const std::vector<RcllfGoalId> & ids) -> bool {",
             f"        auto * typed = dynamic_cast<{client} *>(&client);",
             "        if (typed == nullptr) {return false;}",
             "        for (const auto & id : ids) {typed->stop_callbacks(id);}",
             "        typed->async_cancel_all_goals();",
             "        return true;",
             "      };",
-            "    ros2_lf_register_action_client_ops(std::move(ops));",
+            "    rcllf_register_action_client_ops(std::move(ops));",
             "  }",
         ]
     return includes, body
@@ -505,7 +505,7 @@ def emit_node_factories_cpp(entries: list[dict]) -> str:
         "#include <type_traits>",
         "#include <vector>",
         '#include "rclcpp/rclcpp.hpp"',
-        '#include "ros2_lf_binding/node_registry.h"',
+        '#include "rcllf_binding/node_registry.h"',
     ]
 
     seen_hdrs: set[str] = set()
@@ -526,7 +526,7 @@ def emit_node_factories_cpp(entries: list[dict]) -> str:
     if extern_lines:
         lines += [""] + extern_lines
 
-    lines += ["", "void ros2_lf_register_all_nodes() {"]
+    lines += ["", "void rcllf_register_all_nodes() {"]
     lines += cleanup_body
     for entry in entries:
         binding_key = entry["binding_key"].replace('"', '\\"')
@@ -542,14 +542,14 @@ def emit_node_factories_cpp(entries: list[dict]) -> str:
         )
         # The subscription gate deepens the reader of an admitted
         # edge created while this node's binding key is in scope.
-        lines.append(f'    Ros2LfNodeConstructionScope ros2_lf_scope("{binding_key}");')
+        lines.append(f'    RcllfNodeConstructionScope rcllf_scope("{binding_key}");')
         if entry.get("header"):
             pkg = entry.get("package") or ""
             cls = entry["class_name"]
             fqcls = entry.get("qualified_name") or (f"{pkg}::{cls}" if pkg else cls)
             lines.append(
-                f'    ros2_lf_register_node("{binding_key}", "{cls}", '
-                f'ros2_lf_construct_node<{fqcls}>("{cls}", ros_args)'
+                f'    rcllf_register_node("{binding_key}", "{cls}", '
+                f'rcllf_construct_node<{fqcls}>("{cls}", ros_args)'
                 f"{_auto_transition_arg(entry.get('auto_transition', True))});"
             )
         else:
@@ -557,8 +557,8 @@ def emit_node_factories_cpp(entries: list[dict]) -> str:
             # emit_headerless_factory_suffix) because node_factories.cpp
             # cannot name the concrete class here to receive a return value.
             lines.append(
-                f'    ros2_lf_make_node_{entry["idx"]}("{binding_key}", '
-                "ros2_lf_node_options(ros_args));"
+                f'    rcllf_make_node_{entry["idx"]}("{binding_key}", '
+                "rcllf_node_options(ros_args));"
             )
         lines.append("  }")
     lines += ["}", ""]
@@ -569,5 +569,5 @@ def emit_empty_node_factories_cpp(note: str = "no non-component nodes in this sy
     """Emit the stub used when a system has no non-component nodes."""
     return (
         f"// Auto-generated — {note}\n"
-        "void ros2_lf_register_all_nodes() {}\n"
+        "void rcllf_register_all_nodes() {}\n"
     )

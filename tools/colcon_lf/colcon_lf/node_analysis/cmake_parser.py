@@ -103,11 +103,6 @@ def _tokenize(args_text: str) -> list[str]:
     return tokens
 
 
-def _resolve_project_name(tokens: list[str], project_name: str) -> list[str]:
-    """Replace ${PROJECT_NAME} with the actual project name."""
-    return [t.replace("${PROJECT_NAME}", project_name) for t in tokens]
-
-
 def _extract_variables(text: str) -> dict[str, list[str]]:
     """Extract ``set(VAR value ...)`` definitions into a variables dict.
 

@@ -25,7 +25,6 @@ from colcon_lf.node_analysis.clang_cursors import (
     _cursor_tokens,
     _extract_callback_name_from_bind,
     _first_string_literal,
-    _get_template_arg_type,
 )
 from colcon_lf.node_analysis.clang_call_args import _extract_timer_offset, _extract_timer_period
 from colcon_lf.node_analysis.clang_scans import _PUBLISH_CALL_NAMES
@@ -143,37 +142,6 @@ def _resolve_action_type_aliases(
         m = _QUALIFIED_ACTION.match(current)
         if m:
             cli.action_type = m.group(1)
-
-
-def _find_action_clients(tu: Any, class_cursor: Any) -> list[ActionClientInfo]:
-    """Scan all methods of the class for rclcpp_action::create_client calls."""
-    try:
-        from clang.cindex import CursorKind
-    except ImportError:
-        return []
-
-    clients: list[ActionClientInfo] = []
-
-    for cursor in _preorder(tu):
-        if cursor.kind != CursorKind.CALL_EXPR:
-            continue
-        if cursor.spelling != "create_client":
-            continue
-        # Verify it is inside our node class
-        parent = cursor.semantic_parent
-        while parent is not None:
-            if parent == class_cursor:
-                break
-            parent = parent.semantic_parent
-        else:
-            continue
-        action_name = _first_string_literal(cursor) or ""
-        action_type = _get_template_arg_type(cursor) or ""
-        clients.append(
-            ActionClientInfo(action_name=action_name, action_type=action_type)
-        )
-
-    return clients
 
 
 # ---------------------------------------------------------------------------
@@ -394,7 +362,7 @@ def _find_out_of_scope_timers(
 
     Those two places (and the helpers they call) are the only ones the
     parser walks for resource creation and, not coincidentally, the only ones
-    ``ros2_lf_bind_node`` can ever observe: the runtime drives a lifecycle
+    ``rcllf_bind_node`` can ever observe: the runtime drives a lifecycle
     node's configure/activate transitions *before* its single, one-shot
     handle-table collection pass (``node_binding.cpp``). A timer created
     inside an arbitrary member function (e.g. a goal-accepted callback) is

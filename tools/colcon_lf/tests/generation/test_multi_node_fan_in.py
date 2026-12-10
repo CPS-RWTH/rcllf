@@ -208,8 +208,8 @@ def test_federated_fan_in(tmp_path, capsys, case):
         assert link in out["top"], f"{case}: {link!r} missing:\n{out['top']}"
     pubs = out["pubs"]["lf"]
     # Each publisher leaves on its own tag link, packed per port.
-    assert 'ros2_lf_xtag_pack("/data", "data", pa.data->value, &rcllf_x);' in pubs, pubs
-    assert 'ros2_lf_xtag_pack("/data", "pb_data", pb.data->value, &rcllf_x);' in pubs, pubs
+    assert 'rcllf_xtag_pack("/data", "data", pa.data->value, &rcllf_x);' in pubs, pubs
+    assert 'rcllf_xtag_pack("/data", "pb_data", pb.data->value, &rcllf_x);' in pubs, pubs
     proc = _lfc_file(tmp_path / "lf-generated" / FED / "lf" / "Bringup_federated.lf")
     _accepted(proc, out["top"] + "\n" + sub_lf)
 

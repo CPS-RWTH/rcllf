@@ -28,6 +28,7 @@ from colcon_core.plugin_system import satisfies_version
 from colcon_core.verb import VerbExtensionPoint
 
 from colcon_lf.comm_analysis.endpoints import AmbiguousEndpointError, endpoint_key_map
+from colcon_lf.verb.configure import _find_system_jsons
 from colcon_lf.verb.workspace import resolve_workspace as _resolve_workspace
 from colcon_lf.verb.generate_staging import (  # noqa: F401
     _HEADERLESS_FACTORY_INCLUDES,
@@ -243,7 +244,7 @@ class GenerateVerb(VerbExtensionPoint):
             print(
                 "Note: --target-lfc is deprecated and has no effect: the lfc "
                 "path is the only generation path. It will be "
-                "removed in the next release.",
+                "removed in v0.4.0.",
                 file=sys.stderr,
             )
 
@@ -989,24 +990,3 @@ def _check_resolved_model_gate(resolved_model, acknowledged_hazards: set[str]) -
             )
             return 1
     return 0
-
-
-def _find_system_jsons(
-    system_json_arg: str | None,
-    workspace_arg: str | None,
-    package_arg: str | None = None,
-) -> list[Path]:
-    """Locate system.json files to process.
-
-    Thin alias for ``verb/configure.py``'s resolver so ``--package``
-    has exactly one implementation.  Kept as a module-level name here because
-    tests and ``verb/lf.py`` import it from both modules.
-
-    Workspace resolution lives in ``verb/workspace.py`` for every verb.
-    """
-    from colcon_lf.verb.configure import (
-        _find_system_jsons as _shared_find_system_jsons,
-    )
-
-    return _shared_find_system_jsons(system_json_arg, workspace_arg, package_arg)
-

@@ -43,8 +43,8 @@ std::vector<std::string> g_trace;
 }  // namespace
 
 extern "C" {
-int ros2_lf_tf2_active(void) {return 1;}
-int ros2_lf_tf2_register(const rcllf_tf2_hooks * hooks)
+int rcllf_tf2_active(void) {return 1;}
+int rcllf_tf2_register(const rcllf_tf2_hooks * hooks)
 {
   if (!g_constructing) {
     return RCLLF_TF2_NOT_CONSTRUCTING;
@@ -52,15 +52,15 @@ int ros2_lf_tf2_register(const rcllf_tf2_hooks * hooks)
   g_hooks.push_back(*hooks);
   return static_cast<int>(g_hooks.size() - 1);
 }
-void ros2_lf_tf2_unregister(int handle) {g_hooks[handle] = rcllf_tf2_hooks{};}
-int ros2_lf_tf2_current(int64_t * time, uint32_t * micro)
+void rcllf_tf2_unregister(int handle) {g_hooks[handle] = rcllf_tf2_hooks{};}
+int rcllf_tf2_current(int64_t * time, uint32_t * micro)
 {
   *time = g_tag;
   *micro = 0;
   return g_tag < 0 ? -1 : 0;
 }
-void ros2_lf_tf2_request_wake(int, int64_t deadline) {g_wakes.push_back(deadline);}
-void ros2_lf_tf2_trace(const char * json) {g_trace.emplace_back(json);}
+void rcllf_tf2_request_wake(int, int64_t deadline) {g_wakes.push_back(deadline);}
+void rcllf_tf2_trace(const char * json) {g_trace.emplace_back(json);}
 }
 
 namespace
@@ -434,7 +434,7 @@ TEST_F(AcquisitionLookupTest, RequestOutsideAnLfReactionThrows)
   rcllf_tf2::AcquisitionLookup lk(
     *buffer_, node_.get(), std::chrono::milliseconds(55), rcllf_tf2::OnTimeout::reject());
   ingest(0);
-  g_tag = -1;  // the fake's ros2_lf_tf2_current: not an LF worker
+  g_tag = -1;  // the fake's rcllf_tf2_current: not an LF worker
   EXPECT_THROW(
     lk.request("world", "sensor_link", rclcpp::Time(0, 1000, RCL_ROS_TIME), collect()),
     std::logic_error);

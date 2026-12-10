@@ -18,9 +18,9 @@
 #   2. Inspect the rclcpp / rmw / rmw_fastrtps_cpp / Fast DDS source deltas
 #      for changes to the publisher identity and ownership APIs the binding uses.
 #   3. Update snapshot= and the four lines here, and EXPECTED_PACKAGES in
-#      packages/lf-frame/ros2_lf_binding/test/run_publication_identity_probe.py.
+#      packages/lf-frame/rcllf_binding/test/run_publication_identity_probe.py.
 #   4. Rebuild the image and rerun the publication-identity probe (colcon test
-#      --packages-select ros2_lf_binding, test publication_identity_probe).
+#      --packages-select rcllf_binding, test publication_identity_probe).
 #   5. Record the new versions and the probe result in the commit message.
 # Pin lines are `<package> <architecture> <version>`. The amd64 and arm64
 # (Jetson Orin) builds of one snapshot carry the same upstream

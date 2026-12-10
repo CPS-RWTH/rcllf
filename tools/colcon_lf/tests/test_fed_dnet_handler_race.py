@@ -46,16 +46,14 @@ run completes.
 from __future__ import annotations
 
 import shutil
-import socket
 import subprocess
-import sys
 import zipfile
 from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).resolve().parents[3]
-PATCH_LFC = REPO / "third_party" / "patches" / "patch_lfc_runtime.py"
+from .lfc_copy import copy_patched_lfc, free_port
+
 FEDERATE_C = "lib/c/reactor-c/core/federated/federate.c"
 HOOK1_ANCHOR = "  _fed.received_any_DNET = true;\n"
 HOOK_ANCHOR = "  if (lf_tag_compare(DNET, _fed.last_skipped_NET) < 0) {\n"
@@ -155,23 +153,9 @@ def _hook_runtime(lfc_dir: Path) -> None:
 
 @pytest.fixture(scope="module")
 def hooked_lfc(tmp_path_factory) -> Path:
-    lfc = shutil.which("lfc")
-    if lfc is None:
-        pytest.skip("lfc not on PATH (run in the dev container)")
-    if shutil.which("patch") is None:
-        pytest.skip("patch not available")
-    lfc_dir = Path(lfc).resolve().parent.parent
-    copy = tmp_path_factory.mktemp("lfc") / "lfc"
-    shutil.copytree(lfc_dir, copy, symlinks=True)
-    subprocess.run([sys.executable, str(PATCH_LFC), str(copy)], check=True, timeout=300)
+    copy = copy_patched_lfc(tmp_path_factory.mktemp("lfc"))
     _hook_runtime(copy)
     return copy / "bin" / "lfc"
-
-
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def test_dnet_resend_cannot_overtake_main_thread(hooked_lfc, tmp_path):
@@ -182,7 +166,7 @@ def test_dnet_resend_cannot_overtake_main_thread(hooked_lfc, tmp_path):
                            timeout=600)
     assert build.returncode == 0, build.stdout + build.stderr
     bindir = tmp_path / "fed-gen" / "DnetRace" / "bin"
-    port = _free_port()
+    port = free_port()
     # Log files, not pipes: with logging: log a federate writes more than a pipe
     # buffer holds while the test waits on its sibling.
     logs = {name: tmp_path / f"{name}.log" for name in ("rti", "a", "b")}

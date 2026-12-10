@@ -126,7 +126,7 @@ def test_check_accepts_the_patched_runtime_and_changes_nothing(lfc_copy):
 
 def test_check_refuses_a_runtime_without_patch_0007(lfc_copy, tmp_path):
     """An earlier image's jar lacked patch 0007. A jar patched with every
-    patch except 0007/0008 must fail, naming 0007, with nothing changed."""
+    patch except 0007 must fail, naming 0007, with nothing changed."""
     jar = next((lfc_copy / "lib").glob("core-*.jar"))
     src = tmp_path / "src"
     with zipfile.ZipFile(jar) as zf:
@@ -135,14 +135,14 @@ def test_check_refuses_a_runtime_without_patch_0007(lfc_copy, tmp_path):
         entries = [(i, zf.read(i.filename)) for i in zf.infolist()]
     tree = src / "lib" / "c" / "reactor-c"
     # From either start (an unpatched jar, or the current image's fully patched
-    # one): every patch but 0007/0008 applied, 0008 then 0007 reverted.
+    # one): every patch but 0007 applied, 0007 reverted.
     patches = sorted((SCRIPT.parent / "reactor-c").glob("*.patch"))
     for p in patches:
-        if not p.name.startswith(("0007", "0008")):
+        if not p.name.startswith("0007"):
             subprocess.run(["patch", "-p1", "--forward", "--batch", "-d", str(tree)],
                            stdin=p.open("rb"), capture_output=True, check=False)
     for p in reversed(patches):
-        if p.name.startswith(("0007", "0008")):
+        if p.name.startswith("0007"):
             subprocess.run(["patch", "-p1", "-R", "--force", "--batch", "-d", str(tree)],
                            stdin=p.open("rb"), capture_output=True, check=False)
     with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -175,20 +175,19 @@ def test_check_rti_requires_the_network_markers(lfc_copy, tmp_path):
 
 def test_check_refuses_a_patch_catalog_without_0007(lfc_copy, tmp_path):
     """The expected patches and markers come from the patch
-    files, so a catalog that lost 0007/0008 would expect less and pass a jar
-    without them. The named REQUIRED_PATCHES list makes that a refusal."""
+    files, so a catalog that lost 0007 would expect less and pass a jar
+    without it. The named REQUIRED_PATCHES list makes that a refusal."""
     _patch(lfc_copy)
     gate = tmp_path / "patches"
     (gate / "reactor-c").mkdir(parents=True)
     shutil.copy2(SCRIPT, gate / SCRIPT.name)
     for p in (SCRIPT.parent / "reactor-c").glob("*.patch"):
-        if not p.name.startswith(("0007", "0008")):
+        if not p.name.startswith("0007"):
             shutil.copy2(p, gate / "reactor-c" / p.name)
     r = subprocess.run([sys.executable, str(gate / SCRIPT.name), "--check", str(lfc_copy)],
                        capture_output=True, text=True)
     assert r.returncode == 1, r.stdout
     assert "patch 0007-federate-dnet-handler-env-mutex not in the patch catalog" in r.stderr
-    assert "patch 0008-rcllf-marker-0007-federate not in the patch catalog" in r.stderr
 
 
 def test_check_rti_requires_the_upstream_failed_notice(lfc_copy, tmp_path):

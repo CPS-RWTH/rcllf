@@ -20,17 +20,15 @@ another federation ID on a free port, and runs both federates against it.
 from __future__ import annotations
 
 import re
-import shutil
 import socket
 import subprocess
-import sys
 import time
 from pathlib import Path
 
-import pytest
+
+from .lfc_copy import free_port
 
 REPO = Path(__file__).resolve().parents[3]
-PATCH_LFC = REPO / "third_party" / "patches" / "patch_lfc_runtime.py"
 SOCKET_COMMON = REPO / "third_party" / "reactor-c" / "network" / "api" / "socket_common.h"
 
 PROGRAM = """\
@@ -62,26 +60,6 @@ def _seconds(name: str) -> float:
     return int(m.group(2)) * {"MINUTES": 60, "SEC": 1, "MSEC": 1e-3}[m.group(1)]
 
 
-@pytest.fixture(scope="module")
-def patched_lfc(tmp_path_factory) -> Path:
-    lfc = shutil.which("lfc")
-    if lfc is None:
-        pytest.skip("lfc not on PATH (run in the dev container)")
-    if shutil.which("patch") is None:
-        pytest.skip("patch not available")
-    lfc_dir = Path(lfc).resolve().parent.parent
-    copy = tmp_path_factory.mktemp("lfc") / "lfc"
-    shutil.copytree(lfc_dir, copy, symlinks=True)
-    subprocess.run([sys.executable, str(PATCH_LFC), str(copy)], check=True, timeout=300)
-    return copy / "bin" / "lfc"
-
-
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 def _wait_listening(port: int, deadline: float) -> None:
     while time.monotonic() < deadline:
         with socket.socket() as s:
@@ -99,7 +77,7 @@ def test_federate_at_a_foreign_rti_retries_paced_and_exits_with_the_reason(patch
                            timeout=600)
     assert build.returncode == 0, build.stdout + build.stderr
     bindir = tmp_path / "fed-gen" / "Wrong" / "bin"
-    port = _free_port()
+    port = free_port()
     connect_timeout = _seconds("CONNECT_TIMEOUT")
     retry_interval = _seconds("CONNECT_RETRY_INTERVAL")
     # Log files, not pipes: the bug's output would fill a pipe at once.

@@ -13,7 +13,7 @@ inputs:
     description: Save the ccache after the build ("true" in one job only, so parallel jobs do not race on the key).
     default: "false"
   corr-test-hooks:
-    description: Build ros2_lf_binding with -DRCLLF_CORR_TEST_HOOKS=ON ("true" only where tests inject correspondence faults).
+    description: Build rcllf_binding with -DRCLLF_CORR_TEST_HOOKS=ON ("true" only where tests inject correspondence faults).
     default: "false"
 
 runs:

@@ -60,7 +60,7 @@ def test_writer_federate_packs_its_tag_log(tmp_path):
     pa = _lf(tmp_path, "pa")
     assert "output data: rcllf_xtag_t" in pa, pa
     assert "reaction(pa.data) -> data {=" in pa, pa
-    assert 'ros2_lf_xtag_pack("/data", "data", pa.data->value, &rcllf_x);' in pa, pa
+    assert 'rcllf_xtag_pack("/data", "data", pa.data->value, &rcllf_x);' in pa, pa
     assert "pa.data -> data" not in _lines(pa), "the plain forwarding connection is still emitted"
 
 
@@ -68,7 +68,7 @@ def test_receiver_federate_imports_before_the_take(tmp_path):
     assert _one_pub(tmp_path, "decentralized") == 0
     sub = _lf(tmp_path, "sub")
     assert "input data: rcllf_xtag_t" in sub, sub
-    imp = 'ros2_lf_xtag_import("/data", "pa.data -> sub.data", &data->value);'
+    imp = 'rcllf_xtag_import("/data", "pa.data -> sub.data", &data->value);'
     # Once in the body, once in the STP handler: a tardy message is imported too.
     assert sub.count(imp) == 2, sub
     assert "reaction(data) -> sub.data {=" in sub, sub
@@ -76,10 +76,10 @@ def test_receiver_federate_imports_before_the_take(tmp_path):
     assert "data -> sub.data" not in _lines(sub), "the plain forwarding connection is still emitted"
     # The receiver learns how many gated publishers its one writer federate
     # announces, before the first import runs.
-    expect = 'ros2_lf_xtag_expect("/data", 1);'
+    expect = 'rcllf_xtag_expect("/data", 1);'
     assert sub.count(expect) == 1, sub
     assert sub.index(expect) < sub.index(imp), "the expectation is declared after the import"
-    assert "ros2_lf_xtag_expect" not in _lf(tmp_path, "pa"), "the writer federate expects writers"
+    assert "rcllf_xtag_expect" not in _lf(tmp_path, "pa"), "the writer federate expects writers"
 
 
 @pytest.mark.parametrize("coordination", ["centralized", "decentralized"])
@@ -92,16 +92,16 @@ def test_two_publishers_of_one_federate_pack_per_link(tmp_path, monkeypatch, coo
                  AfterOverride("pb.data", "sub.data", 1)]
     assert _generate_federated(tmp_path, TOGETHER, overrides, coordination) == 0
     pubs = _lf(tmp_path, "pubs")
-    assert 'ros2_lf_xtag_pack("/data", "data", pa.data->value, &rcllf_x);' in pubs, pubs
-    assert 'ros2_lf_xtag_pack("/data", "pb_data", pb.data->value, &rcllf_x);' in pubs, pubs
+    assert 'rcllf_xtag_pack("/data", "data", pa.data->value, &rcllf_x);' in pubs, pubs
+    assert 'rcllf_xtag_pack("/data", "pb_data", pb.data->value, &rcllf_x);' in pubs, pubs
     sub = _lf(tmp_path, "sub")
-    assert 'ros2_lf_xtag_import("/data", "pa.data -> sub.data", &data->value);' in sub, sub
-    assert 'ros2_lf_xtag_import("/data", "pb.data -> sub.data", &data_fanin_1->value);' \
+    assert 'rcllf_xtag_import("/data", "pa.data -> sub.data", &data->value);' in sub, sub
+    assert 'rcllf_xtag_import("/data", "pb.data -> sub.data", &data_fanin_1->value);' \
         in sub, sub
     # Third review: two publisher nodes of one writer federate, so
     # the receiver waits for two announced publishers before it reads an
     # unannounced writer as plain.
-    assert sub.count('ros2_lf_xtag_expect("/data", 2);') == 1, sub
+    assert sub.count('rcllf_xtag_expect("/data", 2);') == 1, sub
 
 
 def test_expected_publishers_count_every_publisher_of_the_topic(tmp_path):
@@ -120,7 +120,7 @@ def test_expected_publishers_count_every_publisher_of_the_topic(tmp_path):
     assert gen._generate_federated(system_json=sj, graph=graph, fmap=fmap, after_delay="0 msec",
                                    generate_launch=False, corr_bounds=declared(graph, 1)) == 0
     sub = _lf(tmp_path, "sub")
-    assert sub.count('ros2_lf_xtag_expect("/data", 2);') == 1, sub
+    assert sub.count('rcllf_xtag_expect("/data", 2);') == 1, sub
 
 
 def _conn(src: str, dst: str) -> SimpleNamespace:
@@ -150,7 +150,7 @@ def test_count_only_link_warns_at_startup_naming_the_edge(tmp_path, monkeypatch)
     assert "cross-federate take link pa.data -> sub.data on topic '/data' carries only a " \
         "count (generated with RCLLF_COUNT_PUBLISHES=0)" in sub, sub
     assert "rcllf_xtag" not in sub + _lf(tmp_path, "pa")
-    assert "ros2_lf_xtag_expect" not in sub
+    assert "rcllf_xtag_expect" not in sub
 
 
 def _run(tmp_path: Path, graph, node_fed: dict[str, str]) -> int:
@@ -182,7 +182,7 @@ def test_namespaced_node_counts_both_publishers_of_its_relative_name(tmp_path):
         for n in ("pa", "sub")]
     assert _run(tmp_path, graph, {"/robot/pa": "pa", "/robot/sub": "sub"}) == 0
     sub_lf = _lf(tmp_path, "sub")
-    assert sub_lf.count('ros2_lf_xtag_expect("/robot/data", 2);') == 1, sub_lf
+    assert sub_lf.count('rcllf_xtag_expect("/robot/data", 2);') == 1, sub_lf
 
 
 def test_lifecycle_publisher_keeps_the_count_rule_with_the_reason(tmp_path):
@@ -198,7 +198,7 @@ def test_lifecycle_publisher_keeps_the_count_rule_with_the_reason(tmp_path):
     graph = _graph(nodes, [_tc("/data", ["pa"], ["sub"])])
     assert _run(tmp_path, graph, APART) == 0
     sub = _lf(tmp_path, "sub")
-    assert "ros2_lf_xtag_expect" not in sub, sub
+    assert "rcllf_xtag_expect" not in sub, sub
     assert "rcllf_xtag" not in sub + _lf(tmp_path, "pa")
     assert "input data: stub_t" in sub, sub
     assert "cross-federate take link pa.data -> sub.data on topic '/data' carries only a " \
@@ -215,7 +215,7 @@ def test_lifecycle_publisher_made_in_the_constructor_is_counted(tmp_path):
     graph = _graph(nodes, [_tc("/data", ["pa"], ["sub"])])
     assert _run(tmp_path, graph, APART) == 0
     sub = _lf(tmp_path, "sub")
-    assert sub.count('ros2_lf_xtag_expect("/data", 1);') == 1, sub
+    assert sub.count('rcllf_xtag_expect("/data", 1);') == 1, sub
 
 
 def test_dynamic_publisher_name_keeps_the_count_rule(tmp_path):
@@ -226,7 +226,7 @@ def test_dynamic_publisher_name_keeps_the_count_rule(tmp_path):
     graph = _graph(nodes, [_tc("/data", ["pa"], ["sub"])])
     assert _run(tmp_path, graph, APART) == 0
     sub = _lf(tmp_path, "sub")
-    assert "ros2_lf_xtag_expect" not in sub, sub
+    assert "rcllf_xtag_expect" not in sub, sub
     assert "publisher count not exact: node pa has a publisher with a dynamic or " \
         "unresolved topic name" in sub, sub
 
@@ -244,7 +244,7 @@ def test_conditionally_made_second_publisher_keeps_the_count_rule(tmp_path, unco
     graph = _graph(nodes, [_tc("/data", ["pa"], ["sub"])])
     assert _run(tmp_path, graph, APART) == 0
     sub = _lf(tmp_path, "sub")
-    assert "ros2_lf_xtag_expect" not in sub, sub
+    assert "rcllf_xtag_expect" not in sub, sub
     assert "input data: stub_t" in sub, sub
     assert "cross-federate take link pa.data -> sub.data on topic '/data' carries only a " \
         "count (publisher count not exact: conditional creation: " in sub, sub
@@ -257,7 +257,7 @@ def test_two_publishers_made_on_every_path_in_the_constructor_are_expected(tmp_p
     graph = _graph(nodes, [_tc("/data", ["pa"], ["sub"])])
     assert _run(tmp_path, graph, APART) == 0
     sub = _lf(tmp_path, "sub")
-    assert sub.count('ros2_lf_xtag_expect("/data", 2);') == 1, sub
+    assert sub.count('rcllf_xtag_expect("/data", 2);') == 1, sub
     assert "carries only a count" not in sub, sub
 
 
@@ -269,7 +269,7 @@ def test_publisher_with_unknown_creation_site_keeps_the_count_rule(tmp_path):
     graph = _graph(nodes, [_tc("/data", ["pa"], ["sub"])])
     assert _run(tmp_path, graph, APART) == 0
     sub = _lf(tmp_path, "sub")
-    assert "ros2_lf_xtag_expect" not in sub, sub
+    assert "rcllf_xtag_expect" not in sub, sub
     assert "carries only a count (publisher count not exact: creation site unknown: " \
         "the analysis of node pa does not say where it creates its publisher of /data)" \
         in sub, sub
@@ -317,8 +317,8 @@ def test_relay_federate_imports_before_it_packs(tmp_path):
     # cycles").
     assert _relay(tmp_path) == 0
     mid = _lf(tmp_path, "mid")
-    pack = 'ros2_lf_xtag_pack("/out", "out", mid.out->value, &rcllf_x);'
-    imp = 'ros2_lf_xtag_import("/data", "pa.data -> mid.data", &data->value);'
+    pack = 'rcllf_xtag_pack("/out", "out", mid.out->value, &rcllf_x);'
+    imp = 'rcllf_xtag_import("/data", "pa.data -> mid.data", &data->value);'
     assert pack in mid and imp in mid, mid
     assert mid.index(imp) < mid.index(pack), (
         "the pack reaction of mid.out is declared before the import reaction of "

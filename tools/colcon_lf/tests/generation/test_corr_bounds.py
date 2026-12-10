@@ -587,7 +587,7 @@ def test_deferred_edge_emits_its_header_line_and_manifest_join():
     e = rows[0]
     rid = collect_rid_table({r.name: r for r in system.reactors}, graph)
     cpp = emit_rid_init_cpp(rid, "pkg", corr_edges=rows)
-    assert f"  ros2_lf_binding::set_corr_edge_deferred({e.edge_id});" in cpp.splitlines(), cpp
+    assert f"  rcllf_binding::set_corr_edge_deferred({e.edge_id});" in cpp.splitlines(), cpp
     doc = build_static_manifest(
         executables=[system.name], corr_edges=rows, rid_table=rid,
         model_hash="sha256:m", generated_source_hash="s" * 64, provider_marker="rcllf 2.13.7",
@@ -682,7 +682,7 @@ def test_declared_min_input_period_reaches_the_runtime_check():
     cpp = emit_rid_init_cpp(collect_rid_table({r.name: r for r in system.reactors}, graph),
                             "pkg", corr_edges=system.corr_edges)
     rows = [ln.strip() for ln in cpp.splitlines() if "register_min_input_period" in ln]
-    assert rows == ['ros2_lf_binding::register_min_input_period("SubNode", "data", 50000000LL);'], (
+    assert rows == ['rcllf_binding::register_min_input_period("SubNode", "data", 50000000LL);'], (
         f"the declared min_input_period_ms of sub:data (50 ms) is never checked at run time "
         f": {rows}")
 

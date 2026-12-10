@@ -7,7 +7,7 @@ publishers and the subscription in ``EchoBase``. Before the fix the node had no
 endpoints (``[] == ['in']``) and an RCLLF-H015 fact refused it; the forms the copy
 cannot express still carry that fact, now with the reason.
 
-The real-source cases compare the analysis of ``packages/src/template_base_fixture``
+The real-source cases compare the analysis of ``packages/src/fixtures/template_base_fixture``
 with the fixtures recorded from a ``colcon lf-analyze`` run
 (``tests/fixtures/template_base/README.md``).
 """
@@ -28,7 +28,7 @@ pytestmark = requires_ros_headers("template base analysis")
 
 _REPO = Path(__file__).resolve().parents[3]
 _FIXTURES = Path(__file__).resolve().parent / "fixtures" / "template_base"
-_PKG = _REPO / "packages" / "src" / "template_base_fixture"
+_PKG = _REPO / "packages" / "src" / "fixtures" / "template_base_fixture"
 
 _HEAD = (
     "#include <functional>\n#include <memory>\n#include <chrono>\n#include <string>\n"

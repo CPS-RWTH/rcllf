@@ -11,7 +11,7 @@ need x86_64 Linux with Git, Docker and Docker Compose;
 <!-- doccheck skip reason=host -->
 
 ```bash
-git clone --branch v0.2.3 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.3.0 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev
@@ -76,9 +76,9 @@ Lingua Franca (LF) program per launch file and builds it.
 <!-- doccheck expect anyorder=2-3 -->
 
 ```text
-[Bringup-1] [INFO] [...] [ros2_lf_binding.corr]: rcllf corr: admitted edge 0 PublisherNode -> SubscriberNode on '/sensor_data' (d = 0 ns, ...
-[Bringup-1] [INFO] [...] [ros2_lf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
-[Bringup-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
+[Bringup-1] [INFO] [...] [rcllf_binding.corr]: rcllf corr: admitted edge 0 PublisherNode -> SubscriberNode on '/sensor_data' (d = 0 ns, ...
+[Bringup-1] [INFO] [...] [rcllf_binding]: Bound subscription RID 1 (SubscriberNode::topic_callback, topic 'sensor_data', resolved '/sensor_data', take_mode=skip timeout_ms=100)
+[Bringup-1] [INFO] [...] [rcllf_binding]: Bound timer RID 0 (PublisherNode::timer_callback, period 500000000 ns)
 [Bringup-1] [INFO] [...] [publisher_node]: Publishing: temp=20.0, humidity=40.0, pressure=1013.0
 [Bringup-1] [INFO] [...] [subscriber_node]: I heard: temp=20.0, humidity=40.0, pressure=1013.0
 [Bringup-1] [INFO] [...] [publisher_node]: Publishing: temp=21.0, humidity=41.0, pressure=1014.0

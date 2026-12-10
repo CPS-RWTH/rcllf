@@ -12,7 +12,7 @@ mode is looked up/hashed as one opaque token, exactly as read from
 
 * ``stock-single``/``stock-multi``/``stock-events`` — stock ROS2, one rclcpp
   executor class each (SingleThreaded/MultiThreaded/Events)
-* ``lfc``    — compiled LF path (lfc + ros2_lf_binding)
+* ``lfc``    — compiled LF path (lfc + rcllf_binding)
 * ``rslcpp`` — RSLCPP assessment variant
 * ``lf``     — LF executor bridge (pre-Phase-6 data)
 * ``stock``  — plain ROS2 executor, unspecified (pre-Phase-6 data)

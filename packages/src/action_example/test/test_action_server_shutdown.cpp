@@ -100,7 +100,7 @@ void shutdown_during_goal()
   // Mid-goal, between two 100 ms step ticks, while the goal is active.
   std::this_thread::sleep_for(350ms);
   // Mid-goal context shutdown while the server node stays alive. Under lfc the
-  // binding holds the node until ros2_lf_runtime_shutdown(), in stock ROS
+  // binding holds the node until rcllf_runtime_shutdown(), in stock ROS
   // main() holds it until rclcpp::spin() returns.
   rclcpp::shutdown();
   f->spinner.join();

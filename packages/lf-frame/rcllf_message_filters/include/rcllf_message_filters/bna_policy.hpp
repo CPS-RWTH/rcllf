@@ -61,8 +61,8 @@ namespace detail
 
 inline bool rcllf_active()
 {
-  return ros2_lf_bna_active != nullptr && ros2_lf_bna_register != nullptr &&
-         ros2_lf_bna_active() == 1;
+  return rcllf_bna_active != nullptr && rcllf_bna_register != nullptr &&
+         rcllf_bna_active() == 1;
 }
 
 inline bool trace_enabled()
@@ -127,7 +127,7 @@ public:
       rcllf_ = true;
       hooks_ = rcllf_bna_hooks{this, &on_missing_hook, &on_wake_hook, &on_close_hook};
       uint64_t epoch = 0;
-      handle_ = ros2_lf_bna_register(&hooks_, &epoch);
+      handle_ = rcllf_bna_register(&hooks_, &epoch);
       if (handle_ < 0) {
         throw std::runtime_error(
           handle_ == RCLLF_BNA_MULTIPLE ?
@@ -135,8 +135,8 @@ public:
           "BoundedNearestToAnchor: must be constructed in the node constructor under rcllf");
       }
       // An older binding has no setter and keeps every report plain.
-      if (ros2_lf_bna_set_missing_stamped != nullptr) {
-        ros2_lf_bna_set_missing_stamped(handle_, &on_missing_stamped_hook);
+      if (rcllf_bna_set_missing_stamped != nullptr) {
+        rcllf_bna_set_missing_stamped(handle_, &on_missing_stamped_hook);
       }
       params_.epoch = epoch;
     }
@@ -170,7 +170,7 @@ private:
     bna::Tag tag;
     if (rcllf_) {
       rcllf_bna_dispatch d{};
-      const int rc = ros2_lf_bna_current(handle_, i, &d);
+      const int rc = rcllf_bna_current(handle_, i, &d);
       if (rc != RCLLF_BNA_OK) {
         std::fprintf(
           stderr, "RCLLF_BNA refused: input %d admitted outside its declared corr drain (%d)\n",
@@ -242,7 +242,7 @@ private:
     engine_->on_deadline(
       [this](const bna::Tag & d) {
         if (rcllf_) {
-          ros2_lf_bna_request_wake(handle_, d.time);
+          rcllf_bna_request_wake(handle_, d.time);
         }
       });
   }
@@ -251,8 +251,8 @@ private:
   {
     if (sink_) {
       sink_(json);
-    } else if (rcllf_ && ros2_lf_bna_trace != nullptr) {
-      ros2_lf_bna_trace(json.c_str());
+    } else if (rcllf_ && rcllf_bna_trace != nullptr) {
+      rcllf_bna_trace(json.c_str());
     } else if (detail::trace_enabled()) {
       std::fprintf(stderr, "RCLLF_BNA %s\n", json.c_str());
     }
@@ -315,8 +315,8 @@ private:
     if (timer_.joinable()) {
       timer_.join();
     }
-    if (rcllf_ && handle_ >= 0 && ros2_lf_bna_unregister != nullptr) {
-      ros2_lf_bna_unregister(handle_);
+    if (rcllf_ && handle_ >= 0 && rcllf_bna_unregister != nullptr) {
+      rcllf_bna_unregister(handle_);
       handle_ = -1;
     }
   }

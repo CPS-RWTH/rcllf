@@ -91,7 +91,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install additional development tools. libclang comes from the pip wheel below
 # (it bundles its own libclang.so), so the apt libclang-dev is not installed.
 # stress-ng is installed by the tracing stage.
-# nlohmann-json3-dev is a build dependency of ros2_lf_binding (package.xml).
+# nlohmann-json3-dev is a build dependency of rcllf_binding (package.xml).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ccache \
         clang-format \

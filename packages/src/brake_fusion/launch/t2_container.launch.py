@@ -22,9 +22,9 @@ synchronizer on /radar/track (its /radar/range input remapped) and
 /camera/range. `fusion` picks the policy: approximate (ApproximateFusionNode,
 the default) or exact (ExactFusionNode); t2_exact.launch.py and
 t2_approx.launch.py pin it, so `colcon lf-analyze` sees one system per policy.
-The federation config/t2/<system>_2host.federation.yaml puts the tracker with
-the fusion and the controller on host_b, so /radar/range crosses the federate
-boundary as in r2_container.launch.py. stamp_mode defaults to `now` as in
+The two-host federation puts the tracker with the fusion and the controller
+on host_b, so /radar/range crosses the federate boundary as in
+r2_container.launch.py. stamp_mode defaults to `now` as in
 r2_container.launch.py (logical time in rcllf, system time in stock).
 """
 

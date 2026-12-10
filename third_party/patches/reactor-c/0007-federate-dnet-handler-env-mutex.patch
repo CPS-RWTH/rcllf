@@ -29,10 +29,19 @@ RTI sees NETs from one federate in the order its logical time advanced. Lock
 order env->mutex then lf_outbound_net_mutex is the one the main thread already
 uses in send_tag(). A regression test in the colcon_lf suite
 (test_fed_dnet_handler_race.py) covers it.
+
+The patch also puts the string
+"rcllf-reactor-c-patch:0007-federate-dnet-handler-env-mutex"
+into section rcllf_reactor_c_patches of every program that compiles the file, so a
+tool can read it back from the running program and check that the fix is there.
+federate.c is compiled into federated programs only.
+
+Rcllf-Marker-For: 0007-federate-dnet-handler-env-mutex
+Rcllf-Marker-Scope: federated
 ---
 --- a/core/federated/federate.c
 +++ b/core/federated/federate.c
-@@ -1464,6 +1464,14 @@
+@@ -1459,10 +1459,25 @@ static void handle_stop_request_message(
  
  /**
   * Handle a downstream next event tag (DNET) message from the RTI.
@@ -47,7 +56,18 @@ uses in send_tag(). A regression test in the colcon_lf suite
   */
  static void handle_downstream_next_event_tag() {
    size_t bytes_to_read = sizeof(instant_t) + sizeof(microstep_t);
-@@ -1480,6 +1488,7 @@
+   unsigned char buffer[bytes_to_read];
++  {
++    // rcllf patch marker: the benchmark harness reads it back from the running
++    // program. The hunk also rewrites a line of the fix, so it applies only on top of it.
++    static const char rcllf_marker[]
++        __attribute__((section("rcllf_reactor_c_patches"), used, unused)) =
++        "rcllf-reactor-c-patch:0007-federate-dnet-handler-env-mutex";
++  }
+   read_from_net_fail_on_error(_fed.net_to_RTI, bytes_to_read, buffer,
+                               "Failed to read downstream next event tag from RTI.");
+   tag_t DNET = extract_tag(buffer);
+@@ -1475,6 +1490,7 @@ static void handle_downstream_next_event
  
    environment_t* env;
    _lf_get_environments(&env);
@@ -55,7 +75,7 @@ uses in send_tag(). A regression test in the colcon_lf suite
    if (lf_tag_compare(DNET, _fed.last_skipped_NET) < 0) {
      LF_PRINT_LOG("The incoming DNET " PRINTF_TAG " is earlier than the last skipped NET " PRINTF_TAG
                   ". Send the skipped NET",
-@@ -1490,6 +1499,7 @@
+@@ -1485,6 +1501,7 @@ static void handle_downstream_next_event
    }
  
    _fed.last_DNET = DNET;

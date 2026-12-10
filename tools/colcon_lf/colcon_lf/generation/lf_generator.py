@@ -404,7 +404,7 @@ def generate_lf_system(
     target_lfc:
         Deprecated and ignored: the output is always the
         lfc-compilable .lf (stub_t ports, startup/ingress reactions,
-        ros2_lf_invoke_* bodies). The stock abstract rendering is gone.
+        rcllf_invoke_* bodies). The stock abstract rendering is gone.
     binding_keys:
         Pre-computed ``{node_key: binding_key}``.  Federation passes the
         **system-wide** map so every federate agrees with ``exec_config.json``
@@ -466,7 +466,7 @@ def generate_lf_system(
         ``{node_key: {topic: output_deadline_ns}}`` from
         ``execution.yaml``'s ``publishers:``. Every reaction of the node whose
         callback publishes the topic arms the binding's actuation lateness
-        check just before its ``ros2_lf_invoke_*`` call (see
+        check just before its ``rcllf_invoke_*`` call (see
         ``_arm_output_deadlines``). Nodes not in *graph* are skipped.
     """
     from colcon_lf.exec_config.policies import REACTION_ORDERS
@@ -631,8 +631,8 @@ def generate_lf_system(
     if workers is not None:
         target_options["workers"] = workers
     preamble = (
-        '#include "ros2_lf_binding/ros2_lf_binding.h"\n'
-        '#include "ros2_lf_reaction_ids.h"\n'
+        '#include "rcllf_binding/rcllf_binding.h"\n'
+        '#include "rcllf_reaction_ids.h"\n'
         "typedef int32_t stub_t;\n"
         "// Ingress wake thunk: called by the binding's ingress\n"
         "// thread; returns the lf_schedule handle, <= 0 means refused.\n"
@@ -779,7 +779,7 @@ def _assign_reaction_ids(
         # Startup reaction gets ID 0 within the reactor (but global counter)
         if reactor.startup_body is not None:
             # Startup is not in reactor.reactions; it has no RID in the table
-            # (it calls ros2_lf_bind_node, not ros2_lf_invoke_*)
+            # (it calls rcllf_bind_node, not rcllf_invoke_*)
             pass
 
         for reaction in reactor.reactions:
@@ -844,7 +844,7 @@ def _build_reactor(
     """Build an LFReactor (and optional sub-reactors) from a NodeInfo.
 
     *binding_key* is the per-instance key from ``binding_key.py``; it names the
-    reactor, the ``ros2_lf_bind_node`` string, and every ``RID_*`` macro.
+    reactor, the ``rcllf_bind_node`` string, and every ``RID_*`` macro.
     Defaults to the plain class name (single-instance behavior).
     *timers_first* declares timer reactions before subscription reactions
     (``reaction_order``).
@@ -892,7 +892,7 @@ def _build_reactor_simple(
         sub_trigger_map[s.callback] = port_name
     sub_trigger_map.update(_corr_sub_triggers(corr))
 
-    # subscriber callback → topic name (for ros2_lf_invoke_sub)
+    # subscriber callback → topic name (for rcllf_invoke_sub)
     sub_topic_map: dict[str, str] = {}
     for s in node_info.subscribers:
         sub_topic_map[s.callback] = s.topic
@@ -926,7 +926,7 @@ def _build_reactor_simple(
     ]
 
     startup_body: str | None = None
-    startup_body = f'ros2_lf_bind_node(self, "{key}");'
+    startup_body = f'rcllf_bind_node(self, "{key}");'
 
     return LFReactor(
         name=reactor_name,
@@ -1331,7 +1331,7 @@ def _build_reactor_with_groups(
     # Order bind before every group's first dispatch. Added after
     # the forwarding connections, BIND_PORT is written by the outer startup
     # reaction directly (never forwarded from an outer port).
-    bind_lines = [f'ros2_lf_bind_node(self, "{key}");']
+    bind_lines = [f'rcllf_bind_node(self, "{key}");']
     startup_effects: list[str] = []
     for inst, sub in zip(instances, sub_reactors):
         sub.ports.append(LFPort(name=BIND_PORT, type=STUB_TYPE, direction="input"))

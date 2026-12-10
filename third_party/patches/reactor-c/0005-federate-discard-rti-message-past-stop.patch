@@ -28,10 +28,19 @@ open for the stop and resign protocol. The peer-to-peer branch is unchanged.
 
 Upstream reactor-c main still closes the connection (checked 2026-10-30,
 commit 6003cd312).
+
+The patch also puts the string
+"rcllf-reactor-c-patch:0005-federate-discard-rti-message-past-stop"
+into section rcllf_reactor_c_patches of every program that compiles the file, so a
+tool can read it back from the running program and check that the fix is there.
+federate.c is compiled into federated programs only.
+
+Rcllf-Marker-For: 0005-federate-discard-rti-message-past-stop
+Rcllf-Marker-Scope: federated
 ---
 --- a/core/federated/federate.c
 +++ b/core/federated/federate.c
-@@ -633,6 +633,27 @@
+@@ -633,9 +633,37 @@ static int handle_tagged_message(net_abs
         // For decentralized coordination, this is needed to unblock the STAA.
      update_last_known_status_on_input_port(env, actual_tag, port_id, true);
  
@@ -59,3 +68,13 @@ commit 6003cd312).
      // If the current time >= stop time, discard the message.
      // But only if the stop time is not equal to the start time!
      if (lf_tag_compare(env->current_tag, env->stop_tag) >= 0 && env->execution_started) {
++      {
++        // rcllf patch marker: the benchmark harness reads it back from the running
++        // program. The hunk also rewrites a line of the fix, so it applies only on top of it.
++        static const char rcllf_marker[]
++            __attribute__((section("rcllf_reactor_c_patches"), used, unused)) =
++            "rcllf-reactor-c-patch:0005-federate-discard-rti-message-past-stop";
++      }
+       lf_print_error("Received message too late. Already at stop tag.\n"
+                      "    Current tag is " PRINTF_TAG " and intended tag is " PRINTF_TAG ".\n"
+                      "    Discarding message and closing the network connection.",

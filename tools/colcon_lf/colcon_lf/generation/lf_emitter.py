@@ -165,7 +165,7 @@ def _emit_reactor(reactor: LFReactor, *, is_main: bool) -> str:
         lines.append("")
         lines.append(
             f"{INDENT}reaction(startup) -> {action} {{=\n"
-            f"{INDENT}{INDENT}ros2_lf_external_register(self, {rid}, "
+            f"{INDENT}{INDENT}rcllf_external_register(self, {rid}, "
             f"rcllf_external_wake, {action});\n{INDENT}=}}"
         )
 
@@ -175,7 +175,7 @@ def _emit_reactor(reactor: LFReactor, *, is_main: bool) -> str:
         lines.append("")
         lines.append(
             f"{INDENT}reaction(startup) -> {action} {{=\n"
-            f"{INDENT}{INDENT}ros2_lf_action_external_register(self, {rid}, "
+            f"{INDENT}{INDENT}rcllf_action_external_register(self, {rid}, "
             f"rcllf_external_wake, {action});\n{INDENT}=}}"
         )
 
@@ -215,24 +215,24 @@ def _ingress_reactions(
     uses = " rcllf_bound" if bound else ""
     resched = (
         f"{INDENT}{INDENT}{INDENT}if (lf_schedule(ingress_drain, 0) <= 0) {{\n"
-        f"{INDENT}{INDENT}{INDENT}{INDENT}ros2_lf_ingress_schedule_refused(\"{k}\");\n"
+        f"{INDENT}{INDENT}{INDENT}{INDENT}rcllf_ingress_schedule_refused(\"{k}\");\n"
         f"{INDENT}{INDENT}{INDENT}}}\n"
     )
     set_cap = ""
     if capacity is not None and capacity != INGRESS_DEFAULT_CAPACITY:
-        set_cap = f"{INDENT}{INDENT}ros2_lf_ingress_set_capacity(\"{k}\", {int(capacity)});\n"
+        set_cap = f"{INDENT}{INDENT}rcllf_ingress_set_capacity(\"{k}\", {int(capacity)});\n"
     return [
         f"{INDENT}reaction(startup) -> ingress_wake {{=\n{set_cap}"
-        f"{INDENT}{INDENT}ros2_lf_ingress_register(self, \"{k}\", rcllf_ingress_wake, "
+        f"{INDENT}{INDENT}rcllf_ingress_register(self, \"{k}\", rcllf_ingress_wake, "
         f"ingress_wake);\n{INDENT}=}}",
         f"{INDENT}reaction(ingress_wake){uses} -> ingress_drain {{=\n"
-        f"{INDENT}{INDENT}if (ros2_lf_ingress_move(\"{k}\")) {{\n{resched}"
+        f"{INDENT}{INDENT}if (rcllf_ingress_move(\"{k}\")) {{\n{resched}"
         f"{INDENT}{INDENT}}}\n{INDENT}=}}",
         f"{INDENT}reaction(ingress_drain){uses} -> ingress_drain {{=\n"
-        f"{INDENT}{INDENT}if (ros2_lf_ingress_drain_one(self, \"{k}\")) {{\n{resched}"
+        f"{INDENT}{INDENT}if (rcllf_ingress_drain_one(self, \"{k}\")) {{\n{resched}"
         f"{INDENT}{INDENT}}}\n{INDENT}=}}",
         f"{INDENT}reaction(shutdown) {{=\n"
-        f"{INDENT}{INDENT}ros2_lf_ingress_close(\"{k}\");\n{INDENT}=}}",
+        f"{INDENT}{INDENT}rcllf_ingress_close(\"{k}\");\n{INDENT}=}}",
     ]
 
 
@@ -304,7 +304,7 @@ def _emit_main_reactor(system: LFSystem) -> str:
         # tag; n is the one writer federate's publishers of the topic.
         lines.append(f"{INDENT}reaction(startup) {{=")
         for topic, n in sorted(xtag_expect.items()):
-            lines.append(f'{INDENT}{INDENT}ros2_lf_xtag_expect("{_c_str(topic)}", {n});')
+            lines.append(f'{INDENT}{INDENT}rcllf_xtag_expect("{_c_str(topic)}", {n});')
         lines.append(f"{INDENT}=}}")
     lines.extend(_emit_xtag_reactions(cross_ports, xtag_ports))
     for edge, topic, reason in getattr(system, "count_rule_edges", []):
@@ -328,7 +328,7 @@ def _emit_main_reactor(system: LFSystem) -> str:
             if name == port_name and direction == "output"
         ]
         lines.append(f"{INDENT}reaction({', '.join(inners)}) {{=")
-        lines.append(f'{INDENT}{INDENT}ros2_lf_xfed_legacy_sent("{port_name}", {guard_max});')
+        lines.append(f'{INDENT}{INDENT}rcllf_xfed_legacy_sent("{port_name}", {guard_max});')
         lines.append(f"{INDENT}=}}")
 
     lines.append("}")
@@ -371,7 +371,7 @@ def _emit_xtag_reactions(cross_ports, xtag_ports) -> list[str]:
             lines.append(f"{INDENT}reaction({src}) -> {port_name} {{=")
             lines.append(f"{INDENT}{INDENT}rcllf_xtag_t rcllf_x;")
             lines.append(
-                f'{INDENT}{INDENT}ros2_lf_xtag_pack("{_c_str(topic)}", "{port_name}", {src}->value, '
+                f'{INDENT}{INDENT}rcllf_xtag_pack("{_c_str(topic)}", "{port_name}", {src}->value, '
                 "&rcllf_x);")
             lines.append(f"{INDENT}{INDENT}lf_set({port_name}, rcllf_x);")
             lines.append(f"{INDENT}=}}")
@@ -379,7 +379,7 @@ def _emit_xtag_reactions(cross_ports, xtag_ports) -> list[str]:
         inners = [f"{r[3]}.{r[4]}" for r in rows]
         edge = ", ".join(edges)
         body = [
-            f'int32_t rcllf_n = ros2_lf_xtag_import("{_c_str(topic)}", "{_c_str(edge)}", '
+            f'int32_t rcllf_n = rcllf_xtag_import("{_c_str(topic)}", "{_c_str(edge)}", '
             f"&{port_name}->value);",
             "if (rcllf_n > 0) {",
         ] + [f"{INDENT}lf_set({i}, rcllf_n);" for i in inners] + ["}"]

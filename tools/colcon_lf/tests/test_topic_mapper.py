@@ -20,7 +20,7 @@ from __future__ import annotations
 from pathlib import Path
 
 
-from colcon_lf.comm_analysis.topic_mapper import build_communication, _resolve_name
+from colcon_lf.comm_analysis.topic_mapper import build_communication, resolve_name
 from colcon_lf.launch_analysis.models import LaunchNodeAction
 from colcon_lf.node_analysis.models import (
     ActionClientInfo,
@@ -200,11 +200,11 @@ def test_namespace_resolution():
 
 
 def test_namespace_resolution_unit():
-    """5b: _resolve_name unit test — relative, absolute, and namespaced names."""
-    assert _resolve_name("sensor_data", None, []) == "/sensor_data"
-    assert _resolve_name("sensor_data", "robot_1", []) == "/robot_1/sensor_data"
-    assert _resolve_name("/absolute", "robot_1", []) == "/absolute"
-    assert _resolve_name("sensor_data", "robot_1", [("sensor_data", "/remapped")]) == "/remapped"
+    """5b: resolve_name unit test — relative, absolute, and namespaced names."""
+    assert resolve_name("sensor_data", None, []) == "/sensor_data"
+    assert resolve_name("sensor_data", "robot_1", []) == "/robot_1/sensor_data"
+    assert resolve_name("/absolute", "robot_1", []) == "/absolute"
+    assert resolve_name("sensor_data", "robot_1", [("sensor_data", "/remapped")]) == "/remapped"
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,18 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+# Maxwait chain with a logical delay d = 30 ms on /chain/a through the
+# connections.after_delay key. 30 ms stands for a modeled actuator delay.
+# Expected: chain_b sees A's sample of tag t at t + 30 ms and cuts it at
+# t + d + T = t + 80 ms.
+defaults:
+  cutoff_anchor: tag
+connections:
+  /chain/a:
+    after_delay: "30 msec"
+    reason: budgeted
+    source: "a modeled actuator delay, checks d end to end"
+nodes:
+  chain_a:
+    take_timeout_ms: 50
+  chain_b:
+    take_timeout_ms: 50

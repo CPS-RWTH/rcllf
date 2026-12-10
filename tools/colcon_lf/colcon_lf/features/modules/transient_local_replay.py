@@ -20,7 +20,9 @@ from colcon_lf.features.diagnostics import (
     Severity,
     Support,
 )
-from colcon_lf.features.modules.best_effort_input import resolved_topic
+# The module, not the name: importing best_effort_input first loads the
+# registry, which imports this module while best_effort_input is half done.
+from colcon_lf.features.modules import best_effort_input
 from colcon_lf.features.registry import FeatureModule, register
 
 CODE_H018 = "RCLLF-H018"
@@ -48,7 +50,8 @@ def detect(ctx: DetectionContext) -> list[Diagnostic]:
     for node_key, node_info in graph.nodes.items():
         for sub in node_info.subscribers:
             if sub.qos_durability == "transient_local" and not getattr(sub, "tf2_listener", None):
-                readers.append((node_key, resolved_topic(graph, node_key, sub.topic)))
+                topic = best_effort_input.resolved_topic(graph, node_key, sub.topic)
+                readers.append((node_key, topic))
     diagnostics: list[Diagnostic] = []
     for node_key, node_info in graph.nodes.items():
         for pub in node_info.publishers:
@@ -56,7 +59,7 @@ def detect(ctx: DetectionContext) -> list[Diagnostic]:
                     or not getattr(pub, "published_in_constructor", False)
                     or replayable(pub)):
                 continue
-            shown = resolved_topic(graph, node_key, pub.topic)
+            shown = best_effort_input.resolved_topic(graph, node_key, pub.topic)
             subs = sorted({n for n, t in readers if _same(t, shown)})
             if not subs:
                 continue

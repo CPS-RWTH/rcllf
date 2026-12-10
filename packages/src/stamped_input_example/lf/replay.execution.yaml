@@ -1,0 +1,29 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+# rcllf execution config for launch/replay.launch.py, read by colcon lf-generate.
+#
+# the same stamp-anchored /stamped_in as bringup (constants and
+# basis: lf/bringup.execution.yaml), plus a bounded /stamped_out so that
+# RCLLF_PLANT_RECORD writes a publish line (tag, payload hash) per publish and
+# a replay can be compared with its live run on its outputs.
+external_topics:
+  - topic: /stamped_in
+    anchor: stamp
+    delay_ns: 200000000          # T = 200 ms, as bringup
+    ingress_reserve_ns: 50000000 # R = 50 ms, as bringup
+    grid_ns: 10000000            # G = 10 ms, as bringup
+    basis: >-
+      PLACEHOLDER for the example, identical to lf/bringup.execution.yaml so
+      test/test_plant_replay_system.py reuses the bringup feed plan and its
+      hand-derived tags.
+
+publishers:
+  /stamped_echo_node:
+    /stamped_out:
+      output_deadline_ns: 1000000000   # B = 1 s
+      basis: >-
+        EXAMPLE value: the bound only makes the publisher a recorded one
+        (publish lines in run.jsonl); it is not under test. One second is ten
+        timer periods, far above the few-ms reaction start lag of an idle dev
+        container, so the live run records no actuation_late line and the
+        replay comparison is about tags and payloads alone.

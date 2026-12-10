@@ -11,7 +11,7 @@ The frozen contract:
    the **binding key** (``generation/binding_key.py``): equal to the C++ class
    name only when that class has a single instance, otherwise
    ``Class__<node-key>``.  RIDs, the reactor definition, the
-   ``ros2_lf_bind_node`` string and this field all derive from that one helper
+   ``rcllf_bind_node`` string and this field all derive from that one helper
    in one generator run.
 2. Precedence is PER-KEY: for each policy key independently,
    built-in default < ``defaults:`` < ``nodes:`` < ``subscriptions:``.

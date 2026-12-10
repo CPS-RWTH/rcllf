@@ -11,7 +11,7 @@ No ROS install is needed: a fake ``ros2`` on ``PATH`` prints what
 ``ros2 launch`` prints (the binding's compiled-out line, launch's
 ``process has died`` / ``process has finished cleanly`` lines) and exits the
 way the scenario asks. The binding line is the exact text of
-``announce_test_hooks`` in ``corr_runtime_epoch.cpp``.
+``announce_test_hooks`` in ``corr_test_hooks.cpp``.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from . import runtime_support as rts
 from . import semantic_session as ss
 
 _HOOK_LINE = ("[ERROR] [1762900000.000000000] [rcllf.corr]: rcllf corr: RCLLF_TEST_CORR_DROP_SAMPLE "
-              "is set but the test hooks are compiled out (build ros2_lf_binding with "
+              "is set but the test hooks are compiled out (build rcllf_binding with "
               "-DRCLLF_CORR_TEST_HOOKS=ON): no fault is injected")
 _DIED = "[ERROR] [corr_node-1]: process has died [pid 4242, exit code -11, cmd 'corr_node']."
 _CLEAN = "[INFO] [corr_node-1]: process has finished cleanly [pid 4242]"

@@ -33,27 +33,9 @@ target_include_directories(gg_subscriber PUBLIC
 )
 ament_target_dependencies(gg_subscriber rclcpp std_msgs)
 
-# a timer on /tick and a relay that republishes it on /cmd, so the
-# relay's /cmd sample leaves at a later microstep than gg_publisher's.
-add_executable(gg_tick src/gg_tick.cpp)
-target_include_directories(gg_tick PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include>
-)
-ament_target_dependencies(gg_tick rclcpp std_msgs)
-
-add_executable(gg_relay src/gg_relay.cpp)
-target_include_directories(gg_relay PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include>
-)
-ament_target_dependencies(gg_relay rclcpp std_msgs)
-
 install(TARGETS
   gg_publisher
   gg_subscriber
-  gg_tick
-  gg_relay
   DESTINATION lib/${PROJECT_NAME}
 )
 

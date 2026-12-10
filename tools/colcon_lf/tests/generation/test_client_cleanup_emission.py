@@ -66,19 +66,19 @@ def test_service_and_action_types_register_typed_functors():
     assert f"static_cast<const {impl}::SendGoalService::Response *>(response)" in cpp
     assert "for (const auto & id : ids) {typed->stop_callbacks(id);}" in cpp
     assert "typed->async_cancel_all_goals();" in cpp
-    assert "ros2_lf_register_action_client_ops(std::move(ops));" in cpp
+    assert "rcllf_register_action_client_ops(std::move(ops));" in cpp
     # Registered before any node is constructed.
-    body = cpp.split("void ros2_lf_register_all_nodes() {", 1)[1]
-    for registration in ("ros2_lf_register_client_cleanup",
-                         "ros2_lf_register_action_client_ops"):
-        assert body.index(registration) < body.index("ros2_lf_construct_node")
+    body = cpp.split("void rcllf_register_all_nodes() {", 1)[1]
+    for registration in ("rcllf_register_client_cleanup",
+                         "rcllf_register_action_client_ops"):
+        assert body.index(registration) < body.index("rcllf_construct_node")
 
 
 def test_each_type_registers_once_across_instances():
     t = "pkg_msgs::srv::GetMap"
     _, body = client_cleanup_lines([
         _entry(service_client_types=[t]), _entry(service_client_types=[t, t])])
-    assert sum("ros2_lf_register_client_cleanup(" in line for line in body) == 1
+    assert sum("rcllf_register_client_cleanup(" in line for line in body) == 1
 
 
 def test_header_follows_rosidl_snake_case():

@@ -163,7 +163,7 @@ def _node(group_a: str = "default_group", group_b: str = "default_group") -> Nod
 def _drain(cb: str, edge: int) -> LFReaction:
     return LFReaction(
         triggers=[g.corr_drain_action_name(edge)], effects=[g.corr_drain_action_name(edge)],
-        body=f'int64_t w = ros2_lf_corr_drain(self, {edge}, RID, "t");\n'
+        body=f'int64_t w = rcllf_corr_drain(self, {edge}, RID, "t");\n'
         f"{g._corr_resched_line(edge)}",
         kind="sub", rid_name=cb, corr_drain_edge=edge)
 
@@ -181,17 +181,17 @@ def test_bna_reactions_wake_after_drains_declare_first_close_last():
     assert [r.kind for r in out] == ["bna_declare", "sub", "sub", "bna_wake", "timer",
                                      "bna_close"]
     assert out[0].triggers == ["startup"]
-    assert out[0].body == ('ros2_lf_bna_declare_input("fuse", RID_fuse_cb_via_sub_a, 0);\n'
-                           'ros2_lf_bna_declare_input("fuse", RID_fuse_cb_via_sub_b, 1);')
-    loop = ('{ int64_t bw; while ((bw = ros2_lf_bna_take_wake("fuse")) >= 0) '
+    assert out[0].body == ('rcllf_bna_declare_input("fuse", RID_fuse_cb_via_sub_a, 0);\n'
+                           'rcllf_bna_declare_input("fuse", RID_fuse_cb_via_sub_b, 1);')
+    loop = ('{ int64_t bw; while ((bw = rcllf_bna_take_wake("fuse")) >= 0) '
             "{ lf_schedule(bna_wake, bw); } }")
     for drain, edge in ((out[1], 0), (out[2], 1)):
         lines = drain.body.split("\n")
         assert lines[-2:] == [loop, g._corr_resched_line(edge)]
         assert "bna_wake" in drain.effects
     assert out[3].triggers == ["bna_wake"] and out[3].effects == ["bna_wake"]
-    assert out[3].body == f'ros2_lf_bna_wake("fuse");\n{loop}'
-    assert out[5].triggers == ["shutdown"] and out[5].body == 'ros2_lf_bna_close("fuse");'
+    assert out[3].body == f'rcllf_bna_wake("fuse");\n{loop}'
+    assert out[5].triggers == ["shutdown"] and out[5].body == 'rcllf_bna_close("fuse");'
     assert g._corr_logical_actions(out)[-1] == "bna_wake"
     assert {"bna_declare", "bna_wake", "bna_close"} <= g.CORR_NO_RID_KINDS
 

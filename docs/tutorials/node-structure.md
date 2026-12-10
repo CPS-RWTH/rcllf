@@ -59,8 +59,8 @@ ros2 lf launch lifecycle_example lifecycle_node
 ```text
 [LifecycleNode-1] [INFO] [...] [lifecycle_node]: LifecycleExampleNode has been configured
 [LifecycleNode-1] [INFO] [...] [lifecycle_node]: LifecycleExampleNode has been activated
-[LifecycleNode-1] [INFO] [...] [ros2_lf_binding]: Lifecycle node 'LifecycleExampleNode': configured and activated before binding
-[LifecycleNode-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 0 (LifecycleExampleNode::timer_callback, period 1000000000 ns)
+[LifecycleNode-1] [INFO] [...] [rcllf_binding]: Lifecycle node 'LifecycleExampleNode': configured and activated before binding
+[LifecycleNode-1] [INFO] [...] [rcllf_binding]: Bound timer RID 0 (LifecycleExampleNode::timer_callback, period 1000000000 ns)
 [LifecycleNode-1] [INFO] [...] [lifecycle_node]: Publishing: 'Lifecycle tick: 0'
 [LifecycleNode-1] [INFO] [...] [lifecycle_node]: Publishing: 'Lifecycle tick: 1'
 ```
@@ -127,7 +127,7 @@ Launching LF-controlled system: component_example/component_node
 [ComponentNodeSystem-1] [INFO] [...] [lf_component_manager]: Load Library: /workspace/packages/install/component_example/lib/libcomponent_node.so
 [ComponentNodeSystem-1] [INFO] [...] [component_node]: ComponentNode has been started
 [ComponentNodeSystem-1] [INFO] [...] [lf_component_manager]: Loaded component_example::ComponentNode as 'ComponentNode' (id=1)
-[ComponentNodeSystem-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 0 (ComponentNode::timer_callback, period 1000000000 ns)
+[ComponentNodeSystem-1] [INFO] [...] [rcllf_binding]: Bound timer RID 0 (ComponentNode::timer_callback, period 1000000000 ns)
 [ComponentNodeSystem-1] [INFO] [...] [component_node]: Publishing: 'Component tick: 0'
 [ComponentNodeSystem-1] [INFO] [...] [component_node]: Publishing: 'Component tick: 1'
 ```
@@ -244,9 +244,9 @@ The program then binds the seven callbacks and runs the six timer callbacks ever
 500 ms of logical time:
 
 ```text
-[CallbackGroupNodeSystem-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 0 (CallbackGroupNode::timer_exclusive1_callback, period 500000000 ns)
+[CallbackGroupNodeSystem-1] [INFO] [...] [rcllf_binding]: Bound timer RID 0 (CallbackGroupNode::timer_exclusive1_callback, period 500000000 ns)
 ...
-[CallbackGroupNodeSystem-1] [INFO] [...] [ros2_lf_binding]: Bound subscription RID 6 (CallbackGroupNode::chatter_callback, topic 'chatter', resolved '/chatter', external_topics, dispatch on arrival)
+[CallbackGroupNodeSystem-1] [INFO] [...] [rcllf_binding]: Bound subscription RID 6 (CallbackGroupNode::chatter_callback, topic 'chatter', resolved '/chatter', external_topics, dispatch on arrival)
 [CallbackGroupNodeSystem-1] [INFO] [...] [callback_group_node]: [default] tick 0 start
 [CallbackGroupNodeSystem-1] [INFO] [...] [callback_group_node]: [reentrant_2] tick 0 start
 [CallbackGroupNodeSystem-1] [INFO] [...] [callback_group_node]: [exclusive_1] tick 0 start

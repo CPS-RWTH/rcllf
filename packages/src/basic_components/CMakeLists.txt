@@ -18,12 +18,7 @@ include_directories(include)
 add_library(basic_components SHARED
   src/timer_publisher_node.cpp
   src/relay_node.cpp
-  src/timer_and_subscription_node.cpp
   src/listener_node.cpp
-  src/timer_only_node.cpp
-  src/dual_listener_node.cpp
-  src/dual_timer_publisher_node.cpp
-  src/dual_sub_timer_publisher_node.cpp
 )
 
 ament_target_dependencies(basic_components
@@ -35,12 +30,7 @@ ament_target_dependencies(basic_components
 rclcpp_components_register_nodes(basic_components
   "basic_components::TimerPublisherNode"
   "basic_components::RelayNode"
-  "basic_components::TimerAndSubscriptionNode"
   "basic_components::ListenerNode"
-  "basic_components::TimerOnlyNode"
-  "basic_components::DualListenerNode"
-  "basic_components::DualTimerPublisherNode"
-  "basic_components::DualSubscriptionTimerPublisherNode"
 )
 
 install(TARGETS

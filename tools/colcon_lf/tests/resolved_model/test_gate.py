@@ -168,7 +168,7 @@ class TestP3OverrideSatisfiesR001:
         exec_config.write_text(textwrap.dedent(_ALL_FOUR_TIMERS))
         assert _generate(sj, tmp_path, exec_config_path=exec_config) == 0
 
-        (init,) = (tmp_path / "lf-generated").glob("*/src/ros2_lf_reaction_ids_init.cpp")
+        (init,) = (tmp_path / "lf-generated").glob("*/src/rcllf_reaction_ids_init.cpp")
         text = init.read_text()
         row = re.search(
             r'register_rid_entry\(\{RID_ImuNode_timer_callback, "ImuNode", "timer_callback", '
@@ -280,12 +280,12 @@ class TestR002Tf2MechanismRefusal:
         inits = [
             line.split("-> ", 1)[1].strip()
             for line in capsys.readouterr().out.splitlines()
-            if line.strip().endswith("ros2_lf_reaction_ids_init.cpp")
+            if line.strip().endswith("rcllf_reaction_ids_init.cpp")
         ]
         assert len(inits) == 1, inits
         text = Path(inits[0]).read_text()
         assert (
-            'ros2_lf_binding::register_foreign_executor_ack("TfListenerNode", "RCLLF-R002");'
+            'rcllf_binding::register_foreign_executor_ack("TfListenerNode", "RCLLF-R002");'
             in text
         ), "the RCLLF-R002 acknowledgement was not passed to the binding"
 

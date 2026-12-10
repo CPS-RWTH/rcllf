@@ -110,7 +110,7 @@ subscription '<topic>' on node '<node>': queue depth 1 with an in-model publishe
 - Raised at: generate gate
 - Can be acknowledged: Yes.
 
-**Meaning.** The node uses `message_filters` outside the two-input forms that rcllf supports ([message_filters](../guides/synchronizers-and-tf2.md)). The message lists the reasons, including `sync_input_legacy:<reason>` (an input on a legacy edge) and `sync_input_delay_unequal` (the two inputs carry unequal delays), or asks you to re-run `colcon lf-analyze` when the scan result is missing.
+**Meaning.** The node uses `message_filters` outside the two-input forms that rcllf supports ([message_filters](../guides/synchronizers-and-tf2.md)). The message lists the reasons, including `sync_input_legacy:<reason>` (an input on a legacy edge) and `sync_input_delay_mixed` (two links into one input carry different delays), or asks you to re-run `colcon lf-analyze` when the scan result is missing. The two inputs may carry different delays. Generation then warns with `sync_queue_skew` when the input with the smaller delay can deliver at least the queue size of messages before the other input's message of the same publish time arrives ([Inputs with different delays](../guides/synchronizers-and-tf2.md#inputs-with-different-delays)).
 
 **What to do.** Rewrite the node to the two-input form, or list the code under `acknowledged_hazards`; the unsupported synchronizer is then not modelled.
 
@@ -171,7 +171,7 @@ node 'unchained_activate_node' overrides on_activate() without calling rclcpp_li
 Message (template):
 
 ```text
-node '<node>' creates timer '<var>' (callback '<cb>') inside '<method>', not in the constructor or a managed-lifecycle hook. The runtime's one-shot startup bind pass (ros2_lf_bind_node) can only observe timers that already exist by then, so this timer is not extracted into the generated system: '<cb>' never runs under lfc.
+node '<node>' creates timer '<var>' (callback '<cb>') inside '<method>', not in the constructor or a managed-lifecycle hook. The runtime's one-shot startup bind pass (rcllf_bind_node) can only observe timers that already exist by then, so this timer is not extracted into the generated system: '<cb>' never runs under lfc.
 ```
 
 ## RCLLF-H007 {#rcllf-h007}
@@ -459,7 +459,7 @@ Error: RCLLF-R003 resolved model stale: resolved_model.json missing at <path>; r
 - Raised at: run
 - Can be acknowledged: No (a run refusal, not a generation check).
 
-**Meaning.** A server outside the system serves a service that an in-system server also serves, so it would answer in-system requests too. The binding checks when it binds the server and again at most once a second while serving. Clients outside the system are allowed: they are served at once and counted in `external_requests` of the `ros2_lf_service_stats` line.
+**Meaning.** A server outside the system serves a service that an in-system server also serves, so it would answer in-system requests too. The binding checks when it binds the server and again at most once a second while serving. Clients outside the system are allowed: they are served at once and counted in `external_requests` of the `rcllf_service_stats` line.
 
 **What to do.** Stop the other server or rename the service.
 

@@ -543,10 +543,10 @@ def _declare_external_topics(
 ) -> str:
     """Tell the binding which topics are external before it starts.
 
-    ``ros2_lf_runtime_wait_ready`` waits for every subscription to match a
+    ``rcllf_runtime_wait_ready`` waits for every subscription to match a
     publisher. A declared external topic has no publisher in the system, so
     without this its subscription made every start wait the full timeout.
-    ``ros2_lf_runtime_init`` reports the ``ROS2_LF_TAKE_MODE`` override, which
+    ``rcllf_runtime_init`` reports the ``RCLLF_TAKE_MODE`` override, which
     leaves external subscriptions out, so the declarations come before it.
 
     A topic with ``anchor: stamp`` also gets its constants
@@ -557,15 +557,15 @@ def _declare_external_topics(
     anchors = external_anchors or {}
     lines = []
     for t in sorted(external_topics):
-        lines.append(f'    ros2_lf_runtime_declare_external_topic("{t}");\n')
+        lines.append(f'    rcllf_runtime_declare_external_topic("{t}");\n')
         a = anchors.get(t)
         if a is not None and a.get("anchor") == "stamp":
             lines.append(
-                f'    ros2_lf_runtime_declare_external_stamp_anchor("{t}", '
+                f'    rcllf_runtime_declare_external_stamp_anchor("{t}", '
                 f'{int(a["delay_ns"])}LL, {int(a["ingress_reserve_ns"])}LL, '
                 f'{int(a["grid_ns"])}LL);\n'
             )
     decls = "".join(lines)
-    marker = "    ros2_lf_runtime_init(argc, argv);\n"
+    marker = "    rcllf_runtime_init(argc, argv);\n"
     assert startup_text.count(marker) == 1, "startup template changed"
     return startup_text.replace(marker, decls + marker)

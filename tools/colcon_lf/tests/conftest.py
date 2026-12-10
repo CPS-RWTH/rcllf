@@ -82,6 +82,30 @@ def launch_parser(packages_src: Path, packages_root: Path):
     return _parse
 
 
+@pytest.fixture(scope="session")
+def patched_lfc(tmp_path_factory) -> Path:
+    """The compiler of a copy of the installed lfc with the rcllf runtime patches.
+
+    One copy per session (per xdist worker), shared by the federated program tests.
+    """
+    from .lfc_copy import copy_patched_lfc
+
+    return copy_patched_lfc(tmp_path_factory.mktemp("lfc")) / "bin" / "lfc"
+
+
+@pytest.fixture
+def no_lfc_package_emission(monkeypatch):
+    """Stub out the lfc package that every lf-generate emits after the .lf text.
+
+    That package stages the user's C++ sources, which synthetic graphs and the
+    fixtures' /workspace paths do not have. Tests of the .lf text, the warnings and
+    the exec-config and hazard gates do not need it.
+    """
+    import colcon_lf.verb.generate as gen
+
+    monkeypatch.setattr(gen, "_emit_lfc_artifacts", lambda **kwargs: "lf_generated_test")
+
+
 # ---------------------------------------------------------------------------
 # Parallel runs (pytest-xdist)
 # ---------------------------------------------------------------------------

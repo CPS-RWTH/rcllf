@@ -1,0 +1,22 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+# rcllf execution config for launch/bringup.launch.py, read by colcon lf-generate.
+#
+# /stamped_in has no publisher inside this launch, so it is external. It is
+# anchored at the message's header.stamp: a message
+# enters LF time at the tag
+#   start + ceil(header.stamp + delay_ns + ingress_reserve_ns - start, grid_ns)
+# and is late when it arrives after header.stamp + delay_ns. The constants
+# are this example's own, chosen so test/test_stamp_anchor_system.py can
+# derive every tag by hand; they are not a recommendation (see basis).
+external_topics:
+  - topic: /stamped_in
+    anchor: stamp
+    delay_ns: 200000000          # T = 200 ms
+    ingress_reserve_ns: 50000000 # 50 ms for the take and the insert
+    grid_ns: 10000000            # 10 ms cells
+    basis: >-
+      PLACEHOLDER for the example: T is twice the 100 ms period a 10 Hz feeder
+      would have, the reserve is a round number above the container's observed
+      take-to-insert path, the grid is a tenth of that period. A real topic
+      takes T from its measured p99 arrival lateness plus one period.

@@ -20,15 +20,15 @@ from __future__ import annotations
 
 import re
 import shutil
-import socket
 import subprocess
-import sys
-from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).resolve().parents[3]
-PATCH_LFC = REPO / "third_party" / "patches" / "patch_lfc_runtime.py"
+from .lfc_copy import free_port
+
+# Needs the RTI of the dev container on PATH.
+pytestmark = pytest.mark.skipif(shutil.which("RTI") is None, reason="RTI not available")
+
 
 PROGRAM = """\
 target C { timeout: 10 msec, logging: warn, coordination: centralized }
@@ -55,26 +55,6 @@ federated reactor {
 """
 
 
-@pytest.fixture(scope="module")
-def patched_lfc(tmp_path_factory) -> Path:
-    lfc = shutil.which("lfc")
-    if lfc is None:
-        pytest.skip("lfc not on PATH (run in the dev container)")
-    if shutil.which("RTI") is None or shutil.which("patch") is None:
-        pytest.skip("RTI or patch not available")
-    lfc_dir = Path(lfc).resolve().parent.parent
-    copy = tmp_path_factory.mktemp("lfc") / "lfc"
-    shutil.copytree(lfc_dir, copy, symlinks=True)
-    subprocess.run([sys.executable, str(PATCH_LFC), str(copy)], check=True, timeout=300)
-    return copy / "bin" / "lfc"
-
-
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 def test_three_microsteps_reach_the_receiving_federate(patched_lfc, tmp_path):
     src = tmp_path / "src" / "Collide.lf"
     src.parent.mkdir()
@@ -85,7 +65,7 @@ def test_three_microsteps_reach_the_receiving_federate(patched_lfc, tmp_path):
     # The RTI and the federates run on a free port: the launcher script in bin/ takes the
     # default RTI port, which another federation on the host may hold.
     bindir = tmp_path / "fed-gen" / "Collide" / "bin"
-    port = _free_port()
+    port = free_port()
     rti = subprocess.Popen([str(bindir / "RTI"), "-n", "2", "-p", str(port), "-i", "collide"],
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     feds = {name: subprocess.Popen([str(bindir / f"federate__{name}"), "-r", f"localhost:{port}",

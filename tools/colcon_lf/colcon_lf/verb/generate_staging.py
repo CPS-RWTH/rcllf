@@ -27,7 +27,7 @@ _HEADERLESS_FACTORY_INCLUDES = (
     "#include <memory>\n"
     "#include <mutex>\n"
     "#include <type_traits>\n"
-    '#include "ros2_lf_binding/node_registry.h"\n'
+    '#include "rcllf_binding/node_registry.h"\n'
 )
 
 
@@ -109,7 +109,7 @@ def _factory_entries(
     """Build the ``emit_node_factories_cpp`` entry list for a node set.
 
     ``non_component_items`` is ``[(node_key, NodeInfo), ...]`` in staging order
-    (the index is the ``ros2_lf_make_node_{idx}`` suffix used for headerless
+    (the index is the ``rcllf_make_node_{idx}`` suffix used for headerless
     nodes, so it must match the staging loop's enumeration).
 
     ``auto_transition`` maps node key to the resolved lifecycle auto-transition

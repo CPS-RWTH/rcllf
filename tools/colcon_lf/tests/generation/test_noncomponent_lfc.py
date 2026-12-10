@@ -144,7 +144,7 @@ class TestNonComponentPackageEmission:
     def test_node_factories_registers_publisher(self, gen_dir: Path):
         text = (gen_dir / "src" / "node_factories.cpp").read_text()
         assert "PublisherNode" in text
-        assert "ros2_lf_register_node" in text
+        assert "rcllf_register_node" in text
 
     def test_node_factories_registers_subscriber(self, gen_dir: Path):
         text = (gen_dir / "src" / "node_factories.cpp").read_text()
@@ -170,7 +170,7 @@ class TestNonComponentPackageEmission:
 
     def test_cmake_links_node_registry(self, gen_dir: Path):
         cmake = (gen_dir / "CMakeLists.txt").read_text()
-        assert "ros2_lf_binding" in cmake
+        assert "rcllf_binding" in cmake
 
     def test_cmake_dep_include_dirs(self, gen_dir: Path):
         cmake = (gen_dir / "CMakeLists.txt").read_text()

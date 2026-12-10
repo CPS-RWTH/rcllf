@@ -10,8 +10,8 @@ the ROS 2 callback it runs. Two independently compiled artefacts of the generate
 program use it:
 
 1. **The `.lf` source** (and the C++ it compiles into): reaction bodies call
-   `ros2_lf_invoke_timer(self, RID_X)` where `RID_X` is a compile-time integer.
-2. **`ros2_lf_binding`**: at runtime, `ros2_lf_bind_node` populates
+   `rcllf_invoke_timer(self, RID_X)` where `RID_X` is a compile-time integer.
+2. **`rcllf_binding`**: at runtime, `rcllf_bind_node` populates
    `g_handle_table[RID_X]` with the live ROS 2 timer or subscription handle.
 
 Both must agree on which integer refers to which (node, callback) pair. When they
@@ -42,8 +42,8 @@ v0.1.2 corrected step 2 to the order the generator uses. The RIDs of a node ther
 depend on `system.json` and on `reaction_order`.
 
 The generator writes the mapping as `#define RID_<NodeClass>_<callback>` macros in
-`ros2_lf_reaction_ids.h` and as `RidEntry` registrations in
-`ros2_lf_reaction_ids_init.cpp`. For `pubsub_example` the header reads:
+`rcllf_reaction_ids.h` and as `RidEntry` registrations in
+`rcllf_reaction_ids_init.cpp`. For `pubsub_example` the header reads:
 
 ```c
 #define RID_PublisherNode_timer_callback 0
@@ -62,9 +62,9 @@ values. The RIDs change if and only if:
 - a callback is added, removed, or reordered within a node's C++ source;
 - `reaction_order` changes.
 
-When the RIDs change, regenerate both `ros2_lf_reaction_ids.h` and
-`ros2_lf_reaction_ids_init.cpp` and rebuild `lf_generated_<package>_<stem>`. The binding
-library (`ros2_lf_binding.so`) holds no RIDs and keeps its build.
+When the RIDs change, regenerate both `rcllf_reaction_ids.h` and
+`rcllf_reaction_ids_init.cpp` and rebuild `lf_generated_<package>_<stem>`. The binding
+library (`rcllf_binding.so`) holds no RIDs and keeps its build.
 
 ### `RID_COUNT`
 
@@ -95,7 +95,7 @@ initialization, before `main()`.
   between machines. In practice, libclang's AST pre-order is deterministic
   for a given source file.
 - The RID table carries no version. A binary built against an old
-  `ros2_lf_reaction_ids.h`, run with the registrations of a new
-  `ros2_lf_reaction_ids_init.cpp`, dispatches to the wrong callbacks. When a node
-  class is missing, the binding logs the warning `ros2_lf_bind_node: no loaded node
+  `rcllf_reaction_ids.h`, run with the registrations of a new
+  `rcllf_reaction_ids_init.cpp`, dispatches to the wrong callbacks. When a node
+  class is missing, the binding logs the warning `rcllf_bind_node: no loaded node
   matches class '...'` and keeps running.

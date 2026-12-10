@@ -12,10 +12,19 @@ before its reactions ran, and the third message was lost. lf_schedule_trigger()
 (lib/schedule.c) already loops until a free microstep; this does the same.
 
 Upstream reactor-c main still has the single bump (checked 2026-10-12).
+
+The patch also puts the string
+"rcllf-reactor-c-patch:0002-reactor_common-defer-colliding-event-past-queued"
+into section rcllf_reactor_c_patches of every program that compiles the file, so a
+tool can read it back from the running program and check that the fix is there.
+reactor_common.c is compiled into every program.
+
+Rcllf-Marker-For: 0002-reactor_common-defer-colliding-event-past-queued
+Rcllf-Marker-Scope: all
 ---
 --- a/core/reactor_common.c
 +++ b/core/reactor_common.c
-@@ -589,10 +589,13 @@
+@@ -589,19 +589,29 @@ trigger_handle_t _lf_schedule_at_tag(env
        return 0;
        break;
      default:
@@ -33,3 +42,19 @@ Upstream reactor-c main still has the single bump (checked 2026-10-12).
        if (lf_is_tag_after_stop_tag(env, tag)) {
          // Scheduling e will incur a microstep after the stop tag,
          // which is illegal.
+         _lf_done_using(token);
+         lf_recycle_event(env, e);
+         return 0;
+       }
+     }
+   }
++  {
++    // rcllf patch marker: the benchmark harness reads it back from the running
++    // program. The hunk also rewrites a line of the fix, so it applies only on top of it.
++    static const char rcllf_marker[]
++        __attribute__((section("rcllf_reactor_c_patches"), used, unused)) =
++        "rcllf-reactor-c-patch:0002-reactor_common-defer-colliding-event-past-queued";
++  }
+   pqueue_tag_insert(env->event_q, (pqueue_tag_element_t*)e);
+   trigger_handle_t return_value = env->_lf_handle++;
+   if (env->_lf_handle < 0) {

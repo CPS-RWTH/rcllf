@@ -97,7 +97,7 @@ def _emit_lfc_artifacts(
 
     include_dir = out_dir / "include"
     include_dir.mkdir(parents=True, exist_ok=True)
-    header_file = include_dir / "ros2_lf_reaction_ids.h"
+    header_file = include_dir / "rcllf_reaction_ids.h"
     header_file.write_text(header_text, encoding="utf-8")
     print(f"  -> {header_file}")
 
@@ -120,7 +120,7 @@ def _emit_lfc_artifacts(
     lf_generated_root.mkdir(parents=True, exist_ok=True)
     pkg_dir = lf_generated_root / pkg_name
 
-    # Emit ros2_lf_reaction_ids_init.cpp into the package src/ dir
+    # Emit rcllf_reaction_ids_init.cpp into the package src/ dir
     src_dir = pkg_dir / "src"
     src_dir.mkdir(parents=True, exist_ok=True)
     init_cpp_text = emit_rid_init_cpp(
@@ -130,7 +130,7 @@ def _emit_lfc_artifacts(
         publisher_qos=collect_publisher_qos(graph),
         lf_system=lf_system,
     )
-    init_cpp_file = src_dir / "ros2_lf_reaction_ids_init.cpp"
+    init_cpp_file = src_dir / "rcllf_reaction_ids_init.cpp"
     init_cpp_file.write_text(init_cpp_text, encoding="utf-8")
     print(f"  -> {init_cpp_file}")
     _write_correspondence_json(pkg_dir, getattr(lf_system, "corr_edges", None) or [])
@@ -143,7 +143,7 @@ def _emit_lfc_artifacts(
     shutil.copy2(lf_file_src, pkg_lf_dir / lf_file_src.name)
     pkg_lf_include_dir = pkg_lf_dir / "include"
     pkg_lf_include_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(header_file, pkg_lf_include_dir / "ros2_lf_reaction_ids.h")
+    shutil.copy2(header_file, pkg_lf_include_dir / "rcllf_reaction_ids.h")
     # Install system.json and exec_config.json with the package, so the
     # launch file finds them through the share directory from any cwd. A
     # relative lf-analysis/ path read from the wrong cwd once loaded 0
@@ -327,8 +327,8 @@ def _emit_lfc_package(
 
     # --- src/node_factories.cpp ---
     # Uses a named function (not __attribute__((constructor))) because nodes
-    # require rclcpp::init() before construction. ros2_lf_startup.cpp calls
-    # ros2_lf_register_all_nodes() after rclcpp::init() inside its constructor.
+    # require rclcpp::init() before construction. rcllf_startup.cpp calls
+    # rcllf_register_all_nodes() after rclcpp::init() inside its constructor.
     # Registration is keyed by binding key (one entry per node *instance*), and
     # each instance is constructed with launch-model name/namespace remaps.
     if non_component_nodes:
@@ -375,7 +375,7 @@ def _emit_lfc_package(
         find_package(ament_cmake REQUIRED)
         find_package(rclcpp REQUIRED)
         find_package(rclcpp_components REQUIRED)
-        find_package(ros2_lf_binding REQUIRED)
+        find_package(rcllf_binding REQUIRED)
         {dep_find}
 
         # ---------------------------------------------------------------------------
@@ -444,19 +444,19 @@ def _emit_lfc_package(
         # Add our generated init/startup files to the lfc-created target.
         # No separate main.cpp — lfc already provides main() in {stem}.cpp.
         target_sources(${{LF_TARGET}} PRIVATE
-            src/ros2_lf_startup.cpp
-            src/ros2_lf_reaction_ids_init.cpp
+            src/rcllf_startup.cpp
+            src/rcllf_reaction_ids_init.cpp
             src/node_factories.cpp
             src/rcllf_trace_build_info.cpp
         )
         # The rcl-level publication gate must be in the executable
-        # (installed by ros2_lf_binding under share/ros2_lf_binding/src).
-        target_sources(${{LF_TARGET}} PRIVATE ${{ros2_lf_binding_DIR}}/../src/publication_gate.cpp)
+        # (installed by rcllf_binding under share/rcllf_binding/src).
+        target_sources(${{LF_TARGET}} PRIVATE ${{rcllf_binding_DIR}}/../src/publication_gate.cpp)
         # So does the rclcpp clock gate (ROS-time sleeps,
         # jump handlers and clock reads rcllf cannot drive from LF time).
-        target_sources(${{LF_TARGET}} PRIVATE ${{ros2_lf_binding_DIR}}/../src/clock_gate.cpp)
+        target_sources(${{LF_TARGET}} PRIVATE ${{rcllf_binding_DIR}}/../src/clock_gate.cpp)
         # And the rcl_action gate (counted action channels).
-        target_sources(${{LF_TARGET}} PRIVATE ${{ros2_lf_binding_DIR}}/../src/action_gate.cpp)
+        target_sources(${{LF_TARGET}} PRIVATE ${{rcllf_binding_DIR}}/../src/action_gate.cpp)
         {nc_cmake_snippet}
         target_include_directories(${{LF_TARGET}} PRIVATE
             ${{CMAKE_CURRENT_SOURCE_DIR}}/lf/include
@@ -468,13 +468,13 @@ def _emit_lfc_package(
         target_include_directories(${{LF_TARGET}} SYSTEM PRIVATE
             ${{rclcpp_INCLUDE_DIRS}}
             ${{rclcpp_components_INCLUDE_DIRS}}
-            ${{ros2_lf_binding_INCLUDE_DIRS}}
+            ${{rcllf_binding_INCLUDE_DIRS}}
             {dep_include_dirs}
         )
         target_link_libraries(${{LF_TARGET}} PRIVATE
             ${{rclcpp_LIBRARIES}}
             ${{rclcpp_components_LIBRARIES}}
-            ${{ros2_lf_binding_LIBRARIES}}
+            ${{rcllf_binding_LIBRARIES}}
             {dep_libraries}
         )
 
@@ -500,7 +500,7 @@ def _emit_lfc_package(
     (pkg_dir / "CMakeLists.txt").write_text(cmake_text, encoding="utf-8")
 
     # --- package.xml ---
-    _hardcoded_deps = {"rclcpp", "rclcpp_components", "ros2_lf_binding"}
+    _hardcoded_deps = {"rclcpp", "rclcpp_components", "rcllf_binding"}
     dep_xml_lines = "\n".join(
         f"  <depend>{p}</depend>"
         for p in all_dep_packages
@@ -512,7 +512,7 @@ def _emit_lfc_package(
         '    schematypens="http://www.w3.org/2001/XMLSchema"?>\n'
         f'<package format="3">\n'
         f'  <name>{pkg_name}</name>\n'
-        f'  <version>0.2.3</version>\n'
+        f'  <version>0.3.0</version>\n'
         f'  <description>Generated lfc package for {stem}</description>\n'
         f'  <maintainer email="harun.teper@cps.rwth-aachen.de">colcon-lf</maintainer>\n'
         f'  <license>Apache-2.0</license>\n'
@@ -521,7 +521,7 @@ def _emit_lfc_package(
         f'\n'
         f'  <depend>rclcpp</depend>\n'
         f'  <depend>rclcpp_components</depend>\n'
-        f'  <depend>ros2_lf_binding</depend>\n'
+        f'  <depend>rcllf_binding</depend>\n'
         f'{dep_xml_lines}\n'
         f'\n'
         f'  <export>\n'
@@ -531,48 +531,48 @@ def _emit_lfc_package(
     )
     (pkg_dir / "package.xml").write_text(pkg_xml_text, encoding="utf-8")
 
-    # --- src/ros2_lf_startup.cpp ---
+    # --- src/rcllf_startup.cpp ---
     # lfc generates its own main() so we must NOT define another main().
     # We use __attribute__((constructor)) to run before main(), calling
-    # rclcpp::init (via ros2_lf_runtime_init), loading all components via
-    # ros2_lf_runtime_load_nodes (so they exist before startup reactions fire
-    # and call ros2_lf_bind_node), then constructing non-component nodes.
+    # rclcpp::init (via rcllf_runtime_init), loading all components via
+    # rcllf_runtime_load_nodes (so they exist before startup reactions fire
+    # and call rcllf_bind_node), then constructing non-component nodes.
     main_cpp_text = textwrap.dedent("""\
         // Auto-generated by colcon lf-generate. DO NOT EDIT.
         // Copyright 2024 rcllf Contributors
         // SPDX-License-Identifier: Apache-2.0
         #include <cstdlib>
-        #include "ros2_lf_binding/ros2_lf_binding.h"
+        #include "rcllf_binding/rcllf_binding.h"
 
-        void ros2_lf_reaction_ids_init();
-        void ros2_lf_register_all_nodes();
+        void rcllf_reaction_ids_init();
+        void rcllf_register_all_nodes();
 
-        static void ros2_lf_shutdown_atexit() {
-            ros2_lf_runtime_shutdown();
+        static void rcllf_shutdown_atexit() {
+            rcllf_runtime_shutdown();
         }
 
         __attribute__((constructor))
-        static void ros2_lf_pre_main_init() {
-            ros2_lf_reaction_ids_init();
+        static void rcllf_pre_main_init() {
+            rcllf_reaction_ids_init();
             // argc/argv not available in constructor; pass 0/nullptr and let
-            // ros2_lf_runtime_init read SYSTEM_JSON from the environment.
+            // rcllf_runtime_init read SYSTEM_JSON from the environment.
             static const char* argv0[] = {"lf_bringup", nullptr};
             int argc = 1;
             char** argv = const_cast<char**>(argv0);
-            ros2_lf_runtime_init(argc, argv);
-            // Register non-component nodes before ros2_lf_runtime_load_nodes()
+            rcllf_runtime_init(argc, argv);
+            // Register non-component nodes before rcllf_runtime_load_nodes()
             // queries the registry. Component nodes don't need pre-registration.
-            ros2_lf_register_all_nodes();
+            rcllf_register_all_nodes();
             // Load nodes (components from class-loader + non-components from registry)
-            // before the LF scheduler fires startup reactions that call ros2_lf_bind_node.
-            ros2_lf_runtime_load_nodes();
+            // before the LF scheduler fires startup reactions that call rcllf_bind_node.
+            rcllf_runtime_load_nodes();
             // Anchor LF logical time zero to the instant DDS discovery settles,
             // so the first tags are not released in a startup burst.
-            ros2_lf_runtime_wait_ready();
-            std::atexit(ros2_lf_shutdown_atexit);
+            rcllf_runtime_wait_ready();
+            std::atexit(rcllf_shutdown_atexit);
         }
     """)
-    (src_dir / "ros2_lf_startup.cpp").write_text(
+    (src_dir / "rcllf_startup.cpp").write_text(
         _declare_external_topics(main_cpp_text, external_topics, external_anchors),
         encoding="utf-8",
     )
@@ -623,11 +623,11 @@ def _emit_lfc_package(
             system_json = {system_json_expr}
             {offsets_stmt}
             # lf-generate stages the resolved execution policy next to
-            # system.json; the runtime reads ROS2_LF_EXEC_CONFIG (absent file
+            # system.json; the runtime reads RCLLF_EXEC_CONFIG (absent file
             # -> built-in defaults). The stock launch passed it as a node
             # parameter; this is the lfc equivalent.
             exec_config = os.environ.get(
-                "ROS2_LF_EXEC_CONFIG",
+                "RCLLF_EXEC_CONFIG",
                 os.path.join(os.path.dirname(system_json), "exec_config.json"),
             )
             program = Node(
@@ -648,7 +648,7 @@ def _emit_lfc_package(
                     # process's, evaluated here, not in the child.
                     additional_env={{
                         "SYSTEM_JSON": system_json,
-                        "ROS2_LF_EXEC_CONFIG": exec_config,
+                        "RCLLF_EXEC_CONFIG": exec_config,
                         "RCLLF_EXIT_WITH_PARENT": str(os.getpid()),
                     }},
             )

@@ -60,7 +60,7 @@ Launching LF-controlled system: timer_example/timer_node
   Package: lf_generated_timer_example_timernodesystem
   Launch file: lf_timernodesystem.launch.py
 ...
-[TimerNodeSystem-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 0 (TimerNode::timer_callback, period 1000000000 ns)
+[TimerNodeSystem-1] [INFO] [...] [rcllf_binding]: Bound timer RID 0 (TimerNode::timer_callback, period 1000000000 ns)
 [TimerNodeSystem-1] [INFO] [...] [timer_node]: Timer tick: 0
 [TimerNodeSystem-1] [INFO] [...] [timer_node]: Timer tick: 1
 [TimerNodeSystem-1] [INFO] [...] [timer_node]: Timer tick: 2
@@ -205,13 +205,13 @@ ros2 launch parameter_example parameter_node.launch.py
 <!-- doccheck expect -->
 
 ```text
-[parameter_node-1] [INFO] [...] [parameter_node]: robot_name: ros2_lf_robot
+[parameter_node-1] [INFO] [...] [parameter_node]: robot_name: rcllf_robot
 [parameter_node-1] [INFO] [...] [parameter_node]: max_speed: 2.500000
 [parameter_node-1] [INFO] [...] [parameter_node]: update_rate: 20
 [parameter_node-1] [INFO] [...] [parameter_node]: debug_mode: true
 [parameter_node-1] [INFO] [...] [parameter_node]: Parameter node started.
-[parameter_node-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
-[parameter_node-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
+[parameter_node-1] [INFO] [...] [parameter_node]: Robot: rcllf_robot, Max speed: 2.500000
+[parameter_node-1] [INFO] [...] [parameter_node]: Robot: rcllf_robot, Max speed: 2.500000
 ```
 
 The node prints the values it loaded from `params.yaml`, then one line per second.
@@ -235,17 +235,17 @@ Launching LF-controlled system: parameter_example/parameter_node
   Package: lf_generated_parameter_example_parameternodesystem
   Launch file: lf_parameternodesystem.launch.py
 ...
-[ParameterNodeSystem-1] [INFO] [...] [parameter_node]: robot_name: ros2_lf_robot
+[ParameterNodeSystem-1] [INFO] [...] [parameter_node]: robot_name: rcllf_robot
 [ParameterNodeSystem-1] [INFO] [...] [parameter_node]: max_speed: 2.500000
 [ParameterNodeSystem-1] [INFO] [...] [parameter_node]: update_rate: 20
 [ParameterNodeSystem-1] [INFO] [...] [parameter_node]: debug_mode: true
 [ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Parameter node started.
-[ParameterNodeSystem-1] [INFO] [...] [ros2_lf_binding]: Bound timer RID 0 (ParameterNode::timer_callback, period 1000000000 ns)
-[ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
-[ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
+[ParameterNodeSystem-1] [INFO] [...] [rcllf_binding]: Bound timer RID 0 (ParameterNode::timer_callback, period 1000000000 ns)
+[ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Robot: rcllf_robot, Max speed: 2.500000
+[ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Robot: rcllf_robot, Max speed: 2.500000
 ```
 
-The program prints the same values as the stock run: `ros2_lf_robot` is the value in
+The program prints the same values as the stock run: `rcllf_robot` is the value in
 `config/params.yaml`.
 
 - **What the analyzer read.** In
@@ -264,9 +264,9 @@ While the program runs, set a parameter from a second shell in the same containe
 new value:
 
 ```text
-[ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 2.500000
+[ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Robot: rcllf_robot, Max speed: 2.500000
 [ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Parameter changed: max_speed = 3.000000
-[ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Robot: ros2_lf_robot, Max speed: 3.000000
+[ParameterNodeSystem-1] [INFO] [...] [parameter_node]: Robot: rcllf_robot, Max speed: 3.000000
 ```
 
 The request comes from outside the program. rcllf gives it a logical time from the

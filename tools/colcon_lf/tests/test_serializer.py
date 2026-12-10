@@ -262,7 +262,7 @@ def sample_system_graph(sample_node_info: NodeInfo) -> SystemGraph:
             "params.yaml": {
                 "parameter_node": {
                     "ros__parameters": {
-                        "robot_name": "ros2_lf_robot",
+                        "robot_name": "rcllf_robot",
                         "max_speed": 2.5,
                     }
                 }
@@ -480,7 +480,7 @@ class TestSystemGraphRoundTrip:
         restored = deserialize_system_graph(json_str)
         assert "params.yaml" in restored.parameter_files
         content = restored.parameter_files["params.yaml"]
-        assert content["parameter_node"]["ros__parameters"]["robot_name"] == "ros2_lf_robot"
+        assert content["parameter_node"]["ros__parameters"]["robot_name"] == "rcllf_robot"
 
     def test_round_trip_preserves_all_nodes_list(self, sample_system_graph):
         json_str = serialize(sample_system_graph)
@@ -532,7 +532,7 @@ class TestWriter:
         assert params.exists()
         import yaml
         content = yaml.safe_load(params.read_text())
-        assert content["parameter_node"]["ros__parameters"]["robot_name"] == "ros2_lf_robot"
+        assert content["parameter_node"]["ros__parameters"]["robot_name"] == "rcllf_robot"
 
     def test_no_config_dir_when_no_params(self, tmp_path):
         from colcon_lf.output.writer import write

@@ -14,9 +14,9 @@
 
 // Shared by the nodes of lifecycle_rebind_example.
 // Under rcllf every node of the launch is compiled into one binary, so the
-// supervisor reaches the sleeper through g_sleeper and drives its transitions
+// driver reaches the reader through g_reader and drives its transitions
 // from a callback the LF runtime dispatches. In the stock run each node is its
-// own process and g_sleeper stays null in the supervisor.
+// own process and g_reader stays null in the driver.
 
 #ifndef LIFECYCLE_REBIND_EXAMPLE__REBIND_COMMON_HPP_
 #define LIFECYCLE_REBIND_EXAMPLE__REBIND_COMMON_HPP_
@@ -32,7 +32,6 @@
 namespace lifecycle_rebind_example
 {
 
-inline rclcpp_lifecycle::LifecycleNode * g_sleeper = nullptr;
 // The reader of reader.launch.py, driven by the driver node.
 inline rclcpp_lifecycle::LifecycleNode * g_reader = nullptr;
 

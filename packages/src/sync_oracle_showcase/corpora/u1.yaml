@@ -1,0 +1,32 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+# U1: unequal input delays, a tie. Input 1's link has after 50 ms, one player
+# tick, so its rows of tick k arrive with input 0's rows of tick k + 1.
+# Hand derivation against message_filters 4.11.17 sync_policies/exact_time.h:
+# add() 111-123 (tuples_[stamp], slot overwritten: last wins), checkTuple()
+# 157-196 (full -> signal, erase, clearOldTuples(); then while size > q drop
+# tuples_.begin(), the smallest stamp), clearOldTuples() 199-219 (drop every
+# stamp <= last signal, ascending).
+# Arrival order = lf_arrival_order, sort by (tick * 50 ms + input delay,
+# input, publish order). Rows r<n> are 0-based in file order, stamps in ms.
+#   arrival: r0 at 0, r2 and r1 at 50 (tie: input 0 first), r3 at 100.
+#   r0 a10 -> {10}. r2 a20 -> {10, 20} > 1: drop stamp 10 -> drop[r0, -].
+#   r1 b10 -> {10, 20} > 1: drop stamp 10 -> drop[-, r1]. r3 b20 fills 20 ->
+#   signal[r2, r3].
+#   Without the delay difference the order is r0, r1, r2, r3: signal[r0, r1],
+#   signal[r2, r3]. Reversed drains (input 1 first at the tie) arrive r0, r1,
+#   r2, r3 as well: arrival_order_mismatch at dispatch 1, tuple_mismatch at
+#   seq 0.
+name: U1
+policy: exact
+queue: 1
+delays_ms: [0, 50]
+rows:
+  - {tick: 0, input: 0, stamp_ms: 10, payload: 1}  # r0
+  - {tick: 0, input: 1, stamp_ms: 10, payload: 2}  # r1
+  - {tick: 1, input: 0, stamp_ms: 20, payload: 3}  # r2
+  - {tick: 1, input: 1, stamp_ms: 20, payload: 4}  # r3
+expect:
+  - drop 0 -
+  - drop - 1
+  - signal 2 3

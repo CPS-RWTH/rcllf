@@ -8,7 +8,7 @@ site leaves them out. The user documentation starts at
   reaction tables in contributor detail.
 - [Code structure](code-structure.md): where the runtime packages, the Python tools,
   the LF runtime and the build files live.
-- [Binding](binding.md): the C API of `ros2_lf_binding`, its startup sequence, its data
+- [Binding](binding.md): the C API of `rcllf_binding`, its startup sequence, its data
   structures and its tests.
 - [system.json](system-json.md): every object and field of the file that
   `colcon lf-analyze` writes.

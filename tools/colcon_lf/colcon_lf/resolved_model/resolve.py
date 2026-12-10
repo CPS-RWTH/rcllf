@@ -454,7 +454,7 @@ def resolve(
 
     # --- node:<fqn>#sync.message_filters ---
     for node_key, node_info, mf in sync_nodes:
-        records += _sync_records(node_key, node_info, mf, link_rows)
+        records += _sync_records(node_key, node_info, mf, records)
 
     # --- topic:/tf#provenance, topic:/tf_static#provenance ---
     records += _tf2_topic_records(graph, exec_config)
@@ -798,23 +798,41 @@ def _tf2_topic_records(graph: "SystemGraph", exec_config: "ExecConfig") -> list[
     return out
 
 
-def _sync_records(node_key: str, node_info: Any, mf: Any, link_rows: list[Record]) -> list[Record]:
-    """``node:<fqn>#sync.message_filters``: the mf-sync/1 parameters.
+def _sync_records(node_key: str, node_info: Any, mf: Any, records: list[Record]) -> list[Record]:
+    """``node:<fqn>#sync.message_filters``: the mf-sync/2 parameters.
 
     Policy, queue size, the inputs in input order with their topic and the
     link delay d of the link into this node (``None`` when no link of the
     system feeds it, which generation refuses), and the library versions the
     domain was validated against. One record per ExactTime/ApproximateTime
     synchronizer; a BNA synchronizer has ``sync.bna`` instead.
+
+    An input's topic is the resolved name of its ``sub:`` record (launch
+    remaps applied), so the link rows, which name the resolved topic, match
+    it. *records* holds the link, ``sub:`` and ``param:`` records. A queue size read from a parameter takes the resolved parameter value
+    (``param:<node>/<name>#value``), as generation does
+    (``apply_sync_queue_params``).
     """
     from colcon_lf.features.modules.message_filters import DOMAIN_ID, LIBRARY_PINS
     from colcon_lf.generation.lf_generator import bna_input_callback
 
     into = {}
-    for row in link_rows:
-        subj = row.subject
+    for row in records:
+        subj = row.subject or {}
         if row.property == "after_delay" and subj.get("dst") == node_key and subj.get("link") == "topic":
             into.setdefault(subj["name"].lstrip("/"), set()).add(row.value)
+    resolved_topic: dict[str, str] = {}
+    params: dict[str, int] = {}
+    for r in records:
+        subj = r.subject or {}
+        if subj.get("node") != node_key:
+            continue
+        if subj.get("kind") == "sub" and r.property == "topic" \
+                and r.provenance != PROVENANCE_UNRESOLVED and isinstance(r.value, str):
+            resolved_topic[subj.get("source")] = r.value
+        elif subj.get("kind") == "param" and r.property == "value" \
+                and isinstance(r.value, int) and not isinstance(r.value, bool):
+            params[subj.get("name")] = r.value
     out: list[Record] = []
     for sync in mf.synchronizers:
         if sync.bna_params is not None:
@@ -822,16 +840,21 @@ def _sync_records(node_key: str, node_info: Any, mf: Any, link_rows: list[Record
         inputs = []
         for member in sync.inputs:
             cb = bna_input_callback(sync.callback, member)
-            topic = next((s.topic for s in node_info.subscribers if s.callback == cb), None)
+            source = next((s.topic for s in node_info.subscribers if s.callback == cb), None)
+            topic = resolved_topic.get(source, source)
             delays = sorted(into.get((topic or "").lstrip("/"), ()))
             inputs.append({"member": member, "topic": topic,
                            "delay_ns": delays[0] if len(delays) == 1 else (delays or None)})
+        queue = sync.queue_size
+        if queue is None and sync.queue_param is not None:
+            value = params.get(sync.queue_param)
+            queue = value if value is not None and value > 0 else None
         out.append(Record(
             contract_id=f"node:{node_key}#sync.message_filters",
             property="sync.message_filters",
             subject={"kind": "node", "node": node_key},
             value={"domain": DOMAIN_ID, "member": sync.member_variable, "policy": sync.policy,
-                   "queue_size": sync.queue_size, "callback": sync.callback,
+                   "queue_size": queue, "callback": sync.callback,
                    "inputs": inputs, "library_pins": dict(LIBRARY_PINS)},
             provenance=PROVENANCE_EXTRACTED,
             evidence="message_filters scan (policy, queue, inputs) and the link after-delay records",

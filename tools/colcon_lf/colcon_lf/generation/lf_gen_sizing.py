@@ -22,6 +22,7 @@ from colcon_lf.node_analysis.models import NodeInfo
 from colcon_lf.generation.lf_gen_common import (
     XFED_RECORD_CAP,
     _match_endpoint_infos,
+    bna_input_callback,
 )
 from colcon_lf.generation.lf_gen_fan_in import _fan_in_note
 
@@ -390,6 +391,7 @@ def _size_corr_edges(
     if not admitted:
         return
     _warn_local_only_timeouts(admitted, bounds)
+    _warn_sync_queue_skew(admitted, nodes, rates)
 
     max_timeout_ns = max(e.timeout_ns for e in admitted)
     if bounds.max_worker_lag_ms is None:
@@ -475,6 +477,55 @@ def _warn_local_only_timeouts(admitted: list[CorrEdge], bounds: CorrBoundsConfig
             f"{lag} and through L the retention bound",
             UserWarning, stacklevel=2,
         )
+
+
+def _warn_sync_queue_skew(admitted: list[CorrEdge], nodes: dict[str, NodeInfo],
+                          rates: _CorrRates) -> None:
+    """Warn when a synchronizer queue cannot hold the input delay skew.
+
+    With link delays d0 != d1 the earlier input's messages wait |d0 - d1| in
+    the policy's queue for their partner. N is the most messages that input
+    can deliver within that window, ``N_e(|d0 - d1| - 1 ns)`` summed over its
+    admitted edges: ``ceil(|d0 - d1| / P)`` times the burst k for a writer
+    with period P. At N >= queue size the policy can evict a message that a
+    run without the skew would pair. The run stays deterministic and inside
+    mf-sync/2, so this is a warning.
+    """
+    by_cb: dict[tuple[str, str], list[CorrEdge]] = {}
+    for e in admitted:
+        by_cb.setdefault((e.sub_node, e.sub_callback), []).append(e)
+    for node_key, node in sorted(nodes.items()):
+        mf = node.message_filters
+        for sync in mf.synchronizers if mf else []:
+            if sync.bna_params is not None or len(sync.inputs) != 2 or not sync.queue_size:
+                continue
+            edges = [by_cb.get((node_key, bna_input_callback(sync.callback, m)), [])
+                     for m in sync.inputs]
+            delays = [{e.delay_ns for e in es} for es in edges]
+            if not all(len(ds) == 1 for ds in delays):
+                continue
+            d0, d1 = (next(iter(ds)) for ds in delays)
+            if d0 == d1:
+                continue
+            early = 0 if d0 < d1 else 1
+            skew = abs(d0 - d1)
+            try:
+                n = sum(rates.edge(e, skew - 1) for e in edges[early])
+            except _Unsized:
+                continue
+            if n < sync.queue_size:
+                continue
+            warnings.warn(
+                f"Node {node_key!r}: RCLLF-H003 sync_queue_skew: {sync.policy} input "
+                f"{sync.inputs[early]} arrives {skew / 1e6:g} ms before input "
+                f"{sync.inputs[1 - early]} (link delays {sync.inputs[0]} {d0} ns, "
+                f"{sync.inputs[1]} {d1} ns), and up to {n} of "
+                f"its messages arrive in that time, at least the queue size {sync.queue_size}; "
+                f"the synchronizer can evict messages that a run without the delay "
+                f"difference would pair. Raise the queue size above {n} or give both inputs "
+                f"one delay",
+                UserWarning, stacklevel=2,
+            )
 
 
 def _check_corr_widths(e: CorrEdge) -> None:

@@ -58,7 +58,7 @@ Validation of the `external_topics` list refuses:
 
 - **Startup.** Before it fixes logical time zero, the program waits until every
   subscription has matched a publisher, up to
-  [`ROS2_LF_DISCOVERY_TIMEOUT_MS`](../reference/environment-variables.md#ros2_lf_discovery_timeout_ms).
+  [`RCLLF_DISCOVERY_TIMEOUT_MS`](../reference/environment-variables.md#rcllf_discovery_timeout_ms).
   External subscriptions are left out of that wait.
 - **Requests from the callback.** An external callback may send a service request or an
   action goal. The server's reaction then runs at the same tag.
@@ -182,8 +182,8 @@ records the decision for each listener topic as `topic:/tf#provenance`:
 rcllf can record the stamp-anchored external messages that entered a generated program
 and feed them to the same program again later. This works for any stamp-anchored
 external topic. The recording holds the inputs of the run, the messages and their
-tags; the replay runs the callbacks again on them. The shipped packages have no
-stamp-anchored topic, so no example exercises this.
+tags; the replay runs the callbacks again on them. The `replay` launch of
+`stamped_input_example` shows it.
 
 - [`RCLLF_PLANT_RECORD=<dir>`](../reference/environment-variables.md#rcllf_plant_record)
   writes, per stamp-anchored external topic, one `ext.<topic>.jsonl` file and one

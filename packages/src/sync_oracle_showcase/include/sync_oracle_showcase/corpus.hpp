@@ -24,6 +24,7 @@
 //   policy: exact            # the policy the expect block was derived for
 //   queue: 3                 # the queue size the expect block was derived for
 //   kind: forkjoin           # optional: expect describes the P3 join
+//   delays_ms: [0, 50]       # optional: link delay of input 0 and input 1
 //   rows:
 //     - {tick: 0, input: 0, stamp_ms: 5, payload: 1}
 //   expect:
@@ -31,10 +32,13 @@
 //     - drop - 3             # '-' is an empty slot
 //
 // Row r is the r-th entry of rows (0-based), its stamp is stamp_ms * 1e6 ns.
+// The player publishes the rows of tick k at k * kTickNs; delays_ms (default
+// [0, 0]) is the after delay of the link into each input.
 // Header-only and inline: the converted build compiles the node sources into
 // one target (lf_generated_*), so every definition here must be ODR-safe.
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
@@ -46,7 +50,9 @@
 namespace sync_oracle_showcase
 {
 
-inline constexpr const char * kDomain = "mf-sync/1";
+inline constexpr const char * kDomain = "mf-sync/2";
+// The player's period: tick k is published at k * kTickNs.
+inline constexpr int64_t kTickNs = 50000000LL;
 
 struct Row
 {
@@ -63,6 +69,7 @@ struct Corpus
   std::string policy;
   std::string kind;  // "forkjoin": expect is the P3 join, not O1 on the rows
   uint32_t queue = 0;
+  std::array<int64_t, 2> delays_ns{0, 0};  // after delay of the link into input 0, 1
   std::vector<Row> rows;
   std::vector<std::string> expect;
   std::string digest;  // "fnv1a64:<16 hex>" over the file bytes
@@ -117,6 +124,25 @@ inline int64_t flow_int(const std::string & map, const std::string & key)
   throw std::runtime_error("corpus row without '" + key + "': " + map);
 }
 
+// "[d0, d1]" in ms, both >= 0, as ns.
+inline std::array<int64_t, 2> parse_delays_ms(const std::string & value)
+{
+  const auto open = value.find('[');
+  const auto comma = value.find(',');
+  const auto close = value.find(']');
+  if (open == std::string::npos || comma == std::string::npos || close == std::string::npos ||
+    !(open < comma && comma < close) || value.find(',', comma + 1) < close)
+  {
+    throw std::runtime_error("delays_ms is not [d0, d1]: " + value);
+  }
+  const int64_t d0 = std::stoll(value.substr(open + 1, comma - open - 1));
+  const int64_t d1 = std::stoll(value.substr(comma + 1, close - comma - 1));
+  if (d0 < 0 || d1 < 0) {
+    throw std::runtime_error("delays_ms below 0: " + value);
+  }
+  return {d0 * 1000000LL, d1 * 1000000LL};
+}
+
 inline Corpus parse_corpus_text(const std::string & text)
 {
   Corpus c;
@@ -167,6 +193,8 @@ inline Corpus parse_corpus_text(const std::string & text)
       c.kind = value;
     } else if (key == "queue") {
       c.queue = static_cast<uint32_t>(std::stoul(value));
+    } else if (key == "delays_ms") {
+      c.delays_ns = parse_delays_ms(value);
     }
   }
   return c;
@@ -183,24 +211,39 @@ inline Corpus load_corpus(const std::string & path)
   return parse_corpus_text(ss.str());
 }
 
+// Logical arrival time of row r: its publish tag plus the delay of its input.
+inline int64_t arrival_ns(const Row & r, const std::array<int64_t, 2> & delays_ns)
+{
+  return r.tick * kTickNs + delays_ns[r.input];
+}
+
 // lf_arrival_order: (tag + d, input index, FIFO position). The player
-// publishes all rows of tick k at one tag; a d = 0 in-process drain
-// takes every record due at the tag in one firing (decision
-// publication-correspondence, receiver side), and input 0's drain reaction is
-// declared before input 1's. So all of input 0's rows of a tick arrive before
-// any of input 1's, each input in publish order (measured on B8: every drain at
-// microstep 0, input 0's two records first).
-inline std::vector<Row> arrival_order(const std::vector<Row> & rows)
+// publishes all rows of tick k at one tag and the record on the link into
+// input i is released at that tag plus d_i. A release drain takes every
+// record due at its tag in one firing (decision publication-correspondence,
+// receiver side), and input 0's drain reaction is declared before input 1's.
+// So at one arrival time all of input 0's rows arrive before any of input 1's,
+// each input in publish order (measured on B8: every drain at microstep 0,
+// input 0's two records first; on U1 the tie at 50 ms puts input 0 first).
+inline std::vector<Row> arrival_order(
+  const std::vector<Row> & rows, const std::array<int64_t, 2> & delays_ns = {0, 0})
 {
   std::vector<Row> out = rows;
   std::stable_sort(
-    out.begin(), out.end(), [](const Row & a, const Row & b) {
-      if (a.tick != b.tick) {
-        return a.tick < b.tick;
+    out.begin(), out.end(), [&delays_ns](const Row & a, const Row & b) {
+      const int64_t ta = arrival_ns(a, delays_ns);
+      const int64_t tb = arrival_ns(b, delays_ns);
+      if (ta != tb) {
+        return ta < tb;
       }
       return a.input < b.input;
     });
   return out;
+}
+
+inline std::vector<Row> arrival_order(const Corpus & c)
+{
+  return arrival_order(c.rows, c.delays_ns);
 }
 
 // One slot of a tuple: absent (an empty slot of a drop) or a delivered row.

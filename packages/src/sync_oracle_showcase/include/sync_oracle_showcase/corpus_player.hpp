@@ -29,7 +29,10 @@ namespace sync_oracle_showcase
 // with tick == k, in file order, on /sync/in0 or /sync/in1. The corpus comes
 // from the SYNC_CORPUS environment variable, else the corpus_file parameter.
 // wait_matched > 0 (stock runs only) holds tick 0 until every topic that has
-// rows has that many subscriptions. Logs RCLLF_SYNC corpus and done records.
+// rows has that many subscriptions. SYNC_PLAYER_DELAYS=1 (stock runs only)
+// plays the corpus's delays_ms on the publisher side instead: a row is
+// published at its arrival time, tick * 50 ms plus its input's delay, inside
+// the tick that holds that time. Logs RCLLF_SYNC corpus and done records.
 class CorpusPlayer : public rclcpp::Node
 {
 public:
@@ -37,9 +40,12 @@ public:
 
 private:
   void tick();
+  // When row r is published, relative to the first tick.
+  int64_t due_ns(const Row & r) const;
 
   Corpus corpus_;
   int64_t wait_matched_ = 0;
+  bool player_delays_ = false;
   int64_t tick_ = 0;
   int64_t last_tick_ = -1;
   bool has_input_[2] = {false, false};

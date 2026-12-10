@@ -171,7 +171,7 @@ def test_w3_missing_dispatch_end_carries_cutoff_and_missing_hook(tmp_path):
     from lf_eval.semantic import schema
     run, events, _block = _run(
         tmp_path, "corr_w3_missing", env={
-            "RCLLF_TEST_CORR_DROP_SAMPLE": str(W3_DROP_ORDINAL), "ROS2_LF_TAKE_TIMEOUT_MS": "100",
+            "RCLLF_TEST_CORR_DROP_SAMPLE": str(W3_DROP_ORDINAL), "RCLLF_TAKE_TIMEOUT_MS": "100",
             "CORR_DEADLINE_HOOK": "1", "CORR_MESSAGE_LOST_HOOK": "1", "RCLLF_TRACE_CALLBACKS": "1"})
     # The generator's side, independent of the runtime: the edge is local and
     # has no cutoff, its T is the declared 100 ms.

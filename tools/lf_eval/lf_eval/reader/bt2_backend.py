@@ -48,17 +48,14 @@ def read_events(
         ``Iterator[TraceEvent]`` the existing ``list(read_trace(...))``
         caller already expects — does not change.
     """
-    import bt2
-
-    for msg in bt2.TraceCollectionMessageIterator(str(tracing_dir)):
-        if discards is not None:
-            if isinstance(msg, bt2._DiscardedEventsMessageConst):
-                discards.discarded_events += _message_count(msg)
-                continue
-            if isinstance(msg, bt2._DiscardedPacketsMessageConst):
-                discards.discarded_packets += _message_count(msg)
-                continue
-        if type(msg) is not bt2._EventMessageConst:
+    for kind, msg, count in iter_messages(tracing_dir):
+        if kind == DISCARDED_EVENTS:
+            if discards is not None:
+                discards.discarded_events += count
+            continue
+        if kind == DISCARDED_PACKETS:
+            if discards is not None:
+                discards.discarded_packets += count
             continue
         event = msg.event
         name = event.name
@@ -86,6 +83,30 @@ def read_events(
             tid=_as_int(context.get("vtid")),
             procname=_as_str(context.get("procname")),
         )
+
+
+DISCARDED_EVENTS = "discarded_events"
+DISCARDED_PACKETS = "discarded_packets"
+EVENT = "event"
+
+
+def iter_messages(tracing_dir: Path) -> Iterator[tuple[str, object, int]]:
+    """``(kind, message, count)`` for each bt2 message of a CTF directory that matters.
+
+    *kind* is :data:`EVENT` for an event message (count 0), or
+    :data:`DISCARDED_EVENTS` / :data:`DISCARDED_PACKETS` for a trace-loss message
+    with its discard count. Other messages (stream begin and end, packets) are
+    skipped. Shared by :func:`read_events` and :mod:`lf_eval.semantic.reader`.
+    """
+    import bt2
+
+    for msg in bt2.TraceCollectionMessageIterator(str(tracing_dir)):
+        if isinstance(msg, bt2._DiscardedEventsMessageConst):
+            yield DISCARDED_EVENTS, msg, _message_count(msg)
+        elif isinstance(msg, bt2._DiscardedPacketsMessageConst):
+            yield DISCARDED_PACKETS, msg, _message_count(msg)
+        elif type(msg) is bt2._EventMessageConst:
+            yield EVENT, msg, 0
 
 
 def _message_count(msg) -> int:

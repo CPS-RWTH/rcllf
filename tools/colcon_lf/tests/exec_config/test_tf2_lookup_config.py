@@ -93,7 +93,7 @@ def test_yaml_wins_over_the_literal_in_the_record_and_the_generated_init():
     configs = collect_tf2_configs(SimpleNamespace(records=[rec]), graph)
     assert configs == [("AcqNode", 125_000_000, "failure")]
     cpp = emit_rid_init_cpp([], "pkg", tf2_configs=configs)
-    assert '  ros2_lf_binding::register_tf2_config("AcqNode", 125000000LL, "failure");' in cpp
+    assert '  rcllf_binding::register_tf2_config("AcqNode", 125000000LL, "failure");' in cpp
 
     # Only the keys the yaml set are passed on; the other stays the literal.
     cfg = _load({"on_timeout": "failure"}, graph)

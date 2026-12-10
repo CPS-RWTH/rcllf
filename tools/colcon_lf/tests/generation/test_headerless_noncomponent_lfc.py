@@ -130,10 +130,10 @@ class TestHeaderlessNodeEmission:
         # never includes the headerless class's header, so it cannot name the
         # concrete type to receive a shared_ptr return value either.
         assert (
-            "void ros2_lf_make_node_0("
+            "void rcllf_make_node_0("
             "const char * binding_key, const rclcpp::NodeOptions & options);"
         ) in text
-        assert 'ros2_lf_make_node_0("FrontLidarDriver", ros2_lf_node_options(ros_args));' in text
+        assert 'rcllf_make_node_0("FrontLidarDriver", rcllf_node_options(ros_args));' in text
         # Single instance of the class → plain class name as the binding key.
         assert "FrontLidarDriver__" not in text
 
@@ -147,7 +147,7 @@ class TestHeaderlessNodeEmission:
         text = staged[0].read_text()
         assert text.startswith("#define main lf_unused_main_0")
         assert (
-            "void ros2_lf_make_node_0("
+            "void rcllf_make_node_0("
             "const char * binding_key, const rclcpp::NodeOptions & options) {"
         ) in text
         # Identity realization: if constexpr over NodeOptions-constructibility,
@@ -156,13 +156,13 @@ class TestHeaderlessNodeEmission:
         assert (
             "if constexpr (std::is_constructible_v<C, const rclcpp::NodeOptions &>)"
         ) in text
-        assert 'ros2_lf_construct_node_0<FrontLidarDriver>("FrontLidarDriver"' in text
+        assert 'rcllf_construct_node_0<FrontLidarDriver>("FrontLidarDriver"' in text
         # The factory registers itself (base-class-agnostic template) rather
         # than returning a value for node_factories.cpp to register.
-        assert "ros2_lf_register_node(binding_key, " in text
+        assert "rcllf_register_node(binding_key, " in text
         # Factory must come after the class definition
         assert text.index("class FrontLidarDriver") < text.index(
-            "void ros2_lf_make_node_0(const char * binding_key"
+            "void rcllf_make_node_0(const char * binding_key"
         )
 
 
@@ -183,9 +183,9 @@ class TestHeaderlessLifecycleNodeEmission:
 
         suffix = emit_headerless_factory_suffix(0, "LifecycleExampleNode")
         assert "std::shared_ptr<rclcpp::Node>" not in suffix
-        assert "void ros2_lf_make_node_0(" in suffix
-        assert "ros2_lf_register_node(binding_key, " in suffix
-        assert 'ros2_lf_register_node(binding_key, "LifecycleExampleNode", ' in suffix
+        assert "void rcllf_make_node_0(" in suffix
+        assert "rcllf_register_node(binding_key, " in suffix
+        assert 'rcllf_register_node(binding_key, "LifecycleExampleNode", ' in suffix
         assert "LifecycleExampleNode" in suffix
 
 
@@ -194,7 +194,7 @@ class TestTwoInstancesOfOneHeaderlessClass:
 
     Staging wrote the file once per instance, so the second write dropped the
     first instance's factory and the package failed to link with
-    ``undefined reference to ros2_lf_make_node_0``. The file is now staged once
+    ``undefined reference to rcllf_make_node_0``. The file is now staged once
     with one appended factory per instance.
     """
 
@@ -237,14 +237,14 @@ class TestTwoInstancesOfOneHeaderlessClass:
         assert text.count("#define main ") == 1
         for idx in (0, 1):
             assert (
-                f"void ros2_lf_make_node_{idx}("
+                f"void rcllf_make_node_{idx}("
                 "const char * binding_key, const rclcpp::NodeOptions & options) {"
-            ) in text, f"factory {idx} missing, link would fail on ros2_lf_make_node_{idx}"
+            ) in text, f"factory {idx} missing, link would fail on rcllf_make_node_{idx}"
 
     def test_node_factories_calls_both(self, two_gen_dir: Path):
         text = (two_gen_dir / "src" / "node_factories.cpp").read_text()
-        assert "ros2_lf_make_node_0(" in text
-        assert "ros2_lf_make_node_1(" in text
+        assert "rcllf_make_node_0(" in text
+        assert "rcllf_make_node_1(" in text
 
 
 def _federate_staged(tmp_path: Path, nodes, topics, node_fed):
@@ -297,10 +297,10 @@ class TestTwoInstancesFederated:
         assert text.count("// SubNode, two instances") == 1, "source staged twice"
         assert text.count("#define main ") == 1
         for idx in (0, 1):
-            assert f"void ros2_lf_make_node_{idx}(" in text, (
-                f"factory {idx} missing, link would fail on ros2_lf_make_node_{idx}")
+            assert f"void rcllf_make_node_{idx}(" in text, (
+                f"factory {idx} missing, link would fail on rcllf_make_node_{idx}")
         factories = (fed_src.parent / "node_factories.cpp").read_text()
-        assert "ros2_lf_make_node_0(" in factories and "ros2_lf_make_node_1(" in factories
+        assert "rcllf_make_node_0(" in factories and "rcllf_make_node_1(" in factories
 
 
 class TestSameBasenameTwoSources:
@@ -338,7 +338,7 @@ class TestSameBasenameTwoSources:
         staged = {p.name: p.read_text() for p in (pkg_dir / "src" / "nodes").rglob("*.cpp")}
         assert sorted(staged) == ["main.cpp", "main_1.cpp"], sorted(staged)
         assert "// class PubNode" in staged["main.cpp"]
-        assert "void ros2_lf_make_node_0(" in staged["main.cpp"]
+        assert "void rcllf_make_node_0(" in staged["main.cpp"]
         assert "// class SubNode" in staged["main_1.cpp"]
-        assert "void ros2_lf_make_node_1(" in staged["main_1.cpp"]
+        assert "void rcllf_make_node_1(" in staged["main_1.cpp"]
         assert "main_1.cpp" in (pkg_dir / "CMakeLists.txt").read_text()

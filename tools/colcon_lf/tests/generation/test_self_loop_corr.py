@@ -21,7 +21,7 @@ not observed in 80 rcllf and 80 stock runs over four conditions.
 
 A ``corr_e`` LF link from a node to itself would be a zero-delay cycle, so
 there is no link. The publishing reaction hands its records to the carrier
-(``ros2_lf_corr_arrive``) and schedules the drain action, which keeps the
+(``rcllf_corr_arrive``) and schedules the drain action, which keeps the
 topic delay d, so the first dispatch stays at t+d. The fixture is the
 analyzer output of packages/src/self_loop_example, launch file overload,
 captured with ``LF_LAUNCH=overload docker/lf_build.sh self_loop_example``
@@ -95,8 +95,8 @@ class TestSelfEdgeCorrespondence:
         kinds = _by_kind(group)
         (timer,) = kinds["timer"]
         assert timer.effects == ["corr_drain_e0"]
-        assert "ros2_lf_corr_emit(self, 0)" in timer.body
-        assert "ros2_lf_corr_arrive(self, 0, n)" in timer.body
+        assert "rcllf_corr_emit(self, 0)" in timer.body
+        assert "rcllf_corr_arrive(self, 0, n)" in timer.body
         assert "lf_schedule(corr_drain_e0, w)" in timer.body
         assert "corr_arrive" not in kinds
         (drain,) = kinds["sub"]

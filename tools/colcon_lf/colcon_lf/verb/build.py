@@ -8,7 +8,7 @@ analyzed system into ``<workspace>/lf-generated/`` (plus
 ``lf_generated_<name>_federated*`` packages for ``--federate``). This verb
 builds them with ``colcon build --packages-select`` from the workspace root,
 so they land in the workspace's own install space next to
-``ros2_lf_binding``.
+``rcllf_binding``.
 
 Usage::
 

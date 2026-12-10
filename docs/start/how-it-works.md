@@ -296,7 +296,7 @@ under `packages/lf-generated/` that builds it. The package is named
 `bringup.launch.py` give `lf_generated_pubsub_example_bringup`. Each run writes the
 `.lf` file again, so edits to it are lost. The reaction bodies are C++ and run on the C
 runtime of LF (the LF target `CCpp`). They call your callbacks through the binding
-`ros2_lf_binding`, a library that the program is linked with.
+`rcllf_binding`, a library that the program is linked with.
 
 ### How a node maps { #node-structure }
 
@@ -394,7 +394,7 @@ free of cycles without delay.
 A reaction ID (RID) is an integer that names one pair of node and callback. A reaction
 passes its RID to the binding, and the binding calls the callback that belongs to it.
 The log of a run names each callback with its RID, as in `Bound timer RID 0`. The
-generated header `lf/include/ros2_lf_reaction_ids.h` lists them:
+generated header `lf/include/rcllf_reaction_ids.h` lists them:
 
 ```c
 #define RID_PublisherNode_timer_callback 0
