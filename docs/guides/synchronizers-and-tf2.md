@@ -291,6 +291,7 @@ Each record is one JSON line on stderr. The kinds are `params`, `admit`, `missin
 `wake`, `decision`, `sample` and `close`. `lf_eval.bna` holds a standalone oracle and a
 comparator. `bna_replay`, in `rcllf_message_filters`, replays the input records of a
 trace through the C++ policy.
+`scripts/bna_runs_check.sh` checks repeated runs of `bna_example` with both.
 
 ## tf2 lookups { #tf2-lookups }
 

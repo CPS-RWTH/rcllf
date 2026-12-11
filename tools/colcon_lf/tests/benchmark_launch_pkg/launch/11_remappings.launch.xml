@@ -1,0 +1,8 @@
+<!-- Test: Comprehensive remapping coverage. -->
+<launch>
+  <node pkg="demo_nodes_cpp" exec="talker" name="remap_talker">
+    <remap from="/chatter" to="/renamed_topic"/>
+    <remap from="~/local_topic" to="/global_topic"/>
+    <remap from="/input" to="/sensor/data"/>
+  </node>
+</launch>

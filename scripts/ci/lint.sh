@@ -13,8 +13,9 @@
 #   ros2lf       the ros2lf tool tests
 #   lf-eval      the trace metrics suite; it needs no ROS build
 #   matrices     the support matrix is current
+#   smoke-tags   the runtime-smoke groups: `loads` tags match what their tests import,
+#                and every runtime test is selected by a group
 set -eo pipefail
-extra_jobs=""
 
 ros_env() {
   source /opt/ros/jazzy/setup.bash
@@ -25,8 +26,7 @@ case "${1:-}" in
   colcon-test)
     ros_env
     cd packages
-    skip=()
-    colcon test --event-handlers console_direct+ --python-testing pytest "${skip[@]}"
+    colcon test --event-handlers console_direct+ --python-testing pytest
     colcon test-result --verbose
     ;;
   shards)
@@ -50,8 +50,13 @@ case "${1:-}" in
     cd tools/colcon_lf
     python3 -m colcon_lf.features.docs_table --check
     ;;
+  smoke-tags)
+    # Collection only, about 20 s.
+    ros_env
+    python3 scripts/ci/smoke_tags.py
+    ;;
   *)
-    echo "usage: $0 colcon-test | shards | ros2lf | lf-eval | matrices${extra_jobs}" >&2
+    echo "usage: $0 colcon-test | shards | ros2lf | lf-eval | matrices | smoke-tags" >&2
     exit 2
     ;;
 esac

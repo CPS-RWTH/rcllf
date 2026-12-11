@@ -55,6 +55,10 @@ under fan-out, fan-in and out-of-band publication).
   A lost `/corr/a` sample of corr_sub_2 holds the tag of the `/corr/j` publish.
 - `corr_two_group.launch.py`, `corr_reentrant.launch.py`: the matching publisher and
   corr_sub_2.
+- `corr_stop.launch.py`: corr_stop_publisher and corr_sub_2. Built
+  federated per node (`scripts/fed_stop_tag_check.sh`), the record published at the
+  stop tag still reaches corr_sub_2, and the publisher's end-of-run count reaches it
+  after the run, so both federates exit with 0.
 
 ## Run
 

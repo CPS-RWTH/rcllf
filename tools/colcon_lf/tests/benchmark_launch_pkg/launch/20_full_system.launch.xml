@@ -1,0 +1,31 @@
+<!-- Test: Full system combining multiple patterns (XML equivalent of 20_full_system.launch.py). -->
+<launch>
+  <!-- Arguments -->
+  <arg name="use_sim" default="true"/>
+  <arg name="namespace" default="system"/>
+
+  <!-- Environment -->
+  <set_env name="SYSTEM_MODE" value="test"/>
+
+  <!-- Direct node -->
+  <node pkg="demo_nodes_cpp" exec="talker" name="system_talker" output="screen"/>
+
+  <!-- Conditional node -->
+  <node pkg="demo_nodes_cpp" exec="listener" name="sim_listener" if="$(var use_sim)"/>
+
+  <!-- Namespaced group -->
+  <group>
+    <push_ros_namespace namespace="sensors"/>
+    <node pkg="demo_nodes_cpp" exec="talker" name="sensor_publisher">
+      <param name="rate" value="10.0" type="double"/>
+    </node>
+  </group>
+
+  <!-- Container with components -->
+  <node_container pkg="rclcpp_components" exec="component_container" name="processing_container" namespace="">
+    <composable_node pkg="composition" plugin="composition::Talker" name="proc_talker"/>
+  </node_container>
+
+  <!-- Include -->
+  <include file="$(dirname)/includes/included_node.launch.xml"/>
+</launch>

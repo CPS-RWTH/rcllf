@@ -115,6 +115,13 @@ void exit_if_signalled_in_startup(const char * step);
 /// The end of the startup: rclcpp's signal handlers from here on.
 void release_startup_signals();
 
+/// LF has run its first startup reaction.
+bool lf_is_running();
+
+/// rclcpp's on-shutdown callback: arms the process end bound and requests the
+/// LF stop. Returns false once the binding's own rclcpp::shutdown() began.
+bool on_rclcpp_shutdown();
+
 }  // namespace rcllf_binding
 
 /// Test only: a weak hook the startup watchdog calls after its

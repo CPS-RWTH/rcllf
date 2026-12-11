@@ -1,0 +1,7 @@
+<!-- Test: TimerAction for delayed node launches. -->
+<launch>
+  <node pkg="demo_nodes_cpp" exec="talker" name="immediate_talker"/>
+  <timer period="5.0">
+    <node pkg="demo_nodes_cpp" exec="listener" name="delayed_listener"/>
+  </timer>
+</launch>

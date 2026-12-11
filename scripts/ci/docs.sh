@@ -21,7 +21,6 @@
 #   scripts       no two packages build a library of the same name, and
 #                 the scripts/tests suite
 set -eo pipefail
-extra_jobs=""
 
 case "${1:-}" in
   install)
@@ -67,11 +66,12 @@ case "${1:-}" in
     python3 scripts/check_doc_links.py CONTRIBUTING.md "${readmes[@]}"
     ;;
   scripts)
+    pip install pytest
     python3 scripts/check_library_names.py
     python3 -m pytest -q scripts/tests
     ;;
   *)
-    echo "usage: $0 install | build | punctuation | pinned | markers | install-lint | lint-python | file-size | spelling | links${extra_jobs} | scripts" >&2
+    echo "usage: $0 install | build | punctuation | pinned | markers | install-lint | lint-python | file-size | spelling | links | scripts" >&2
     exit 2
     ;;
 esac

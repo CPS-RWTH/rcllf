@@ -58,3 +58,4 @@ The comparator prints `<node>: compatible` or the first report:
 `version_unpinned`, `config_mismatch`, `out_of_domain`, `arrival_order_mismatch`,
 `tuple_mismatch` or `classification_mismatch`. The automated version is
 `tools/colcon_lf/tests/runtime/test_runtime_sync_oracle.py`.
+The stock-ROS contrast is `scripts/sync_stock_oracle.sh`.

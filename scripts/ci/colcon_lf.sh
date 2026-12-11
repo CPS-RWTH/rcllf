@@ -20,5 +20,6 @@ source packages/install/setup.bash
 mkdir -p output
 cd tools/colcon_lf
 # Parallel; grouping rules live in tests/conftest.py.
+# The --durations=0 table feeds scripts/ci_test_durations.py.
 pytest tests/ -v -n logical --dist loadgroup --durations=0 2>&1 \
   | tee "../../output/colcon-lf-shard-$shard.log"

@@ -1,0 +1,9 @@
+<!-- Test: GroupAction with PushRosNamespace. -->
+<launch>
+  <node pkg="demo_nodes_cpp" exec="talker" name="root_talker"/>
+  <group>
+    <push_ros_namespace namespace="robot_1"/>
+    <node pkg="demo_nodes_cpp" exec="talker" name="namespaced_talker"/>
+    <node pkg="demo_nodes_cpp" exec="listener" name="namespaced_listener"/>
+  </group>
+</launch>

@@ -23,6 +23,11 @@
 /// and failed complete_end_missing, and the acknowledgement wait threw
 /// RCLError ("publisher's context is invalid"): terminate, exit -6.
 ///
+/// A federate whose user code calls rclcpp::shutdown() in a reaction must
+/// deliver its count the same way: the context stays valid until the runtime
+/// shutdown after the run. Before, the shutdown invalidated it at once and the
+/// federate logged "complete_end NOT sent".
+///
 /// The forked child stands in for a federate with one egress edge: it binds
 /// the edge, makes the end channel, gets SIGINT while "LF runs" and then runs
 /// the teardown that reactor-c's atexit call runs. The parent is the peer: it
@@ -50,6 +55,7 @@
 #include "rcllf_binding/corr_table_api.h"
 #include "rcllf_binding/rcllf_binding.h"
 #include "rcllf_msgs/msg/corr_end.hpp"
+#include "thread_role.hpp"
 #include "std_msgs/msg/int32.hpp"
 
 namespace rcllf_binding
@@ -74,7 +80,8 @@ extern "C" void lf_request_stop(void)
 namespace
 {
 
-[[noreturn]] void run_federate_child(int global_edge, const std::string & err_path)
+[[noreturn]] void run_federate_child(
+  int global_edge, const std::string & err_path, bool from_reaction)
 {
   const int fd = open(err_path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
   if (fd < 0 || dup2(fd, STDERR_FILENO) < 0) {
@@ -119,12 +126,17 @@ namespace
   probe.reset();
 
   // LF runs (rclcpp's signal handlers re-installed); the
-  // runner's SIGINT arrives.
+  // runner's SIGINT arrives, or a reaction shuts rclcpp down.
   rcllf_binding::lf_mark_running();
-  std::raise(SIGINT);
+  if (from_reaction) {
+    rcllf_binding::ScopedThreadRoleForTest worker(rcllf_binding::ThreadRole::LF_WORKER);
+    rclcpp::shutdown();
+  } else {
+    std::raise(SIGINT);
+  }
   while (!g_stop_requested.load()) {
     if (std::chrono::steady_clock::now() - t0 > std::chrono::seconds(15)) {
-      std::fprintf(stderr, "the signal never requested an LF stop\n");
+      std::fprintf(stderr, "the shutdown never requested an LF stop\n");
       _exit(6);
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -146,18 +158,17 @@ std::string slurp(const std::string & path)
   return ss.str();
 }
 
-}  // namespace
-
-TEST(SignalEndCount, ASigintEndedFederateDeliversItsCountWithoutAnAbort)
+void expect_count_delivered(bool from_reaction)
 {
   const std::string err_path = std::string(::testing::TempDir()) + "/" +
-    std::to_string(getpid()) + "_end_count.err";
+    std::to_string(getpid()) + (from_reaction ? "_reaction" : "_sigint") + "_end_count.err";
   // Unique per run: concurrent test runs share the end topic of the domain.
-  const int global_edge = 100000 + static_cast<int>(getpid() % 100000);
+  const int global_edge = (from_reaction ? 300000 : 100000) +
+    static_cast<int>(getpid() % 100000);
   const pid_t child = fork();
   ASSERT_GE(child, 0);
   if (child == 0) {
-    run_federate_child(global_edge, err_path);
+    run_federate_child(global_edge, err_path, from_reaction);
   }
   // The peer, after the fork: the child must not inherit DDS threads.
   rclcpp::init(0, nullptr);
@@ -197,7 +208,7 @@ TEST(SignalEndCount, ASigintEndedFederateDeliversItsCountWithoutAnAbort)
   node.reset();
   rclcpp::shutdown();
   const std::string err = slurp(err_path);
-  ASSERT_TRUE(ended) << "the SIGINT-ended federate stand-in still ran after " << kCapMs <<
+  ASSERT_TRUE(ended) << "the federate stand-in still ran after " << kCapMs <<
     " ms\n--- child stderr ---\n" << err;
   EXPECT_TRUE(got.load()) <<
     "the peer never got the end-of-run COMPLETE count of global edge " << global_edge <<
@@ -206,4 +217,23 @@ TEST(SignalEndCount, ASigintEndedFederateDeliversItsCountWithoutAnAbort)
     WTERMSIG(status) << "\n--- child stderr ---\n" << err;
   EXPECT_EQ(WEXITSTATUS(status), 7) << "--- child stderr ---\n" << err;
   EXPECT_EQ(err.find("context is invalid"), std::string::npos) << err;
+  // The bug's line. "NOT acknowledged" only says the peer's reader was slow.
+  EXPECT_EQ(err.find("complete_end NOT sent"), std::string::npos) << err;
 }
+
+}  // namespace
+
+// One case per binary (test_reaction_end_count builds the second): a second
+// fork would come after this process's peer ran DDS threads, and the child
+// aborts in a mutex it inherited.
+#ifndef RCLLF_END_COUNT_FROM_REACTION
+TEST(SignalEndCount, ASigintEndedFederateDeliversItsCountWithoutAnAbort)
+{
+  expect_count_delivered(false);
+}
+#else
+TEST(SignalEndCount, AFederateStoppedByRclcppShutdownInAReactionDeliversItsCount)
+{
+  expect_count_delivered(true);
+}
+#endif

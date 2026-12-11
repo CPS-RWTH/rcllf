@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>benchmark_launch_pkg</name>
+  <version>0.3.1</version>
+  <description>Synthetic launch files for testing the colcon-lf launch parser</description>
+  <maintainer email="test@test.com">test</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+</package>

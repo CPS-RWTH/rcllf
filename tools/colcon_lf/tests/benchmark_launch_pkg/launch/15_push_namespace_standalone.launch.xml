@@ -1,0 +1,6 @@
+<!-- Test: PushRosNamespace used outside GroupAction (standalone). -->
+<launch>
+  <push_ros_namespace namespace="standalone_ns"/>
+  <node pkg="demo_nodes_cpp" exec="talker" name="ns_talker"/>
+  <node pkg="demo_nodes_cpp" exec="listener" name="ns_listener"/>
+</launch>

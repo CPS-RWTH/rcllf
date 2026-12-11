@@ -1,0 +1,226 @@
+{
+  "claim_status": "supported",
+  "inputs": [
+    {
+      "path": "lf-analysis/pubsub_example/bringup/system.json",
+      "role": "system_json",
+      "sha256": "f664fc81685e466dcc422b1621f70dfbc932643f4ace32d0b77711843ed0299c"
+    }
+  ],
+  "model_hash": "sha256:12de35f572cb44a6572867c5cb47e2eeeecc6a633966770e3241ce2a1c623475",
+  "mutation_channels": {
+    "direct_field_mutation": "not_detectable",
+    "environment": "not_detectable",
+    "launch_overrides": "resolved",
+    "ros_parameter_events": "observable_not_monitored"
+  },
+  "records": [
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "link:publisher_node->subscriber_node/sensor_data#after_delay",
+      "domain": "[0,inf)",
+      "evidence": "lf-generate --after-delay",
+      "property": "after_delay",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "dst": "subscriber_node",
+        "kind": "link",
+        "link": "topic",
+        "name": "/sensor_data",
+        "src": "publisher_node"
+      },
+      "unit": "ns",
+      "value": 1000000
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:publisher_node#fqn",
+      "evidence": "launch namespace + name (or ctor name)",
+      "property": "fqn",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "node",
+        "node": "publisher_node"
+      },
+      "value": "publisher_node"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:publisher_node#reaction_order",
+      "domain": "{subscriptions_first,timers_first}",
+      "evidence": "registry-default:reaction_order",
+      "property": "reaction_order",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "node",
+        "node": "publisher_node"
+      },
+      "value": "timers_first"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:subscriber_node#fqn",
+      "evidence": "launch namespace + name (or ctor name)",
+      "property": "fqn",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "node",
+        "node": "subscriber_node"
+      },
+      "value": "subscriber_node"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:subscriber_node#reaction_order",
+      "domain": "{subscriptions_first,timers_first}",
+      "evidence": "registry-default:reaction_order",
+      "property": "reaction_order",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "node",
+        "node": "subscriber_node"
+      },
+      "value": "timers_first"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:publisher_node/sensor_data#qos_depth",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_depth",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "publisher_node",
+        "source": "sensor_data"
+      },
+      "value": 10
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:publisher_node/sensor_data#qos_reliability",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_reliability",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "publisher_node",
+        "source": "sensor_data"
+      },
+      "value": "reliable"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:publisher_node/sensor_data#topic",
+      "evidence": "comm_analysis.topic_mapper.resolve_name",
+      "property": "topic",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "publisher_node",
+        "source": "sensor_data"
+      },
+      "value": "/sensor_data"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:subscriber_node/sensor_data#qos_depth",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_depth",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "subscriber_node",
+        "source": "sensor_data"
+      },
+      "value": 10
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:subscriber_node/sensor_data#qos_reliability",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_reliability",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "subscriber_node",
+        "source": "sensor_data"
+      },
+      "value": "reliable"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:subscriber_node/sensor_data#take_mode",
+      "evidence": "registry-default:take_mode",
+      "property": "take_mode",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "sub",
+        "node": "subscriber_node",
+        "topic": "sensor_data"
+      },
+      "value": "skip"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:subscriber_node/sensor_data#take_timeout_ms",
+      "evidence": "registry-default:take_timeout_ms",
+      "property": "take_timeout_ms",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "sub",
+        "node": "subscriber_node",
+        "topic": "sensor_data"
+      },
+      "value": 100
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:subscriber_node/sensor_data#topic",
+      "evidence": "comm_analysis.topic_mapper.resolve_name",
+      "property": "topic",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "subscriber_node",
+        "source": "sensor_data"
+      },
+      "value": "/sensor_data"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "timer:publisher_node/timer_callback#offset",
+      "domain": "[0,inf)",
+      "evidence": "offset_ms in system.json (rclcpp timers start at creation)",
+      "property": "offset",
+      "provenance": "extracted",
+      "subject": {
+        "callback": "timer_callback",
+        "kind": "timer",
+        "node": "publisher_node"
+      },
+      "unit": "ms",
+      "value": 500.0
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "timer:publisher_node/timer_callback#period",
+      "domain": "(0,inf)",
+      "evidence": "literal period_ms in system.json",
+      "property": "period",
+      "provenance": "extracted",
+      "subject": {
+        "callback": "timer_callback",
+        "kind": "timer",
+        "node": "publisher_node"
+      },
+      "unit": "ms",
+      "value": 500.0
+    }
+  ],
+  "schema": "rcllf.resolved_model",
+  "schema_version": 1,
+  "system": {
+    "name": "bringup",
+    "system_json_schema_version": 3
+  }
+}

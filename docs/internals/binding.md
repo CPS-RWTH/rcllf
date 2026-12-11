@@ -81,6 +81,22 @@ constructs it is kept by the binding instead of the context.
 - Callbacks of other nodes, of component nodes and on other contexts stay with their
   context.
 
+#### `rclcpp::shutdown()` in a reaction
+
+The binding also overrides `rclcpp::shutdown()` in the executable (`action_gate.cpp`).
+User code that calls it on the default context in a reaction, on an LF worker or in a
+user callback, while LF runs, gets the shutdown in `reaction_shutdown.cpp`:
+
+- The process end bound is armed and LF stops, as on a signal.
+- The kept action server callbacks run, and no user callback runs after this one.
+- The context stays valid. `rcllf_runtime_shutdown()` shuts it down after the run, so
+  the end-of-run COMPLETE counts of a federate still reach its peers.
+- `rclcpp::ok()` stays true until then.
+
+A kept callback that the runtime shutdown runs gets the same until the binding's own
+`rclcpp::shutdown()` in `rcllf_runtime_shutdown()`. That call and every other call go
+to rclcpp.
+
 #### Process end bound after a signal
 
 Code: `runtime.cpp`, `arm_stop_timeout()` and `stop_timeout_ms_from_env()`.

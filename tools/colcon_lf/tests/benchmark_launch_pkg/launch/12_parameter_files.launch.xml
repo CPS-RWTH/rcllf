@@ -1,0 +1,7 @@
+<!-- Test: Node with parameter files from local config directory. -->
+<launch>
+  <node pkg="demo_nodes_cpp" exec="talker" name="file_param_talker">
+    <param from="$(dirname)/../config/test_params.yaml"/>
+    <param name="override_param" value="42" type="int"/>
+  </node>
+</launch>

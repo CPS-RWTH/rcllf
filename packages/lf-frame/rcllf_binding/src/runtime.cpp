@@ -552,25 +552,6 @@ void exit_with_parent_if_requested()
   }
 }
 
-void on_rclcpp_shutdown()
-{
-  if (g_runtime_shutting_down.load()) {
-    // LF is already stopping. A signal during the teardown, before the late
-    // signal counter replaced rclcpp's handlers, still bounds the process
-    // end; the binding's own rclcpp::shutdown() does not.
-    if (!g_own_rclcpp_shutdown.load()) {
-      arm_stop_timeout();
-    }
-    return;
-  }
-  arm_stop_timeout();
-  // Store-then-check here and in lf_mark_running(): at least one side sees
-  // the other, and request_lf_stop_once() deduplicates.
-  g_lf_stop_pending.store(true);
-  if (g_lf_running.load()) {
-    request_lf_stop_once();
-  }
-}
 // Controlled shutdown: rclcpp runs
 // pre-shutdown callbacks and then invalidates the context, and only after
 // that its on-shutdown callbacks. So when rclcpp shuts down while LF runs (a
@@ -701,6 +682,25 @@ std::string rti_address_from_cmdline()
   return "";
 }
 }  // namespace
+
+bool on_rclcpp_shutdown()
+{
+  if (g_runtime_shutting_down.load()) {
+    // LF is stopping. A signal in the teardown still bounds the process end, the binding's not.
+    const bool own = g_own_rclcpp_shutdown.load();
+    if (!own) {
+      arm_stop_timeout();
+    }
+    return !own;
+  }
+  arm_stop_timeout();
+  // Store-then-check here and in lf_mark_running(): one sees the other, the stop is deduplicated.
+  g_lf_stop_pending.store(true);
+  if (g_lf_running.load()) {
+    request_lf_stop_once();
+  }
+  return true;
+}
 
 bool startup_signal_pending()
 {

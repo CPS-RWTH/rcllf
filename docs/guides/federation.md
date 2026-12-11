@@ -166,6 +166,9 @@ names no cross-federate link stops generation with an error that lists the valid
   LF stop, they all stop at one agreed tag and resign, and then the RTI ends.
 - **`--timeout`** at generation stops the federation at that logical time. Every
   federate stops at the same tag and resigns, and the run exits with 0.
+- **`rclcpp::shutdown()` in a callback** stops every federate at the logical time of
+  that callback. No callback of that federate runs after it. Its end-of-run counts
+  still reach the other federates, and the run exits with 0.
 
 ```bash
 colcon lf --package pubsub_example --federate per-node --timeout "2 sec"

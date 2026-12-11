@@ -1,0 +1,11 @@
+<!-- Test: Multiple nodes with different configurations in one launch file. -->
+<launch>
+  <node pkg="demo_nodes_cpp" exec="talker" name="talker_1" namespace="/ns_a">
+    <param name="rate" value="1.0" type="double"/>
+  </node>
+  <node pkg="demo_nodes_cpp" exec="talker" name="talker_2" namespace="/ns_b">
+    <param name="rate" value="2.0" type="double"/>
+    <remap from="/chatter" to="/topic_b"/>
+  </node>
+  <node pkg="demo_nodes_cpp" exec="listener" name="listener_1" namespace="/ns_a"/>
+</launch>

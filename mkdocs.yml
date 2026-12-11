@@ -10,8 +10,7 @@ site_dir: site
 
 # This is the user site, the one the release ships. Development-only pages (the
 # evaluation section) and the contributor pages in internals/ are excluded here, so a
-# link to them from a user page fails `mkdocs build --strict` in this repo too. The
-# development site adds them back: `mkdocs build --strict -f mkdocs.dev.yml`.
+# link to them from a user page fails `mkdocs build --strict` in this repo too.
 exclude_docs: |
   design/evaluation/
   internals/

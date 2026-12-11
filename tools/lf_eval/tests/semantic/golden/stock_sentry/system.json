@@ -1,0 +1,1821 @@
+{
+  "name": "sentry_pipeline",
+  "launch_graph": {
+    "root": {
+      "file_path": "/workspace/packages/src/sentry_pipeline/launch/sentry_pipeline.launch.py",
+      "package": "sentry_pipeline",
+      "arguments": [],
+      "nodes": [
+        {
+          "package": "sentry_pipeline",
+          "executable": "sentry_pipeline::ImuNode",
+          "name": "imu_node",
+          "namespace": null,
+          "parameters": {},
+          "parameter_files": [],
+          "remappings": [],
+          "condition": null,
+          "condition_result": null,
+          "is_component": true,
+          "composable_container": "sentry_pipeline_container",
+          "environment": {},
+          "output": null,
+          "respawn": false,
+          "respawn_delay": null,
+          "arguments": []
+        },
+        {
+          "package": "sentry_pipeline",
+          "executable": "sentry_pipeline::LidarNode",
+          "name": "lidar_node",
+          "namespace": null,
+          "parameters": {},
+          "parameter_files": [],
+          "remappings": [],
+          "condition": null,
+          "condition_result": null,
+          "is_component": true,
+          "composable_container": "sentry_pipeline_container",
+          "environment": {},
+          "output": null,
+          "respawn": false,
+          "respawn_delay": null,
+          "arguments": []
+        },
+        {
+          "package": "sentry_pipeline",
+          "executable": "sentry_pipeline::CameraNode",
+          "name": "camera_node",
+          "namespace": null,
+          "parameters": {},
+          "parameter_files": [],
+          "remappings": [],
+          "condition": null,
+          "condition_result": null,
+          "is_component": true,
+          "composable_container": "sentry_pipeline_container",
+          "environment": {},
+          "output": null,
+          "respawn": false,
+          "respawn_delay": null,
+          "arguments": []
+        },
+        {
+          "package": "sentry_pipeline",
+          "executable": "sentry_pipeline::FusionNode",
+          "name": "fusion_node",
+          "namespace": null,
+          "parameters": {},
+          "parameter_files": [],
+          "remappings": [],
+          "condition": null,
+          "condition_result": null,
+          "is_component": true,
+          "composable_container": "sentry_pipeline_container",
+          "environment": {},
+          "output": null,
+          "respawn": false,
+          "respawn_delay": null,
+          "arguments": []
+        },
+        {
+          "package": "sentry_pipeline",
+          "executable": "sentry_pipeline::DetectorNode",
+          "name": "detector_node",
+          "namespace": null,
+          "parameters": {},
+          "parameter_files": [],
+          "remappings": [],
+          "condition": null,
+          "condition_result": null,
+          "is_component": true,
+          "composable_container": "sentry_pipeline_container",
+          "environment": {},
+          "output": null,
+          "respawn": false,
+          "respawn_delay": null,
+          "arguments": []
+        },
+        {
+          "package": "sentry_pipeline",
+          "executable": "sentry_pipeline::PlannerNode",
+          "name": "planner_node",
+          "namespace": null,
+          "parameters": {},
+          "parameter_files": [],
+          "remappings": [],
+          "condition": null,
+          "condition_result": null,
+          "is_component": true,
+          "composable_container": "sentry_pipeline_container",
+          "environment": {},
+          "output": null,
+          "respawn": false,
+          "respawn_delay": null,
+          "arguments": []
+        },
+        {
+          "package": "sentry_pipeline",
+          "executable": "sentry_pipeline::ControllerNode",
+          "name": "controller_node",
+          "namespace": null,
+          "parameters": {},
+          "parameter_files": [],
+          "remappings": [],
+          "condition": null,
+          "condition_result": null,
+          "is_component": true,
+          "composable_container": "sentry_pipeline_container",
+          "environment": {},
+          "output": null,
+          "respawn": false,
+          "respawn_delay": null,
+          "arguments": []
+        },
+        {
+          "package": "sentry_pipeline",
+          "executable": "sentry_pipeline::ActuatorSinkNode",
+          "name": "actuator_sink_node",
+          "namespace": null,
+          "parameters": {},
+          "parameter_files": [],
+          "remappings": [],
+          "condition": null,
+          "condition_result": null,
+          "is_component": true,
+          "composable_container": "sentry_pipeline_container",
+          "environment": {},
+          "output": null,
+          "respawn": false,
+          "respawn_delay": null,
+          "arguments": []
+        },
+        {
+          "package": "sentry_pipeline",
+          "executable": "sentry_pipeline::DiagnosticsSinkNode",
+          "name": "diagnostics_sink_node",
+          "namespace": null,
+          "parameters": {},
+          "parameter_files": [],
+          "remappings": [],
+          "condition": null,
+          "condition_result": null,
+          "is_component": true,
+          "composable_container": "sentry_pipeline_container",
+          "environment": {},
+          "output": null,
+          "respawn": false,
+          "respawn_delay": null,
+          "arguments": []
+        }
+      ],
+      "includes": [],
+      "groups": [],
+      "errors": [],
+      "set_parameters": [],
+      "set_environment": [],
+      "set_configurations": [],
+      "execute_processes": []
+    },
+    "all_nodes": [
+      {
+        "package": "sentry_pipeline",
+        "executable": "sentry_pipeline::ImuNode",
+        "name": "imu_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": null,
+        "is_component": true,
+        "composable_container": "sentry_pipeline_container",
+        "environment": {},
+        "output": null,
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": []
+      },
+      {
+        "package": "sentry_pipeline",
+        "executable": "sentry_pipeline::LidarNode",
+        "name": "lidar_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": null,
+        "is_component": true,
+        "composable_container": "sentry_pipeline_container",
+        "environment": {},
+        "output": null,
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": []
+      },
+      {
+        "package": "sentry_pipeline",
+        "executable": "sentry_pipeline::CameraNode",
+        "name": "camera_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": null,
+        "is_component": true,
+        "composable_container": "sentry_pipeline_container",
+        "environment": {},
+        "output": null,
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": []
+      },
+      {
+        "package": "sentry_pipeline",
+        "executable": "sentry_pipeline::FusionNode",
+        "name": "fusion_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": null,
+        "is_component": true,
+        "composable_container": "sentry_pipeline_container",
+        "environment": {},
+        "output": null,
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": []
+      },
+      {
+        "package": "sentry_pipeline",
+        "executable": "sentry_pipeline::DetectorNode",
+        "name": "detector_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": null,
+        "is_component": true,
+        "composable_container": "sentry_pipeline_container",
+        "environment": {},
+        "output": null,
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": []
+      },
+      {
+        "package": "sentry_pipeline",
+        "executable": "sentry_pipeline::PlannerNode",
+        "name": "planner_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": null,
+        "is_component": true,
+        "composable_container": "sentry_pipeline_container",
+        "environment": {},
+        "output": null,
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": []
+      },
+      {
+        "package": "sentry_pipeline",
+        "executable": "sentry_pipeline::ControllerNode",
+        "name": "controller_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": null,
+        "is_component": true,
+        "composable_container": "sentry_pipeline_container",
+        "environment": {},
+        "output": null,
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": []
+      },
+      {
+        "package": "sentry_pipeline",
+        "executable": "sentry_pipeline::ActuatorSinkNode",
+        "name": "actuator_sink_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": null,
+        "is_component": true,
+        "composable_container": "sentry_pipeline_container",
+        "environment": {},
+        "output": null,
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": []
+      },
+      {
+        "package": "sentry_pipeline",
+        "executable": "sentry_pipeline::DiagnosticsSinkNode",
+        "name": "diagnostics_sink_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": null,
+        "is_component": true,
+        "composable_container": "sentry_pipeline_container",
+        "environment": {},
+        "output": null,
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": []
+      }
+    ],
+    "context": {
+      "parameters": {},
+      "environment": {},
+      "launch_configurations": {}
+    }
+  },
+  "nodes": {
+    "imu_node": {
+      "name": "imu_node",
+      "class_name": "ImuNode",
+      "package": "sentry_pipeline",
+      "source_file": "/workspace/packages/src/sentry_pipeline/src/imu_node.cpp",
+      "header_file": "/workspace/packages/src/sentry_pipeline/include/sentry_pipeline/imu_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": true,
+      "callbacks": [
+        {
+          "name": "timer_callback",
+          "parameters": [],
+          "publishers_used": [
+            "/sentry/imu"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "busy_us_"
+          ],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [
+        {
+          "period_ms": 5.0,
+          "callback": "timer_callback",
+          "callback_group": "default_group",
+          "member_variable": "timer_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "offset_ms": 0.0
+        }
+      ],
+      "subscribers": [],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "/sentry/imu",
+          "message_type": "sensor_msgs::msg::Imu",
+          "qos_depth": null,
+          "member_variable": "imu_pub_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "rate_hz",
+          "type": "double",
+          "default_value": 200.0,
+          "description": null
+        },
+        {
+          "name": "qos_depth",
+          "type": "int64_t",
+          "default_value": 10,
+          "description": null
+        },
+        {
+          "name": "qos_reliability",
+          "type": "string",
+          "default_value": "reliable",
+          "description": null
+        },
+        {
+          "name": "busy_us",
+          "type": "int64_t",
+          "default_value": 200,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "busy_us_",
+        "imu_pub_",
+        "timer_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "unbound_timers": []
+    },
+    "lidar_node": {
+      "name": "lidar_node",
+      "class_name": "LidarNode",
+      "package": "sentry_pipeline",
+      "source_file": "/workspace/packages/src/sentry_pipeline/src/lidar_node.cpp",
+      "header_file": "/workspace/packages/src/sentry_pipeline/include/sentry_pipeline/lidar_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": true,
+      "callbacks": [
+        {
+          "name": "timer_callback",
+          "parameters": [],
+          "publishers_used": [
+            "/sentry/scan"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "busy_us_"
+          ],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [
+        {
+          "period_ms": 100.0,
+          "callback": "timer_callback",
+          "callback_group": "default_group",
+          "member_variable": "timer_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "offset_ms": 0.0
+        }
+      ],
+      "subscribers": [],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "/sentry/scan",
+          "message_type": "sensor_msgs::msg::LaserScan",
+          "qos_depth": null,
+          "member_variable": "scan_pub_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "rate_hz",
+          "type": "double",
+          "default_value": 10.0,
+          "description": null
+        },
+        {
+          "name": "qos_depth",
+          "type": "int64_t",
+          "default_value": 10,
+          "description": null
+        },
+        {
+          "name": "qos_reliability",
+          "type": "string",
+          "default_value": "reliable",
+          "description": null
+        },
+        {
+          "name": "busy_us",
+          "type": "int64_t",
+          "default_value": 500,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "busy_us_",
+        "scan_pub_",
+        "timer_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "unbound_timers": []
+    },
+    "camera_node": {
+      "name": "camera_node",
+      "class_name": "CameraNode",
+      "package": "sentry_pipeline",
+      "source_file": "/workspace/packages/src/sentry_pipeline/src/camera_node.cpp",
+      "header_file": "/workspace/packages/src/sentry_pipeline/include/sentry_pipeline/camera_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": true,
+      "callbacks": [
+        {
+          "name": "timer_callback",
+          "parameters": [],
+          "publishers_used": [
+            "/sentry/image"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "busy_us_",
+            "payload_size_"
+          ],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [
+        {
+          "period_ms": 40.0,
+          "callback": "timer_callback",
+          "callback_group": "default_group",
+          "member_variable": "timer_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "offset_ms": 0.0
+        }
+      ],
+      "subscribers": [],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "/sentry/image",
+          "message_type": "sensor_msgs::msg::Image",
+          "qos_depth": null,
+          "member_variable": "image_pub_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "rate_hz",
+          "type": "double",
+          "default_value": 25.0,
+          "description": null
+        },
+        {
+          "name": "qos_depth",
+          "type": "int64_t",
+          "default_value": 5,
+          "description": null
+        },
+        {
+          "name": "qos_reliability",
+          "type": "string",
+          "default_value": "best_effort",
+          "description": null
+        },
+        {
+          "name": "busy_us",
+          "type": "int64_t",
+          "default_value": 300,
+          "description": null
+        },
+        {
+          "name": "payload_size",
+          "type": "int64_t",
+          "default_value": 64,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "busy_us_",
+        "payload_size_",
+        "image_pub_",
+        "timer_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "unbound_timers": []
+    },
+    "fusion_node": {
+      "name": "fusion_node",
+      "class_name": "FusionNode",
+      "package": "sentry_pipeline",
+      "source_file": "/workspace/packages/src/sentry_pipeline/src/fusion_node.cpp",
+      "header_file": "/workspace/packages/src/sentry_pipeline/include/sentry_pipeline/fusion_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": true,
+      "callbacks": [
+        {
+          "name": "imu_callback",
+          "parameters": [
+            {
+              "name": "msg",
+              "type": "const std::shared_ptr<sensor_msgs::msg::Imu_<std::allocator<void>>>"
+            }
+          ],
+          "publishers_used": [
+            "/sentry/state"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "busy_us_"
+          ],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        },
+        {
+          "name": "scan_callback",
+          "parameters": [
+            {
+              "name": "msg",
+              "type": "const std::shared_ptr<sensor_msgs::msg::LaserScan_<std::allocator<void>>>"
+            }
+          ],
+          "publishers_used": [
+            "/sentry/state"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "busy_us_"
+          ],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [],
+      "subscribers": [
+        {
+          "topic": "/sentry/imu",
+          "message_type": "sensor_msgs::msg::Imu",
+          "callback": "imu_callback",
+          "qos_depth": null,
+          "callback_group": "default_group",
+          "member_variable": "imu_sub_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        },
+        {
+          "topic": "/sentry/scan",
+          "message_type": "sensor_msgs::msg::LaserScan",
+          "callback": "scan_callback",
+          "qos_depth": null,
+          "callback_group": "default_group",
+          "member_variable": "scan_sub_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "/sentry/state",
+          "message_type": "custom_interfaces::msg::FusedState",
+          "qos_depth": null,
+          "member_variable": "state_pub_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "qos_depth",
+          "type": "int64_t",
+          "default_value": 10,
+          "description": null
+        },
+        {
+          "name": "qos_reliability",
+          "type": "string",
+          "default_value": "reliable",
+          "description": null
+        },
+        {
+          "name": "busy_us",
+          "type": "int64_t",
+          "default_value": 500,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "busy_us_",
+        "state_pub_",
+        "imu_sub_",
+        "scan_sub_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "unbound_timers": []
+    },
+    "detector_node": {
+      "name": "detector_node",
+      "class_name": "DetectorNode",
+      "package": "sentry_pipeline",
+      "source_file": "/workspace/packages/src/sentry_pipeline/src/detector_node.cpp",
+      "header_file": "/workspace/packages/src/sentry_pipeline/include/sentry_pipeline/detector_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": true,
+      "callbacks": [
+        {
+          "name": "image_callback",
+          "parameters": [
+            {
+              "name": "msg",
+              "type": "const std::shared_ptr<sensor_msgs::msg::Image_<std::allocator<void>>>"
+            }
+          ],
+          "publishers_used": [
+            "/sentry/detections"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "busy_us_",
+            "payload_size_"
+          ],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [],
+      "subscribers": [
+        {
+          "topic": "/sentry/image",
+          "message_type": "sensor_msgs::msg::Image",
+          "callback": "image_callback",
+          "qos_depth": null,
+          "callback_group": "default_group",
+          "member_variable": "image_sub_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "/sentry/detections",
+          "message_type": "custom_interfaces::msg::Detections",
+          "qos_depth": null,
+          "member_variable": "detections_pub_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "qos_depth",
+          "type": "int64_t",
+          "default_value": 5,
+          "description": null
+        },
+        {
+          "name": "qos_reliability_image",
+          "type": "string",
+          "default_value": "best_effort",
+          "description": null
+        },
+        {
+          "name": "qos_reliability_detections",
+          "type": "string",
+          "default_value": "reliable",
+          "description": null
+        },
+        {
+          "name": "busy_us",
+          "type": "int64_t",
+          "default_value": 8000,
+          "description": null
+        },
+        {
+          "name": "payload_size",
+          "type": "int64_t",
+          "default_value": 32,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "busy_us_",
+        "payload_size_",
+        "detections_pub_",
+        "image_sub_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "unbound_timers": []
+    },
+    "planner_node": {
+      "name": "planner_node",
+      "class_name": "PlannerNode",
+      "package": "sentry_pipeline",
+      "source_file": "/workspace/packages/src/sentry_pipeline/src/planner_node.cpp",
+      "header_file": "/workspace/packages/src/sentry_pipeline/include/sentry_pipeline/planner_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": true,
+      "callbacks": [
+        {
+          "name": "state_callback",
+          "parameters": [
+            {
+              "name": "msg",
+              "type": "const std::shared_ptr<custom_interfaces::msg::FusedState_<std::allocator<void>>>"
+            }
+          ],
+          "publishers_used": [],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        },
+        {
+          "name": "detections_callback",
+          "parameters": [
+            {
+              "name": "msg",
+              "type": "const std::shared_ptr<custom_interfaces::msg::Detections_<std::allocator<void>>>"
+            }
+          ],
+          "publishers_used": [],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        },
+        {
+          "name": "timer_callback",
+          "parameters": [],
+          "publishers_used": [
+            "/sentry/plan"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "busy_us_",
+            "payload_size_"
+          ],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [
+        {
+          "period_ms": 20.0,
+          "callback": "timer_callback",
+          "callback_group": "default_group",
+          "member_variable": "timer_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "offset_ms": 0.0
+        }
+      ],
+      "subscribers": [
+        {
+          "topic": "/sentry/state",
+          "message_type": "custom_interfaces::msg::FusedState",
+          "callback": "state_callback",
+          "qos_depth": null,
+          "callback_group": "default_group",
+          "member_variable": "state_sub_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        },
+        {
+          "topic": "/sentry/detections",
+          "message_type": "custom_interfaces::msg::Detections",
+          "callback": "detections_callback",
+          "qos_depth": null,
+          "callback_group": "default_group",
+          "member_variable": "detections_sub_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "/sentry/plan",
+          "message_type": "custom_interfaces::msg::Plan",
+          "qos_depth": null,
+          "member_variable": "plan_pub_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "rate_hz",
+          "type": "double",
+          "default_value": 50.0,
+          "description": null
+        },
+        {
+          "name": "qos_depth",
+          "type": "int64_t",
+          "default_value": 10,
+          "description": null
+        },
+        {
+          "name": "qos_reliability",
+          "type": "string",
+          "default_value": "reliable",
+          "description": null
+        },
+        {
+          "name": "busy_us",
+          "type": "int64_t",
+          "default_value": 1000,
+          "description": null
+        },
+        {
+          "name": "payload_size",
+          "type": "int64_t",
+          "default_value": 16,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "busy_us_",
+        "payload_size_",
+        "plan_pub_",
+        "state_sub_",
+        "detections_sub_",
+        "timer_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "unbound_timers": []
+    },
+    "controller_node": {
+      "name": "controller_node",
+      "class_name": "ControllerNode",
+      "package": "sentry_pipeline",
+      "source_file": "/workspace/packages/src/sentry_pipeline/src/controller_node.cpp",
+      "header_file": "/workspace/packages/src/sentry_pipeline/include/sentry_pipeline/controller_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": true,
+      "callbacks": [
+        {
+          "name": "plan_callback",
+          "parameters": [
+            {
+              "name": "msg",
+              "type": "const std::shared_ptr<custom_interfaces::msg::Plan_<std::allocator<void>>>"
+            }
+          ],
+          "publishers_used": [
+            "/sentry/cmd"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "busy_us_"
+          ],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [],
+      "subscribers": [
+        {
+          "topic": "/sentry/plan",
+          "message_type": "custom_interfaces::msg::Plan",
+          "callback": "plan_callback",
+          "qos_depth": null,
+          "callback_group": "default_group",
+          "member_variable": "plan_sub_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "/sentry/cmd",
+          "message_type": "geometry_msgs::msg::Twist",
+          "qos_depth": null,
+          "member_variable": "cmd_pub_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "qos_depth",
+          "type": "int64_t",
+          "default_value": 10,
+          "description": null
+        },
+        {
+          "name": "qos_reliability",
+          "type": "string",
+          "default_value": "reliable",
+          "description": null
+        },
+        {
+          "name": "busy_us",
+          "type": "int64_t",
+          "default_value": 300,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "busy_us_",
+        "cmd_pub_",
+        "plan_sub_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "unbound_timers": []
+    },
+    "actuator_sink_node": {
+      "name": "actuator_sink_node",
+      "class_name": "ActuatorSinkNode",
+      "package": "sentry_pipeline",
+      "source_file": "/workspace/packages/src/sentry_pipeline/src/actuator_sink_node.cpp",
+      "header_file": "/workspace/packages/src/sentry_pipeline/include/sentry_pipeline/actuator_sink_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": true,
+      "callbacks": [
+        {
+          "name": "cmd_callback",
+          "parameters": [
+            {
+              "name": "msg",
+              "type": "const std::shared_ptr<geometry_msgs::msg::Twist_<std::allocator<void>>>"
+            }
+          ],
+          "publishers_used": [],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "busy_us_"
+          ],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [],
+      "subscribers": [
+        {
+          "topic": "/sentry/cmd",
+          "message_type": "geometry_msgs::msg::Twist",
+          "callback": "cmd_callback",
+          "qos_depth": null,
+          "callback_group": "default_group",
+          "member_variable": "cmd_sub_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "qos_depth",
+          "type": "int64_t",
+          "default_value": 10,
+          "description": null
+        },
+        {
+          "name": "qos_reliability",
+          "type": "string",
+          "default_value": "reliable",
+          "description": null
+        },
+        {
+          "name": "busy_us",
+          "type": "int64_t",
+          "default_value": 50,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "busy_us_",
+        "cmd_sub_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "unbound_timers": []
+    },
+    "diagnostics_sink_node": {
+      "name": "diagnostics_sink_node",
+      "class_name": "DiagnosticsSinkNode",
+      "package": "sentry_pipeline",
+      "source_file": "/workspace/packages/src/sentry_pipeline/src/diagnostics_sink_node.cpp",
+      "header_file": "/workspace/packages/src/sentry_pipeline/include/sentry_pipeline/diagnostics_sink_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": true,
+      "callbacks": [
+        {
+          "name": "detections_callback",
+          "parameters": [
+            {
+              "name": "msg",
+              "type": "const std::shared_ptr<custom_interfaces::msg::Detections_<std::allocator<void>>>"
+            }
+          ],
+          "publishers_used": [],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "busy_us_"
+          ],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": []
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [],
+      "subscribers": [
+        {
+          "topic": "/sentry/detections",
+          "message_type": "custom_interfaces::msg::Detections",
+          "callback": "detections_callback",
+          "qos_depth": null,
+          "callback_group": "default_group",
+          "member_variable": "detections_sub_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": null,
+          "qos_durability": null,
+          "qos_history": null,
+          "qos_deadline_ms": null,
+          "topic_dynamic": false
+        }
+      ],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "qos_depth",
+          "type": "int64_t",
+          "default_value": 5,
+          "description": null
+        },
+        {
+          "name": "qos_reliability",
+          "type": "string",
+          "default_value": "best_effort",
+          "description": null
+        },
+        {
+          "name": "busy_us",
+          "type": "int64_t",
+          "default_value": 50,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "busy_us_",
+        "detections_sub_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "unbound_timers": []
+    }
+  },
+  "communication": {
+    "topics": [
+      {
+        "topic": "/sentry/cmd",
+        "message_type": "geometry_msgs::msg::Twist",
+        "publishers": [
+          "controller_node"
+        ],
+        "subscribers": [
+          "actuator_sink_node"
+        ],
+        "fields": [
+          {
+            "type": "Vector3",
+            "name": "linear"
+          },
+          {
+            "type": "Vector3",
+            "name": "angular"
+          }
+        ],
+        "after_delay_ns": null
+      },
+      {
+        "topic": "/sentry/detections",
+        "message_type": "custom_interfaces::msg::Detections",
+        "publishers": [
+          "detector_node"
+        ],
+        "subscribers": [
+          "planner_node",
+          "diagnostics_sink_node"
+        ],
+        "fields": [
+          {
+            "type": "std_msgs/Header",
+            "name": "header"
+          },
+          {
+            "type": "uint32",
+            "name": "count"
+          },
+          {
+            "type": "float64[]",
+            "name": "boxes"
+          }
+        ],
+        "after_delay_ns": null
+      },
+      {
+        "topic": "/sentry/image",
+        "message_type": "sensor_msgs::msg::Image",
+        "publishers": [
+          "camera_node"
+        ],
+        "subscribers": [
+          "detector_node"
+        ],
+        "fields": [
+          {
+            "type": "std_msgs/Header",
+            "name": "header"
+          },
+          {
+            "type": "uint32",
+            "name": "height"
+          },
+          {
+            "type": "uint32",
+            "name": "width"
+          },
+          {
+            "type": "string",
+            "name": "encoding"
+          },
+          {
+            "type": "uint8",
+            "name": "is_bigendian"
+          },
+          {
+            "type": "uint32",
+            "name": "step"
+          },
+          {
+            "type": "uint8[]",
+            "name": "data"
+          }
+        ],
+        "after_delay_ns": null
+      },
+      {
+        "topic": "/sentry/imu",
+        "message_type": "sensor_msgs::msg::Imu",
+        "publishers": [
+          "imu_node"
+        ],
+        "subscribers": [
+          "fusion_node"
+        ],
+        "fields": [
+          {
+            "type": "std_msgs/Header",
+            "name": "header"
+          },
+          {
+            "type": "geometry_msgs/Quaternion",
+            "name": "orientation"
+          },
+          {
+            "type": "float64[9]",
+            "name": "orientation_covariance"
+          },
+          {
+            "type": "geometry_msgs/Vector3",
+            "name": "angular_velocity"
+          },
+          {
+            "type": "float64[9]",
+            "name": "angular_velocity_covariance"
+          },
+          {
+            "type": "geometry_msgs/Vector3",
+            "name": "linear_acceleration"
+          },
+          {
+            "type": "float64[9]",
+            "name": "linear_acceleration_covariance"
+          }
+        ],
+        "after_delay_ns": null
+      },
+      {
+        "topic": "/sentry/plan",
+        "message_type": "custom_interfaces::msg::Plan",
+        "publishers": [
+          "planner_node"
+        ],
+        "subscribers": [
+          "controller_node"
+        ],
+        "fields": [
+          {
+            "type": "std_msgs/Header",
+            "name": "header"
+          },
+          {
+            "type": "float64[]",
+            "name": "waypoints"
+          }
+        ],
+        "after_delay_ns": null
+      },
+      {
+        "topic": "/sentry/scan",
+        "message_type": "sensor_msgs::msg::LaserScan",
+        "publishers": [
+          "lidar_node"
+        ],
+        "subscribers": [
+          "fusion_node"
+        ],
+        "fields": [
+          {
+            "type": "std_msgs/Header",
+            "name": "header"
+          },
+          {
+            "type": "float32",
+            "name": "angle_min"
+          },
+          {
+            "type": "float32",
+            "name": "angle_max"
+          },
+          {
+            "type": "float32",
+            "name": "angle_increment"
+          },
+          {
+            "type": "float32",
+            "name": "time_increment"
+          },
+          {
+            "type": "float32",
+            "name": "scan_time"
+          },
+          {
+            "type": "float32",
+            "name": "range_min"
+          },
+          {
+            "type": "float32",
+            "name": "range_max"
+          },
+          {
+            "type": "float32[]",
+            "name": "ranges"
+          },
+          {
+            "type": "float32[]",
+            "name": "intensities"
+          }
+        ],
+        "after_delay_ns": null
+      },
+      {
+        "topic": "/sentry/state",
+        "message_type": "custom_interfaces::msg::FusedState",
+        "publishers": [
+          "fusion_node"
+        ],
+        "subscribers": [
+          "planner_node"
+        ],
+        "fields": [
+          {
+            "type": "std_msgs/Header",
+            "name": "header"
+          },
+          {
+            "type": "float64[6]",
+            "name": "state"
+          }
+        ],
+        "after_delay_ns": null
+      }
+    ],
+    "services": [],
+    "actions": []
+  },
+  "parameter_files": {},
+  "schema_version": 3,
+  "diagnostics": [
+    {
+      "code": "RCLLF-H000",
+      "node": "imu_node",
+      "topic": "/sentry/imu",
+      "message": "publisher '/sentry/imu' on node 'imu_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "lidar_node",
+      "topic": "/sentry/scan",
+      "message": "publisher '/sentry/scan' on node 'lidar_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "camera_node",
+      "topic": "/sentry/image",
+      "message": "publisher '/sentry/image' on node 'camera_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "fusion_node",
+      "topic": "/sentry/imu",
+      "message": "subscription '/sentry/imu' on node 'fusion_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "fusion_node",
+      "topic": "/sentry/scan",
+      "message": "subscription '/sentry/scan' on node 'fusion_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "fusion_node",
+      "topic": "/sentry/state",
+      "message": "publisher '/sentry/state' on node 'fusion_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "detector_node",
+      "topic": "/sentry/image",
+      "message": "subscription '/sentry/image' on node 'detector_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "detector_node",
+      "topic": "/sentry/detections",
+      "message": "publisher '/sentry/detections' on node 'detector_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "planner_node",
+      "topic": "/sentry/state",
+      "message": "subscription '/sentry/state' on node 'planner_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "planner_node",
+      "topic": "/sentry/detections",
+      "message": "subscription '/sentry/detections' on node 'planner_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "planner_node",
+      "topic": "/sentry/plan",
+      "message": "publisher '/sentry/plan' on node 'planner_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "controller_node",
+      "topic": "/sentry/plan",
+      "message": "subscription '/sentry/plan' on node 'controller_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "controller_node",
+      "topic": "/sentry/cmd",
+      "message": "publisher '/sentry/cmd' on node 'controller_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "actuator_sink_node",
+      "topic": "/sentry/cmd",
+      "message": "subscription '/sentry/cmd' on node 'actuator_sink_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    },
+    {
+      "code": "RCLLF-H000",
+      "node": "diagnostics_sink_node",
+      "topic": "/sentry/detections",
+      "message": "subscription '/sentry/detections' on node 'diagnostics_sink_node': QoS reliability could not be determined during analysis (unrecognized QoS expression) \u2014 treat the effective reliability as unknown, not safe."
+    }
+  ],
+  "lf_bench_patch": {
+    "scenario": "default",
+    "patched_fields": {
+      "nodes.imu_node.timers[0].period_ms": {
+        "scenario_key": "nodes.imu_node.rate_hz",
+        "value": 200.0
+      },
+      "nodes.lidar_node.timers[0].period_ms": {
+        "scenario_key": "nodes.lidar_node.rate_hz",
+        "value": 10.0
+      },
+      "nodes.camera_node.timers[0].period_ms": {
+        "scenario_key": "nodes.camera_node.rate_hz",
+        "value": 25.0
+      },
+      "nodes.planner_node.timers[0].period_ms": {
+        "scenario_key": "nodes.planner_node.rate_hz",
+        "value": 50.0
+      }
+    }
+  },
+  "component_instances": [
+    {
+      "package": "sentry_pipeline",
+      "plugin_class": "ImuNode",
+      "binding_key": "ImuNode",
+      "node_name": "imu_node",
+      "namespace": ""
+    },
+    {
+      "package": "sentry_pipeline",
+      "plugin_class": "LidarNode",
+      "binding_key": "LidarNode",
+      "node_name": "lidar_node",
+      "namespace": ""
+    },
+    {
+      "package": "sentry_pipeline",
+      "plugin_class": "CameraNode",
+      "binding_key": "CameraNode",
+      "node_name": "camera_node",
+      "namespace": ""
+    },
+    {
+      "package": "sentry_pipeline",
+      "plugin_class": "FusionNode",
+      "binding_key": "FusionNode",
+      "node_name": "fusion_node",
+      "namespace": ""
+    },
+    {
+      "package": "sentry_pipeline",
+      "plugin_class": "DetectorNode",
+      "binding_key": "DetectorNode",
+      "node_name": "detector_node",
+      "namespace": ""
+    },
+    {
+      "package": "sentry_pipeline",
+      "plugin_class": "PlannerNode",
+      "binding_key": "PlannerNode",
+      "node_name": "planner_node",
+      "namespace": ""
+    },
+    {
+      "package": "sentry_pipeline",
+      "plugin_class": "ControllerNode",
+      "binding_key": "ControllerNode",
+      "node_name": "controller_node",
+      "namespace": ""
+    },
+    {
+      "package": "sentry_pipeline",
+      "plugin_class": "ActuatorSinkNode",
+      "binding_key": "ActuatorSinkNode",
+      "node_name": "actuator_sink_node",
+      "namespace": ""
+    },
+    {
+      "package": "sentry_pipeline",
+      "plugin_class": "DiagnosticsSinkNode",
+      "binding_key": "DiagnosticsSinkNode",
+      "node_name": "diagnostics_sink_node",
+      "namespace": ""
+    }
+  ]
+}

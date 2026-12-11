@@ -1,0 +1,12 @@
+<!-- Test: LoadComposableNodes loading components into an existing container. -->
+<launch>
+  <node_container pkg="rclcpp_components" exec="component_container" name="shared_container" namespace=""/>
+
+  <load_composable_node target="shared_container">
+    <composable_node pkg="composition" plugin="composition::Talker" name="loaded_talker">
+      <param name="frequency" value="5.0" type="double"/>
+      <remap from="/chatter" to="/loaded_topic"/>
+    </composable_node>
+    <composable_node pkg="composition" plugin="composition::Listener" name="loaded_listener"/>
+  </load_composable_node>
+</launch>

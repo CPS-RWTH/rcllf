@@ -1,0 +1,6 @@
+<!-- Test: let (SetLaunchConfiguration) setting launch-level variables. -->
+<launch>
+  <arg name="base_name" default="robot"/>
+  <let name="full_name" value="robot_node"/>
+  <node pkg="demo_nodes_cpp" exec="talker" name="config_talker"/>
+</launch>

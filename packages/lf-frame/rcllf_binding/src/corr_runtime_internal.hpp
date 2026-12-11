@@ -257,6 +257,11 @@ bool test_hook_intercept(
   uint32_t edge, const Gid & gid, uint64_t ordinal, const std::shared_ptr<void> & message,
   const rclcpp::MessageInfo & info);
 #endif
+#ifdef RCLLF_CORR_TEST_HOOKS
+void test_skip_predict(const Gid & gid, uint64_t ordinal, std::vector<uint32_t> * edges);
+#else
+inline void test_skip_predict(const Gid &, uint64_t, std::vector<uint32_t> *) {}
+#endif
 }  // namespace corr_rt
 }  // namespace rcllf_binding
 

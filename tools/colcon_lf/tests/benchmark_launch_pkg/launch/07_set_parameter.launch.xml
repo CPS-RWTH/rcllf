@@ -1,0 +1,6 @@
+<!-- Test: SetParameter setting global parameters. -->
+<launch>
+  <set_parameter name="use_sim_time" value="true"/>
+  <set_parameter name="global_rate" value="20.0"/>
+  <node pkg="demo_nodes_cpp" exec="talker" name="param_talker"/>
+</launch>

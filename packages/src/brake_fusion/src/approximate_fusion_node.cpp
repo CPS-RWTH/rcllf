@@ -65,14 +65,14 @@ ApproximateFusionNode::ApproximateFusionNode(const rclcpp::NodeOptions & options
   // (200 ms stall) after its older stamp, at queue 9 and at an unbounded
   // queue alike (only a queue of 3 evicts it, and 3 overflows on one lost
   // camera sample). In stock ROS 2 the stall shows as a /fused/range gap
-  // past kFusedApproxDeadline, which is what reports it (test_retune.py).
+  // past kFusedApproxDeadline, which is what reports it.
   // rcllf runs deadline handlers per missing message only, so there the lost
   // tracks report it at this node's input, not the fused gap downstream.
   // Pairing parameters (a review finding), set explicitly so a
   // message_filters default change cannot move them silently:
   //   age penalty 0.1 and no maximum interval. These are the values every
   //   recorded t2 run used. Replaying the recorded arrivals of 50 runs
-  //   through the k7 port (scripts/replay_sync.py)
+  //   through a port of the ApproximateTime policy
   //   reproduces all their pairs. For rcllf (27 runs, logical stamps on a
   //   10 ms track grid) every pair is at most 10 ms apart and the pairs are
   //   the same for an age penalty 0..5 and any maximum interval of at least

@@ -1,0 +1,17 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+
+timestamp: '20260925_110253'
+mode: stock-single
+scenario: default
+duration: 5.0
+system: sentry_pipeline
+label: ''
+hostname: ''
+repeat_index: 0
+started_at: '2026-09-25T11:02:53.520074Z'
+ended_at: '2026-09-25T11:03:05.862770Z'
+events_discarded: 0
+resolved_model_hash: sha256:b86d09304a01c15772ba635ac2150c9d6913bb3f912bf8c26a6c1771abbef3b4
+resolved_model_claim_status: partial
+trace_manifest: trace_manifest.json

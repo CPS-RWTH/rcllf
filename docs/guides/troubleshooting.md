@@ -102,8 +102,8 @@ ROS_DOMAIN_ID=37 docker compose run --rm dev
 ### `colcon lf-analyze` fails with `Unresolved include` or a libclang error
 
 ```text
-  Unresolved include: node 'aeb_sim' (source .../src/aeb_mujoco_sim_node.cpp): 'mujoco/mujoco.h' not found, included from .../aeb_mujoco_sim_node.hpp:18
-  Error: node 'aeb_sim' (source .../src/aeb_mujoco_sim_node.cpp) has unresolved include(s) 'mujoco/mujoco.h', so timers, publishers or subscriptions can be missing from the analysis. Make the headers reachable (build the package with -DCMAKE_EXPORT_COMPILE_COMMANDS=ON, or install them under install/<pkg>/include) and re-run colcon lf-analyze.
+  Unresolved include: node 'exact_q1' (source .../src/exact_sync_node.cpp): 'sync_oracle_showcase/versions.hpp' not found, included from .../sync_oracle_showcase/sync_log.hpp:29
+  Error: node 'exact_q1' (source .../src/exact_sync_node.cpp) has unresolved include(s) 'sync_oracle_showcase/versions.hpp', so timers, publishers or subscriptions can be missing from the analysis. Make the headers reachable (build the package with -DCMAKE_EXPORT_COMPILE_COMMANDS=ON, or install them under install/<pkg>/include) and re-run colcon lf-analyze.
 ```
 
 **Cause:** The analyzer parses each node with libclang. When libclang cannot find a

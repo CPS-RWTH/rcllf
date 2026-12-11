@@ -1,5 +1,5 @@
 {
-  "packages/lf-frame/rcllf_binding/src/corr_runtime_api.cpp": 2013,
+  "packages/lf-frame/rcllf_binding/src/corr_runtime_api.cpp": 2011,
   "packages/lf-frame/rcllf_binding/src/external_input.cpp": 1978,
   "packages/lf-frame/rcllf_binding/src/ingress.cpp": 1563,
   "packages/lf-frame/rcllf_binding/src/node_binding.cpp": 1529,
@@ -10,6 +10,7 @@
   "packages/lf-frame/rcllf_binding/test/test_lifecycle_binding.cpp": 1847,
   "packages/lf-frame/rcllf_binding/test/test_publication_gate_startup.cpp": 1715,
   "packages/lf-frame/rcllf_binding/test/test_take_mode.cpp": 1673,
+  "scripts/ci/local_ci.py": 1529,
   "tools/colcon_lf/colcon_lf/generation/lf_gen_reactions.py": 1623,
   "tools/colcon_lf/colcon_lf/generation/lf_generator.py": 1594,
   "tools/colcon_lf/colcon_lf/launch_analysis/parser.py": 2244,

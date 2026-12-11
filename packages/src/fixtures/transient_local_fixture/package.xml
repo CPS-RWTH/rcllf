@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>transient_local_fixture</name>
-  <version>0.3.0</version>
+  <version>0.3.1</version>
   <description>A sample published in a constructor on a transient_local topic, replayed at the LF start tag (depth 1) or refused (other depths).</description>
   <maintainer email="harun.teper@cps.rwth-aachen.de">Harun Teper</maintainer>
   <license>Apache-2.0</license>

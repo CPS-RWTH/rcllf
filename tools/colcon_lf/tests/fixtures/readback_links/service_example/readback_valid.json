@@ -1,0 +1,269 @@
+{
+  "corr_edges": [],
+  "executable": "/workspace/packages/install/lf_generated_service_example_bringup/lib/lf_generated_service_example_bringup/Bringup",
+  "lf_reaction_graph": {
+    "available": true,
+    "classes": {
+      "__lf_gendelay_52929e88": 2,
+      "__lf_gendelay_83e78d20": 2,
+      "_serviceclientnode": 1,
+      "_serviceclientnode_defaultgroup": 6,
+      "_serviceservernode": 1,
+      "_serviceservernode_defaultgroup": 5
+    },
+    "classes_declared": {
+      "_serviceclientnode": {
+        "instances": 1,
+        "reactions": 1
+      },
+      "_serviceclientnode_defaultgroup": {
+        "instances": 1,
+        "reactions": 6
+      },
+      "_serviceservernode": {
+        "instances": 1,
+        "reactions": 1
+      },
+      "_serviceservernode_defaultgroup": {
+        "instances": 1,
+        "reactions": 5
+      }
+    },
+    "deadlines": [],
+    "delayed_connections": [
+      {
+        "after_ns": 1000000,
+        "class": "__lf_gendelay_52929e88",
+        "delay_reactor": "Bringup.delay",
+        "destinations": [
+          {
+            "port": "process_data_resp",
+            "reactor": "Bringup.service_example_service_client.default_group"
+          }
+        ],
+        "sources": [
+          "Bringup.service_example_service_server.default_group"
+        ]
+      },
+      {
+        "after_ns": 1000000,
+        "class": "__lf_gendelay_83e78d20",
+        "delay_reactor": "Bringup.delay",
+        "destinations": [
+          {
+            "port": "process_data_req",
+            "reactor": "Bringup.service_example_service_server.default_group"
+          }
+        ],
+        "sources": [
+          "Bringup.service_example_service_client.default_group"
+        ]
+      }
+    ],
+    "environments": 1,
+    "incomplete": [],
+    "links": [
+      {
+        "carrier": "lf",
+        "dst": "/service_example/service_server",
+        "dst_instance": "service_example_service_server",
+        "dst_port": "process_data_req",
+        "edge": -1,
+        "kind": "service request",
+        "name": "/service_example/process_data",
+        "src": "/service_example/service_client",
+        "src_instance": "service_example_service_client"
+      },
+      {
+        "carrier": "lf",
+        "dst": "/service_example/service_client",
+        "dst_instance": "service_example_service_client",
+        "dst_port": "process_data_resp",
+        "edge": -1,
+        "kind": "service response",
+        "name": "/service_example/process_data",
+        "src": "/service_example/service_server",
+        "src_instance": "service_example_service_server"
+      }
+    ],
+    "network_inputs": [],
+    "network_table": false,
+    "reactions_found": 17,
+    "reactors": 7,
+    "reactors_without_reaction": [
+      "Bringup"
+    ]
+  },
+  "lf_timers": {
+    "available": true,
+    "environments": 1,
+    "timers": [
+      {
+        "offset_ns": 1000000000,
+        "period_ns": 1000000000,
+        "reactions": 1
+      }
+    ],
+    "worker_thread_count": 4
+  },
+  "lf_workers": 4,
+  "pid": 5947,
+  "reactor_c_patches": [
+    "rcllf-reactor-c-patch:0002-reactor_common-defer-colliding-event-past-queued"
+  ],
+  "rid_entries": [
+    {
+      "callback_name": "handle_process_data",
+      "kind": "srv_server",
+      "node_class": "ServiceServerNode",
+      "period_ns": 0,
+      "reaction_id": 0,
+      "topic": "process_data"
+    },
+    {
+      "callback_name": "timer_callback",
+      "kind": "srv_send",
+      "node_class": "ServiceClientNode",
+      "period_ns": 1000000000,
+      "reaction_id": 1,
+      "topic": "process_data"
+    },
+    {
+      "callback_name": "process_data_response_callback",
+      "kind": "srv_client_cb",
+      "node_class": "ServiceClientNode",
+      "period_ns": 0,
+      "reaction_id": 2,
+      "topic": "process_data"
+    }
+  ],
+  "schema": "rcllf.readback/1",
+  "threads": [
+    {
+      "comm": "Bringup",
+      "lf_worker": true,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5947
+    },
+    {
+      "comm": "Bringup-ust",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5948
+    },
+    {
+      "comm": "Bringup-ust",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5949
+    },
+    {
+      "comm": "rcllf.startsig",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5951
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5952
+    },
+    {
+      "comm": "dds.shm.wdog",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5953
+    },
+    {
+      "comm": "dds.ev.0",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5954
+    },
+    {
+      "comm": "dds.udp.60160",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5955
+    },
+    {
+      "comm": "dds.udp.60150",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5956
+    },
+    {
+      "comm": "dds.shm.60161",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5957
+    },
+    {
+      "comm": "dds.udp.60161",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5958
+    },
+    {
+      "comm": "dds.asyn.0.0",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5959
+    },
+    {
+      "comm": "dds.shm.7000",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5960
+    },
+    {
+      "comm": "dds.udp.7000",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5961
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5962
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5963
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5964
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5965
+    }
+  ]
+}

@@ -24,7 +24,6 @@ from lf_eval.semantic import reader, schema
 from lf_eval.semantic.model import build_epochs
 from lf_eval.semantic.reader import read_ctf, read_run
 
-from ..dev_only import requires_golden
 from .golden_support import Golden
 
 CTF_GOLDEN = Path(__file__).parent / "golden" / "sentry_fixed_ctf"
@@ -114,7 +113,6 @@ def test_read_run_picks_the_trace_of_each_run_layout(tmp_path, monkeypatch, layo
     assert read_run(run) == want.get(layout, ("ctf", run))
 
 
-@requires_golden(CTF_GOLDEN)
 def test_a_trace_sh_run_directory_is_read_from_its_ust_folder(tmp_path):
     """`docker/trace.sh` writes the LTTng session into the run directory.
 
@@ -132,7 +130,6 @@ def test_a_trace_sh_run_directory_is_read_from_its_ust_folder(tmp_path):
     assert (got, stats) == (want, want_stats)
 
 
-@requires_golden(CTF_GOLDEN)
 def test_tracing_folder_comes_before_the_run_directory_and_the_jsonl(tmp_path):
     pytest.importorskip("bt2")
     golden = CTF_GOLDEN

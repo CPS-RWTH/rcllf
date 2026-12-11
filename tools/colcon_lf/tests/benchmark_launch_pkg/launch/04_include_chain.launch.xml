@@ -1,0 +1,5 @@
+<!-- Test: IncludeLaunchDescription referencing another launch file. -->
+<launch>
+  <node pkg="demo_nodes_cpp" exec="talker" name="main_talker"/>
+  <include file="$(dirname)/includes/included_node.launch.xml"/>
+</launch>

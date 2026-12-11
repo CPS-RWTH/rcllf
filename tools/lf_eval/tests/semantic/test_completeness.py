@@ -17,8 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from ..dev_only import requires_golden
-from .golden_support import GOLDEN, Golden, text
+from .golden_support import Golden, text
 
 
 @pytest.fixture
@@ -181,9 +180,8 @@ def test_clock_domain_for_cross_host_physical_claim(g):
     _cov(g, "unsupported", "clock_domain", kind="physical_hop_latency")
 
 
-@requires_golden(GOLDEN / "stock_sentry")
 def test_recorded_stock_sentry_run_is_provider_absent():
-    """Output case 8 on a real traced stock run (lf-bench, stock-single, sentry_pipeline)."""
+    """Output case 8 on a real traced stock ROS 2 run of sentry_pipeline."""
     from pathlib import Path
 
     from lf_eval.semantic.reconcile import analyze_run

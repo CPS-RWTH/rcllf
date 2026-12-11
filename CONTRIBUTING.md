@@ -110,6 +110,29 @@ registry. A pull request from a fork cannot push there, so a fork pull request t
 changes an image input fails at the `image` job. Say so in the pull request; a
 maintainer then runs it from a branch of this repository.
 
+### Running CI locally
+
+`scripts/local_ci.sh` runs the test jobs of `.github/workflows/ci.yml` on your machine,
+one container per job and matrix entry, in the CI image of the commit:
+
+```bash
+scripts/local_ci.sh --list                       # the jobs CI would run for this diff
+scripts/local_ci.sh                              # those jobs, on the committed HEAD
+scripts/local_ci.sh --fail-fast                  # ... stopping at the first red job
+scripts/local_ci.sh --all                        # every job, whatever the diff
+scripts/local_ci.sh --base origin/main           # HEAD merged into main, as CI tests a PR
+scripts/local_ci.sh --jobs lint,runtime-smoke    # some jobs (a name selects all its entries)
+scripts/local_ci.sh --commit <sha>               # another commit, e.g. a PR head CI failed on
+```
+
+It picks the jobs as CI's `changes` job does: `scripts/ci/classify.sh` sorts the files
+the commit changes against `origin/main`, and the jobs whose `if:` holds run. A docs-only
+change runs `docs`; a code change runs every job. The gate tests the committed tree, not
+uncommitted changes. Each container gets 2 cores of its own (`--cpus`), 8 GiB
+(`--memory`) and its own `ROS_DOMAIN_ID`; one gate at a time runs per clone. Logs and a
+`summary.md` per job land in `output/experiments/local-ci/<sha8>/`.
+`scripts/local_ci.sh --help` lists the other options.
+
 ## Extending the extractor
 
 `tools/colcon_lf/README.md` maps the modules. The usual extension points:

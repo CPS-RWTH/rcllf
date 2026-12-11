@@ -3,11 +3,11 @@
 """The federated resolved model records the after-delay a link across
 federates runs.
 
-Generated from the system.json and resolved_model.json lf-generate wrote for
-the RQ1ext loss system in the dev container (the benchmark harness's ``loss_fed``
-fixture). Its edge ``/loss/counter`` is admitted; under ``--federate
-per-node`` with ``--after-delay 1 msec`` the cross link keeps the 1 ms it has
-in one process (an earlier finding: it used to fall to
+Generated from the system.json and resolved_model.json that ``colcon lf-generate
+--package pubsub_example --after-delay "1 msec"`` wrote for ``bringup.launch.py`` in
+the dev container (``fixtures/federated_link_delays/``). Its edge ``/sensor_data``
+is admitted; under ``--federate per-node`` with ``--after-delay 1 msec`` the cross
+link keeps the 1 ms it has in one process (an earlier finding: it used to fall to
 ``DEFAULT_CROSS_FEDERATE_AFTER_NS`` = 0, so the split ran another program
 than the one process). Without a configured delay the default is ``after 0``
 (the records leave at the publishing tag). An override of d > 0 is
@@ -34,18 +34,14 @@ from colcon_lf.verb.generate import (
     FEDERATED_RESOLVED_MODEL, _federated_link_facts, _generate_federated,
 )
 
-from ..dev_only import requires_lf_bench
-
-needs_lf_bench = requires_lf_bench("the loss_fed fixture, tests/fixtures/readback362")
-
 REPO = Path(__file__).resolve().parents[4]
-FIXTURE = REPO / "tools" / "lf_bench" / "tests" / "fixtures" / "readback362" / "loss_fed"
-LINK = "link:loss_publisher->loss_subscriber/loss/counter#after_delay"
-NETWORK = "link:loss_publisher->loss_subscriber/loss/counter[topic]#after_delay.network"
+FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "federated_link_delays"
+LINK = "link:publisher_node->subscriber_node/sensor_data#after_delay"
+NETWORK = "link:publisher_node->subscriber_node/sensor_data[topic]#after_delay.network"
 
 
 def _generate(tmp_path: Path, overrides=(), after_delay="1 msec") -> tuple[dict, dict, str]:
-    analysis = tmp_path / "lf-analysis" / "timing_gaps" / "loss"
+    analysis = tmp_path / "lf-analysis" / "pubsub_example" / "bringup"
     analysis.mkdir(parents=True)
     shutil.copy(FIXTURE / "resolved_model.json", analysis / "resolved_model.json")
     system_json = analysis / "system.json"
@@ -61,11 +57,10 @@ def _generate(tmp_path: Path, overrides=(), after_delay="1 msec") -> tuple[dict,
                from_json((analysis / FEDERATED_RESOLVED_MODEL).read_text()).records}
     base = {r.contract_id: r for r in
             from_json((analysis / "resolved_model.json").read_text()).records}
-    top = next((tmp_path / "lf-generated").rglob("Loss_federated.lf")).read_text()
+    top = next((tmp_path / "lf-generated").rglob("Bringup_federated.lf")).read_text()
     return records, base, top
 
 
-@needs_lf_bench
 def test_a_configured_in_process_delay_reaches_the_cross_link(tmp_path):
     """Earlier finding: ``--after-delay`` reached the one-process links only, the
     cross link ran ``after 0``. Falsified on 91e3ae71: ``assert 0 == 1000000``."""
@@ -75,10 +70,9 @@ def test_a_configured_in_process_delay_reaches_the_cross_link(tmp_path):
     assert records[LINK].provenance == "explicitly_configured"
     assert "in-process delay" in records[LINK].evidence
     assert records[NETWORK].value == 1_000_000
-    assert "loss_publisher.xcorr_g0 -> loss_subscriber.xcorr_g0 after 1 msec\n" in top, top
+    assert "publisher_node.xcorr_g0 -> subscriber_node.xcorr_g0 after 1 msec\n" in top, top
 
 
-@needs_lf_bench
 def test_model_and_program_agree_on_the_default_cross_federate_delay(tmp_path):
     records, _base, top = _generate(tmp_path, after_delay=None)
     assert records[LINK].value == DEFAULT_CROSS_FEDERATE_AFTER_NS == 0
@@ -87,71 +81,69 @@ def test_model_and_program_agree_on_the_default_cross_federate_delay(tmp_path):
     assert records[NETWORK].value == 0
     # A centralized d = 0 record link is a plain zero-delay
     # connection, so the records arrive at their publication tag (t, m).
-    assert "loss_publisher.xcorr_g0 -> loss_subscriber.xcorr_g0\n" in top, top
+    assert "publisher_node.xcorr_g0 -> subscriber_node.xcorr_g0\n" in top, top
     assert "xcorr_g0 after" not in top, top
 
 
-@needs_lf_bench
 def test_an_after_override_is_explicitly_configured(tmp_path):
-    ov = AfterOverride(from_port="loss_publisher.loss_counter",
-                       to_port="loss_subscriber.loss_counter", after_ns=3_000_000)
+    ov = AfterOverride(from_port="publisher_node.sensor_data",
+                       to_port="subscriber_node.sensor_data", after_ns=3_000_000)
     records, _base, top = _generate(tmp_path, [ov])
     assert "after 3 msec" in top, top
     assert records[LINK].value == 3_000_000
     assert records[LINK].provenance == "explicitly_configured"
     assert records[LINK].evidence.endswith(
-        "after_overrides loss_publisher.loss_counter -> loss_subscriber.loss_counter")
+        "after_overrides publisher_node.sensor_data -> subscriber_node.sensor_data")
     assert records[NETWORK].value == 3_000_000
     assert records[NETWORK].subject["carrier"] == "correspondence"
 
 
-PUB, SUB = "federate__loss_publisher", "federate__loss_subscriber"
+PUB, SUB = "federate__publisher_node", "federate__subscriber_node"
 
 
 def _facts(overrides, legacy=False):
-    """``_federated_link_facts`` of the loss link with *overrides*: the
-    admitted edge the per-node loss federation runs, or a legacy link."""
+    """``_federated_link_facts`` of the pubsub link with *overrides*: the
+    admitted edge the per-node pubsub federation runs, or a legacy link."""
     fmap = SimpleNamespace(after_overrides=overrides, source="fed.yaml",
                            coordination="centralized")
-    ports = ("loss_publisher.loss_counter", "loss_subscriber.loss_counter")
-    link = ("topic", "loss_publisher", "loss_subscriber", "/loss/counter")
+    ports = ("publisher_node.sensor_data", "subscriber_node.sensor_data")
+    link = ("topic", "publisher_node", "subscriber_node", "/sensor_data")
     if legacy:
         conn = SimpleNamespace(source=ports[0], destination=ports[1], link=link,
                                federate_after_ns=5_000_000)
-        return _federated_link_facts([conn], {}, {}, {"loss_publisher": PUB,
-                                                      "loss_subscriber": SUB}, {}, fmap)
-    conn = SimpleNamespace(source="loss_publisher.xcorr_g0",
-                           destination="loss_subscriber.xcorr_g0", link=None)
+        return _federated_link_facts([conn], {}, {}, {"publisher_node": PUB,
+                                                      "subscriber_node": SUB}, {}, fmap)
+    conn = SimpleNamespace(source="publisher_node.xcorr_g0",
+                           destination="subscriber_node.xcorr_g0", link=None)
     edge = SimpleNamespace(edge_id=0, pub_node=link[1], sub_node=link[2], topic=link[3],
                            delay_ns=5_000_000, link_ports=ports)
     return _federated_link_facts([conn], {"xcorr_g0": 0}, {0: (edge, {PUB: 0, SUB: 0})},
-                                 {"loss_publisher": PUB, "loss_subscriber": SUB}, {}, fmap)
+                                 {"publisher_node": PUB, "subscriber_node": SUB}, {}, fmap)
 
 
 @pytest.mark.parametrize("legacy", [False, True])
 def test_falsification_override_on_other_ports_is_not_cited(legacy):
     """Review item 4: an override between the same instances, on other ports,
     with the delay the link happens to run, used to be cited as its source."""
-    other = AfterOverride(from_port="loss_publisher.other", to_port="loss_subscriber.other",
+    other = AfterOverride(from_port="publisher_node.other", to_port="subscriber_node.other",
                           after_ns=5_000_000)
     (row,), _net = _facts([other], legacy)
     # Not the other ports' override: the link's own (in-process) delay.
     assert row["provenance"] == "explicitly_configured"
     assert "in-process delay" in row["evidence"], row["evidence"]
     assert row["admitted"] is not legacy
-    own = AfterOverride(from_port="loss_publisher.loss_counter",
-                        to_port="loss_subscriber.loss_counter", after_ns=5_000_000)
+    own = AfterOverride(from_port="publisher_node.sensor_data",
+                        to_port="subscriber_node.sensor_data", after_ns=5_000_000)
     (row,), _net = _facts([other, own], legacy)
     assert (row["provenance"], row["evidence"]) == (
         "explicitly_configured",
-        "fed.yaml: after_overrides loss_publisher.loss_counter -> loss_subscriber.loss_counter")
+        "fed.yaml: after_overrides publisher_node.sensor_data -> subscriber_node.sensor_data")
 
 
-@needs_lf_bench
 def test_channels_with_different_delays_leave_the_record_unresolved():
     base = from_json((FIXTURE / "resolved_model.json").read_text()).records
-    rows = [{"kind": "topic", "src": "loss_publisher", "dst": "loss_subscriber",
-             "name": "/loss/counter", "after_ns": ns, "network_ns": ns,
+    rows = [{"kind": "topic", "src": "publisher_node", "dst": "subscriber_node",
+             "name": "/sensor_data", "after_ns": ns, "network_ns": ns,
              "provenance": "extracted", "evidence": "e", "network_evidence": "e"}
             for ns in (2, 3)]
     with pytest.raises(ValueError):
@@ -161,14 +153,13 @@ def test_channels_with_different_delays_leave_the_record_unresolved():
     assert by_id[LINK].value is None
 
 
-@needs_lf_bench
 def test_each_federate_registers_its_end_of_the_link(tmp_path):
     _generate(tmp_path)
     cpp = {p.parent.parent.name: p.read_text()
            for p in (tmp_path / "lf-generated").rglob("rcllf_reaction_ids_init.cpp")}
-    pub = next(t for k, t in cpp.items() if "loss_publisher" in k)
-    sub = next(t for k, t in cpp.items() if "loss_subscriber" in k)
+    pub = next(t for k, t in cpp.items() if "publisher_node" in k)
+    sub = next(t for k, t in cpp.items() if "subscriber_node" in k)
     assert '"network-out"' in pub and '"network"' not in pub
-    assert ('register_lf_link({"topic", "loss_publisher", "loss_subscriber", "/loss/counter", '
-            '"network", "loss_publisher", "loss_subscriber", "xcorr_e0", 0});') in sub
+    assert ('register_lf_link({"topic", "publisher_node", "subscriber_node", "/sensor_data", '
+            '"network", "publisher_node", "subscriber_node", "xcorr_e0", 0});') in sub
     assert json.dumps("network-out") not in sub

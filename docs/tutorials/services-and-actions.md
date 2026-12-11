@@ -299,6 +299,22 @@ the package:
 | `action_server.launch.py` | the server alone, for a goal sent from outside the program with `ros2 action send_goal` |
 | `action_client.launch.py` | the client alone |
 
+Output checks, each run inside the dev container after `colcon lf --package action_example`:
+
+```bash
+# cancel after sample 3, single process or one federate per node
+scripts/action_cancel_runs.sh lf_generated_action_example_cancel lf_cancel.launch.py 10 out/sp
+scripts/action_cancel_runs.sh lf_generated_action_example_cancel_federated \
+  lf_cancel_federated.launch.py 10 out/fed
+# a result callback that sends a goal on a second action (both results expected),
+# after LF_LAUNCH=chain docker/lf_build.sh action_example
+DONE_PATTERN='chain_client\]: Both results' CHECK=0 scripts/action_cancel_runs.sh \
+  lf_generated_action_example_chain lf_chain.launch.py 5 out/chain
+# one external goal, and Ctrl-C after 3 of 40 feedback samples
+scripts/action_external_runs.sh lf_generated_action_example_actionserver lf_actionserver.launch.py 3 out/ext
+SAMPLES=40 STOP_AFTER=3 scripts/action_external_runs.sh \
+  lf_generated_action_example_actionserver lf_actionserver.launch.py 3 out/stop
+```
 
 ## Next
 

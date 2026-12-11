@@ -109,5 +109,8 @@ shown). Under lfc the stop sample is the same in every run:
 [INFO] [action_example.cancel_client]: Result: code=CANCELED, success=false, results=[0, 1.1, 2.2, 3.3]
 ```
 
+`scripts/check_action_cancel.py` checks a launch log of this file against values derived
+from the two sources, and `scripts/action_cancel_runs.sh` repeats a launch and checks
+every run.
 The same file runs under rcllf in one process and with one federate per node
 (`LF_LAUNCH=cancel docker/lf_build.sh action_example`, add `FEDERATE=per-node`).

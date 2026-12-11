@@ -1,0 +1,357 @@
+{
+  "corr_edges": [
+    {
+      "deferred": false,
+      "delay_ns": 1000000,
+      "edge": 0,
+      "pub_key": "SensorANode",
+      "pub_topic": "fusion/a",
+      "role": "local",
+      "sub_key": "ExactFusionNode",
+      "sub_topic": "fusion/a"
+    },
+    {
+      "deferred": false,
+      "delay_ns": 1000000,
+      "edge": 1,
+      "pub_key": "SensorANode",
+      "pub_topic": "fusion/a",
+      "role": "local",
+      "sub_key": "ApproxFusionNode",
+      "sub_topic": "fusion/a"
+    },
+    {
+      "deferred": false,
+      "delay_ns": 1000000,
+      "edge": 2,
+      "pub_key": "SensorBNode",
+      "pub_topic": "fusion/b",
+      "role": "local",
+      "sub_key": "ExactFusionNode",
+      "sub_topic": "fusion/b"
+    },
+    {
+      "deferred": false,
+      "delay_ns": 1000000,
+      "edge": 3,
+      "pub_key": "SensorBNode",
+      "pub_topic": "fusion/b",
+      "role": "local",
+      "sub_key": "ApproxFusionNode",
+      "sub_topic": "fusion/b"
+    }
+  ],
+  "executable": "/workspace/packages/install/lf_generated_fusion_example_bringup/lib/lf_generated_fusion_example_bringup/Bringup",
+  "lf_reaction_graph": {
+    "available": true,
+    "classes": {
+      "_approxfusionnode": 1,
+      "_approxfusionnode_defaultgroup": 12,
+      "_exactfusionnode": 1,
+      "_exactfusionnode_defaultgroup": 12,
+      "_sensoranode": 1,
+      "_sensoranode_defaultgroup": 5,
+      "_sensorbnode": 1,
+      "_sensorbnode_defaultgroup": 5
+    },
+    "classes_declared": {
+      "_approxfusionnode": {
+        "instances": 1,
+        "reactions": 1
+      },
+      "_approxfusionnode_defaultgroup": {
+        "instances": 1,
+        "reactions": 12
+      },
+      "_exactfusionnode": {
+        "instances": 1,
+        "reactions": 1
+      },
+      "_exactfusionnode_defaultgroup": {
+        "instances": 1,
+        "reactions": 12
+      },
+      "_sensoranode": {
+        "instances": 1,
+        "reactions": 1
+      },
+      "_sensoranode_defaultgroup": {
+        "instances": 1,
+        "reactions": 5
+      },
+      "_sensorbnode": {
+        "instances": 1,
+        "reactions": 1
+      },
+      "_sensorbnode_defaultgroup": {
+        "instances": 1,
+        "reactions": 5
+      }
+    },
+    "deadlines": [],
+    "delayed_connections": [],
+    "environments": 1,
+    "incomplete": [],
+    "links": [
+      {
+        "carrier": "corr",
+        "dst": "exact_fusion_node",
+        "dst_instance": "",
+        "dst_port": "",
+        "edge": 0,
+        "kind": "topic",
+        "name": "/fusion/a",
+        "src": "sensor_a_node",
+        "src_instance": ""
+      },
+      {
+        "carrier": "corr",
+        "dst": "approx_fusion_node",
+        "dst_instance": "",
+        "dst_port": "",
+        "edge": 1,
+        "kind": "topic",
+        "name": "/fusion/a",
+        "src": "sensor_a_node",
+        "src_instance": ""
+      },
+      {
+        "carrier": "corr",
+        "dst": "exact_fusion_node",
+        "dst_instance": "",
+        "dst_port": "",
+        "edge": 2,
+        "kind": "topic",
+        "name": "/fusion/b",
+        "src": "sensor_b_node",
+        "src_instance": ""
+      },
+      {
+        "carrier": "corr",
+        "dst": "approx_fusion_node",
+        "dst_instance": "",
+        "dst_port": "",
+        "edge": 3,
+        "kind": "topic",
+        "name": "/fusion/b",
+        "src": "sensor_b_node",
+        "src_instance": ""
+      }
+    ],
+    "network_inputs": [],
+    "network_table": false,
+    "reactions_found": 38,
+    "reactors": 9,
+    "reactors_without_reaction": [
+      "Bringup"
+    ]
+  },
+  "lf_timers": {
+    "available": true,
+    "environments": 1,
+    "timers": [
+      {
+        "offset_ns": 30000000,
+        "period_ns": 30000000,
+        "reactions": 1
+      },
+      {
+        "offset_ns": 50000000,
+        "period_ns": 50000000,
+        "reactions": 1
+      }
+    ],
+    "worker_thread_count": 4
+  },
+  "lf_workers": 4,
+  "pid": 5919,
+  "reactor_c_patches": [
+    "rcllf-reactor-c-patch:0002-reactor_common-defer-colliding-event-past-queued"
+  ],
+  "rid_entries": [
+    {
+      "callback_name": "timer_callback",
+      "kind": "timer",
+      "node_class": "SensorANode",
+      "period_ns": 30000000,
+      "reaction_id": 0,
+      "topic": ""
+    },
+    {
+      "callback_name": "timer_callback",
+      "kind": "timer",
+      "node_class": "SensorBNode",
+      "period_ns": 50000000,
+      "reaction_id": 1,
+      "topic": ""
+    },
+    {
+      "callback_name": "sync_callback_via_sub_a",
+      "kind": "sub",
+      "node_class": "ExactFusionNode",
+      "period_ns": 0,
+      "reaction_id": 2,
+      "topic": "fusion/a"
+    },
+    {
+      "callback_name": "sync_callback_via_sub_b",
+      "kind": "sub",
+      "node_class": "ExactFusionNode",
+      "period_ns": 0,
+      "reaction_id": 3,
+      "topic": "fusion/b"
+    },
+    {
+      "callback_name": "sync_callback_via_sub_a",
+      "kind": "sub",
+      "node_class": "ApproxFusionNode",
+      "period_ns": 0,
+      "reaction_id": 4,
+      "topic": "fusion/a"
+    },
+    {
+      "callback_name": "sync_callback_via_sub_b",
+      "kind": "sub",
+      "node_class": "ApproxFusionNode",
+      "period_ns": 0,
+      "reaction_id": 5,
+      "topic": "fusion/b"
+    }
+  ],
+  "schema": "rcllf.readback/1",
+  "threads": [
+    {
+      "comm": "Bringup",
+      "lf_worker": true,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5919
+    },
+    {
+      "comm": "Bringup-ust",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5920
+    },
+    {
+      "comm": "Bringup-ust",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5921
+    },
+    {
+      "comm": "rcllf.startsig",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5923
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5924
+    },
+    {
+      "comm": "dds.shm.wdog",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5925
+    },
+    {
+      "comm": "dds.ev.0",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5926
+    },
+    {
+      "comm": "dds.udp.60160",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5927
+    },
+    {
+      "comm": "dds.udp.60150",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5928
+    },
+    {
+      "comm": "dds.shm.60161",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5929
+    },
+    {
+      "comm": "dds.udp.60161",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5930
+    },
+    {
+      "comm": "dds.asyn.0.0",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5931
+    },
+    {
+      "comm": "dds.shm.7000",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5932
+    },
+    {
+      "comm": "dds.udp.7000",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5933
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5934
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5935
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5936
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5937
+    },
+    {
+      "comm": "Bringup",
+      "lf_worker": false,
+      "policy": 0,
+      "rt_priority": 0,
+      "tid": 5938
+    }
+  ]
+}

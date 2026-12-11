@@ -1,0 +1,137 @@
+{
+  "edges": [
+    {
+      "bounds": {
+        "burst": 1,
+        "carrier": 1,
+        "inputs": {
+          "L_ns": 200000000,
+          "T_ns": 100000000,
+          "W_ns": 205000000,
+          "d_ns": 5000000,
+          "k": 1,
+          "k_per_callback": {
+            "gg_pub_a.on_timer": {
+              "k": 1,
+              "source": "proven"
+            }
+          },
+          "periods_ns": {
+            "gg_pub_a.on_timer": [
+              20000000
+            ]
+          }
+        },
+        "join": "blocking",
+        "max_lag_ns": 200000000,
+        "reader_depth": 8,
+        "retain": 12,
+        "timeout_ns": 100000000
+      },
+      "delay_ns": 5000000,
+      "fan_in_rank": 0,
+      "group_lead": 0,
+      "id": 0,
+      "publisher": {
+        "callbacks": [
+          "on_timer"
+        ],
+        "key": "GgPublisher__gg_pub_a",
+        "node": "gg_pub_a",
+        "rids": [
+          0
+        ]
+      },
+      "status": "admitted",
+      "subscriber": {
+        "callback": "on_cmd",
+        "key": "GgSubscriber",
+        "node": "gg_sub",
+        "rid": 2
+      },
+      "topic": "/cmd"
+    },
+    {
+      "bounds": {
+        "burst": 1,
+        "carrier": 1,
+        "inputs": {
+          "L_ns": 200000000,
+          "T_ns": 100000000,
+          "W_ns": 205000000,
+          "d_ns": 5000000,
+          "k": 1,
+          "k_per_callback": {
+            "gg_pub_b.on_timer": {
+              "k": 1,
+              "source": "proven"
+            }
+          },
+          "periods_ns": {
+            "gg_pub_b.on_timer": [
+              20000000
+            ]
+          }
+        },
+        "join": "blocking",
+        "max_lag_ns": 200000000,
+        "reader_depth": 8,
+        "retain": 12,
+        "timeout_ns": 100000000
+      },
+      "delay_ns": 5000000,
+      "fan_in_rank": 1,
+      "group_lead": 0,
+      "id": 1,
+      "publisher": {
+        "callbacks": [
+          "on_timer"
+        ],
+        "key": "GgPublisher__gg_pub_b",
+        "node": "gg_pub_b",
+        "rids": [
+          1
+        ]
+      },
+      "status": "admitted",
+      "subscriber": {
+        "callback": "on_cmd",
+        "key": "GgSubscriber",
+        "node": "gg_sub",
+        "rid": 2
+      },
+      "topic": "/cmd"
+    }
+  ],
+  "executables": [
+    "Gg"
+  ],
+  "generated_source_hash": "8a66ea52357281c528103e55c5a06e3a0c6b68e0d94575cc0e3c2643385b629c",
+  "kind": "static",
+  "model_hash": "sha256:0ce31d9dde09f9533de8173dc52ff5aefb95e92855b1f7743997a802ccde303a",
+  "provider_marker": "rcllf 2.13.7",
+  "rids": [
+    {
+      "callback": "on_timer",
+      "kind": "timer",
+      "node": "GgPublisher__gg_pub_a",
+      "rid": 0,
+      "topic": ""
+    },
+    {
+      "callback": "on_timer",
+      "kind": "timer",
+      "node": "GgPublisher__gg_pub_b",
+      "rid": 1,
+      "topic": ""
+    },
+    {
+      "callback": "on_cmd",
+      "kind": "sub",
+      "node": "GgSubscriber",
+      "rid": 2,
+      "topic": "/cmd"
+    }
+  ],
+  "schema": "rcllf.manifest/1"
+}

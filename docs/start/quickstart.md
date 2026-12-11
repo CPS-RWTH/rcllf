@@ -11,7 +11,7 @@ need x86_64 Linux with Git, Docker and Docker Compose;
 <!-- doccheck skip reason=host -->
 
 ```bash
-git clone --branch v0.3.0 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.3.1 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev

@@ -6,6 +6,5 @@ determinism and chain metrics. Entry points are the `lf-eval` command (also `pyt
 
 Some modules (`chain_latency`, `results_report`) serve
 the benchmark orchestrator that lives in the development repository. They work
-on any run directory with the documented layout. Tests that need recorded
-fixtures from that orchestrator skip themselves when the fixtures are absent
-(see `tests/dev_only.py`).
+on any run directory with the documented layout. Their tests read recorded
+fixtures of that orchestrator and stay in the development repository with them.

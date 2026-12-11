@@ -113,6 +113,37 @@ target_include_directories(corr_reentrant_publisher PUBLIC
 )
 ament_target_dependencies(corr_reentrant_publisher rclcpp std_msgs)
 
+# Stop-tag fixture
+add_executable(corr_stop_publisher src/corr_stop_publisher.cpp)
+target_include_directories(corr_stop_publisher PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+)
+ament_target_dependencies(corr_stop_publisher rclcpp std_msgs)
+
+# Cross-reactor stop-tag fixture
+add_executable(corr_stop_two_group_publisher src/corr_stop_two_group_publisher.cpp)
+target_include_directories(corr_stop_two_group_publisher PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+)
+ament_target_dependencies(corr_stop_two_group_publisher rclcpp std_msgs)
+
+# Legacy edge written from two callback groups at one tag
+add_executable(corr_legacy_two_group_publisher src/corr_legacy_two_group_publisher.cpp)
+target_include_directories(corr_legacy_two_group_publisher PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+)
+ament_target_dependencies(corr_legacy_two_group_publisher rclcpp std_msgs)
+
+# Legacy edge written twice by one callback group at one tag
+add_executable(corr_legacy_one_group_publisher src/corr_legacy_one_group_publisher.cpp)
+target_include_directories(corr_legacy_one_group_publisher PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+)
+ament_target_dependencies(corr_legacy_one_group_publisher rclcpp std_msgs)
 
 # Install targets
 install(TARGETS
@@ -131,6 +162,13 @@ install(TARGETS
   DESTINATION lib/${PROJECT_NAME}
 )
 
+install(TARGETS
+  corr_stop_publisher
+  corr_stop_two_group_publisher
+  corr_legacy_two_group_publisher
+  corr_legacy_one_group_publisher
+  DESTINATION lib/${PROJECT_NAME}
+)
 
 # Install include directory
 install(DIRECTORY include/

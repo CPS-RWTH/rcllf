@@ -912,6 +912,7 @@ void * rcllf_gate_pre(const void * publisher, int api)
       } else {
         origin = Origin::ADMITTED;
         edges = it->second;
+        rt::test_skip_predict(slot->gid, ctx->ordinal, &edges);
       }
     }
     if (origin == Origin::UNDECLARED_EFFECT || origin == Origin::UNSUPPORTED_API) {

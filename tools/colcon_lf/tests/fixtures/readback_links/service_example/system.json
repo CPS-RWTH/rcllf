@@ -1,0 +1,381 @@
+{
+  "name": "bringup",
+  "launch_graph": {
+    "root": {
+      "file_path": "/workspace/packages/src/service_example/launch/bringup.launch.py",
+      "package": "service_example",
+      "arguments": [],
+      "nodes": [],
+      "includes": [
+        {
+          "file_path": "/workspace/packages/src/service_example/launch/service_server.launch.py",
+          "package": "service_example",
+          "arguments": [],
+          "nodes": [
+            {
+              "package": "service_example",
+              "executable": "service_server_node",
+              "name": "service_server",
+              "namespace": "/service_example",
+              "parameters": {},
+              "parameter_files": [],
+              "parameter_sources": [],
+              "remappings": [],
+              "condition": null,
+              "condition_result": true,
+              "is_component": false,
+              "composable_container": null,
+              "environment": {},
+              "output": "screen",
+              "respawn": false,
+              "respawn_delay": null,
+              "arguments": [],
+              "use_intra_process_comms": null
+            }
+          ],
+          "includes": [],
+          "groups": [],
+          "errors": [],
+          "set_parameters": [],
+          "set_environment": [],
+          "set_configurations": [],
+          "execute_processes": []
+        },
+        {
+          "file_path": "/workspace/packages/src/service_example/launch/service_client.launch.py",
+          "package": "service_example",
+          "arguments": [],
+          "nodes": [
+            {
+              "package": "service_example",
+              "executable": "service_client_node",
+              "name": "service_client",
+              "namespace": "/service_example",
+              "parameters": {},
+              "parameter_files": [],
+              "parameter_sources": [],
+              "remappings": [],
+              "condition": null,
+              "condition_result": true,
+              "is_component": false,
+              "composable_container": null,
+              "environment": {},
+              "output": "screen",
+              "respawn": false,
+              "respawn_delay": null,
+              "arguments": [],
+              "use_intra_process_comms": null
+            }
+          ],
+          "includes": [],
+          "groups": [],
+          "errors": [],
+          "set_parameters": [],
+          "set_environment": [],
+          "set_configurations": [],
+          "execute_processes": []
+        }
+      ],
+      "groups": [],
+      "errors": [],
+      "set_parameters": [],
+      "set_environment": [],
+      "set_configurations": [],
+      "execute_processes": []
+    },
+    "all_nodes": [
+      {
+        "package": "service_example",
+        "executable": "service_server_node",
+        "name": "service_server",
+        "namespace": "/service_example",
+        "parameters": {},
+        "parameter_files": [],
+        "parameter_sources": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": true,
+        "is_component": false,
+        "composable_container": null,
+        "environment": {},
+        "output": "screen",
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": [],
+        "use_intra_process_comms": null
+      },
+      {
+        "package": "service_example",
+        "executable": "service_client_node",
+        "name": "service_client",
+        "namespace": "/service_example",
+        "parameters": {},
+        "parameter_files": [],
+        "parameter_sources": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": true,
+        "is_component": false,
+        "composable_container": null,
+        "environment": {},
+        "output": "screen",
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": [],
+        "use_intra_process_comms": null
+      }
+    ],
+    "context": {
+      "parameters": {},
+      "environment": {},
+      "launch_configurations": {}
+    }
+  },
+  "nodes": {
+    "/service_example/service_server": {
+      "name": "service_server",
+      "class_name": "ServiceServerNode",
+      "package": "service_example",
+      "source_file": "/workspace/packages/src/service_example/src/service_server_node.cpp",
+      "header_file": "/workspace/packages/src/service_example/include/service_example/service_server_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": false,
+      "qualified_name": "service_example::ServiceServerNode",
+      "callbacks": [
+        {
+          "name": "handle_process_data",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "const std::shared_ptr<custom_interfaces::srv::ProcessData_Request_<std::allocator<void>>>"
+            },
+            {
+              "name": "response",
+              "type": "std::shared_ptr<custom_interfaces::srv::ProcessData_Response_<std::allocator<void>>>"
+            }
+          ],
+          "publishers_used": [],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {},
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": [
+            "<used, not called, in <constructor>>"
+          ]
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [],
+      "subscribers": [],
+      "service_servers": [
+        {
+          "service_name": "process_data",
+          "service_type": "custom_interfaces::srv::ProcessData",
+          "callback": "handle_process_data",
+          "callback_group": "default_group",
+          "member_variable": "service_",
+          "created_in": "constructor",
+          "destroyed_in": null
+        }
+      ],
+      "action_servers": [],
+      "publishers": [],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [],
+      "member_variables": [
+        "service_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "unresolved_includes": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "detected_ros_sleep_calls": [],
+      "message_filters": null,
+      "tf2": null,
+      "unbound_timers": [],
+      "thread_action_senders": [],
+      "unbound_endpoints": [],
+      "template_base_endpoints": [],
+      "main_outside_callbacks": [],
+      "compile_variant_issues": [],
+      "base_classes_merged": [],
+      "compile_defines": []
+    },
+    "/service_example/service_client": {
+      "name": "service_client",
+      "class_name": "ServiceClientNode",
+      "package": "service_example",
+      "source_file": "/workspace/packages/src/service_example/src/service_client_node.cpp",
+      "header_file": "/workspace/packages/src/service_example/include/service_example/service_client_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": false,
+      "qualified_name": "service_example::ServiceClientNode",
+      "callbacks": [
+        {
+          "name": "timer_callback",
+          "parameters": [],
+          "publishers_used": [],
+          "service_clients_used": [
+            "process_data"
+          ],
+          "action_clients_used": [],
+          "variables_read": [
+            "sample_values_"
+          ],
+          "variables_written": [
+            "count_"
+          ],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {},
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": [
+            "<used, not called, in <constructor>>"
+          ]
+        },
+        {
+          "name": "process_data_response_callback",
+          "parameters": [
+            {
+              "name": "future",
+              "type": "std::shared_future<std::shared_ptr<custom_interfaces::srv::ProcessData_Response_<std::allocator<void>>>>"
+            }
+          ],
+          "publishers_used": [],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {},
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": null
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [
+        {
+          "period_ms": 1000.0,
+          "callback": "timer_callback",
+          "callback_group": "default_group",
+          "member_variable": "timer_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "offset_ms": 1000.0,
+          "callback_expr": null
+        }
+      ],
+      "subscribers": [],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [],
+      "service_clients": [
+        {
+          "service_name": "process_data",
+          "service_type": "custom_interfaces::srv::ProcessData",
+          "member_variable": "client_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "response_callback": "process_data_response_callback",
+          "call_style": "async_callback",
+          "callback_group": "default_group"
+        }
+      ],
+      "action_clients": [],
+      "parameters": [],
+      "member_variables": [
+        "client_",
+        "timer_",
+        "count_",
+        "sample_values_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "unresolved_includes": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "detected_ros_sleep_calls": [],
+      "message_filters": null,
+      "tf2": null,
+      "unbound_timers": [],
+      "thread_action_senders": [],
+      "unbound_endpoints": [],
+      "template_base_endpoints": [],
+      "main_outside_callbacks": [],
+      "compile_variant_issues": [],
+      "base_classes_merged": [],
+      "compile_defines": []
+    }
+  },
+  "communication": {
+    "topics": [],
+    "services": [
+      {
+        "service": "/service_example/process_data",
+        "service_type": "custom_interfaces::srv::ProcessData",
+        "server": "/service_example/service_server",
+        "clients": [
+          "/service_example/service_client"
+        ],
+        "request_fields": [
+          {
+            "type": "float64[]",
+            "name": "values"
+          },
+          {
+            "type": "string",
+            "name": "method"
+          }
+        ],
+        "response_fields": [
+          {
+            "type": "float64",
+            "name": "result"
+          },
+          {
+            "type": "bool",
+            "name": "success"
+          },
+          {
+            "type": "string",
+            "name": "message"
+          }
+        ]
+      }
+    ],
+    "actions": [],
+    "endpoint_ids": "node_key"
+  },
+  "parameter_files": {},
+  "schema_version": 3,
+  "diagnostics": []
+}

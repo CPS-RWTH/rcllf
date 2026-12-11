@@ -1,0 +1,10 @@
+<!-- Test: ComposableNodeContainer with inline ComposableNode descriptions. -->
+<launch>
+  <node_container pkg="rclcpp_components" exec="component_container" name="my_container" namespace="/container_ns" output="screen">
+    <composable_node pkg="composition" plugin="composition::Talker" name="talker_component">
+      <param name="rate" value="1.0" type="double"/>
+      <remap from="/chatter" to="/comp_topic"/>
+    </composable_node>
+    <composable_node pkg="composition" plugin="composition::Listener" name="listener_component"/>
+  </node_container>
+</launch>

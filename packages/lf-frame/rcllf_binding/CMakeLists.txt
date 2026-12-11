@@ -90,6 +90,7 @@ add_library(rcllf_binding SHARED
   src/clock_guard.cpp
   src/clock_publisher.cpp
   src/runtime.cpp
+  src/reaction_shutdown.cpp
   src/node_binding.cpp
   src/bind_check.cpp
   src/service_pairing.cpp

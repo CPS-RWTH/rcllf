@@ -1,0 +1,78 @@
+{
+  "babeltrace_version": "Babeltrace 2.0.5 \"Amqui\"",
+  "channels": {
+    "rcllf": {
+      "contexts": [
+        "vpid",
+        "vtid",
+        "procname"
+      ],
+      "discarded": 0,
+      "discarded_events": 0,
+      "enabled": true,
+      "loss_mode": "discard",
+      "lost_packets": 0,
+      "num_subbuf": "8",
+      "rules": [
+        {
+          "enabled": true,
+          "exclusions": [],
+          "filter": null,
+          "pattern": "rcllf:*",
+          "type": "tracepoint"
+        }
+      ],
+      "subbuf_size": "16777216"
+    },
+    "ros2": {
+      "contexts": [
+        "vpid",
+        "vtid",
+        "procname"
+      ],
+      "discarded": 0,
+      "discarded_events": 0,
+      "enabled": true,
+      "loss_mode": "discard",
+      "lost_packets": 0,
+      "num_subbuf": "8",
+      "rules": [
+        {
+          "enabled": true,
+          "exclusions": [],
+          "filter": null,
+          "pattern": "ros2:*",
+          "type": "tracepoint"
+        }
+      ],
+      "subbuf_size": "16777216"
+    }
+  },
+  "expected_producers": [],
+  "hosts": [
+    {
+      "boot_id": "a2e55453-5a87-48d5-acbe-e39e2ef6c39d",
+      "clock_sync_end": {
+        "source": "unavailable"
+      },
+      "clock_sync_start": {
+        "source": "unavailable"
+      },
+      "host": "host"
+    }
+  ],
+  "kind": "run",
+  "lttng_version": "lttng (LTTng Trace Control) 2.13.11 - Nordicit\u00e9",
+  "processes": [
+    {
+      "returncode": 0,
+      "role": "launcher",
+      "signal": null,
+      "stopped_by_driver": false
+    }
+  ],
+  "provider_marker": null,
+  "resolved_model_hash": "sha256:b86d09304a01c15772ba635ac2150c9d6913bb3f912bf8c26a6c1771abbef3b4",
+  "schema": "rcllf.manifest/1",
+  "static_manifest_hash": null
+}

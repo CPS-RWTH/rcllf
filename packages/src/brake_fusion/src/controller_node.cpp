@@ -91,8 +91,7 @@ ControllerNode::ControllerNode(const rclcpp::NodeOptions & options)
   // 2.03 m short.
   partial_brake_ = this->declare_parameter<double>("partial_brake", 0.39);
   // false: the full stage alone, the worst case the full-stage threshold is
-  // derived for, run for real by t2_approx_fullonly.launch.py (a review
-  // finding). Default true, the system as designed.
+  // derived for (a review finding). Default true, the system as designed.
   partial_stage_ = this->declare_parameter<bool>("partial_stage", true);
   // Log-only: one line per fused and wheel input callback (order studies).
   log_inputs_ = this->declare_parameter<bool>("log_inputs", false);

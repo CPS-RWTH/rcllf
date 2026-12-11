@@ -111,6 +111,7 @@ Corpus P3 is a fork and join. One source goes through two branches into an Exact
 join. One branch works 0 ms per row and the other 8 ms. The converted program gives the
 same output of the join whichever branch has the work. Under stock ROS 2 the output of
 the join changes with that choice.
+`scripts/sync_stock_oracle.sh` records this contrast.
 
 ### Run the check
 
@@ -145,6 +146,8 @@ exact_q1: compatible
 ```
 
 Set `RCLLF_SYNC_RUNS=20` for the check of F1, B8 and P3 over 20 runs.
+`scripts/sync_stock_oracle.sh <outdir>` runs the showcase under plain ROS 2 and
+compares the paced P1 run with O1.
 
 ## tf2 lookups { #tf2 }
 

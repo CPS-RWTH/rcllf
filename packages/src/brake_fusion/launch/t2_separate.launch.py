@@ -13,17 +13,15 @@
 # limitations under the License.
 
 """
-T2 separate: R2 with a radar tracker before the fusion, stock.
+T2 separate: the brake pipeline with a radar tracker before the fusion, stock.
 
-r2_separate.launch.py (one process per node) with the T2 change of
-t2_container.launch.py: radar_tracker reads both radars on /radar/range and
+One process per node, with the nodes of t2_container.launch.py:
+radar_tracker reads both radars on /radar/range and
 publishes /radar/track, the fusion is a two-input message_filters
 synchronizer on /radar/track (remapped input) and /camera/range. `fusion`
 picks approximate (ApproximateFusionNode, the default) or exact
 (ExactFusionNode). stamp_mode defaults to `now` (system time in stock): the
 default is ApproximateTime with `now` stamps.
-Every other argument is as in r2_separate.launch.py, real_time_factor
-included.
 """
 
 from launch import LaunchDescription
@@ -62,15 +60,14 @@ ARGS = {
     # controller default kStopMargin of stop_margin.hpp, the one place X
     # lives; stop_margin_m:=0.6 overrides it (write a decimal point).
     'stop_margin_m': '-1.0',
-    # false: the full stage alone (t2_approx_fullonly, the worst case the
-    # threshold is derived for).
+    # false: the full stage alone (the worst case the threshold is derived
+    # for).
     'partial_stage': 'true',
     # Brake actuation delay d_b in ms: a brake command
     # stamped t acts in the first plant step strictly after t + d_b, and the
     # controller's full-stage
     # threshold uses L + d_b (stop_margin.hpp). One argument for both nodes,
-    # so they never disagree. 0 is today's behaviour; t2_approx_db25 and
-    # t2_approx_db100 pin the candidates.
+    # so they never disagree. 0 is today's behaviour.
     'brake_actuation_delay_ms': '0',
     # The simulator's and the controller's d_b apart (a design choice): stock
     # ROS 2 applies each brake command in the

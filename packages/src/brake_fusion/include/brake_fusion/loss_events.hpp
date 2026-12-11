@@ -76,7 +76,7 @@ constexpr std::chrono::microseconds kBrakeDeadline{37'500};    // period 25 ms
 constexpr std::chrono::microseconds kWheelDeadline{25'000};    // period 10 ms, 2.5 P
 // /fused/range: ApproximateTime publishes one pair per camera message, at
 // intervals of 20 to 40 ms, and one lost camera sample leaves exactly 60 ms
-// wherever it falls (ideal-timing oracle, t2approx, test_retune.py), so D = 50 ms.
+// wherever it falls (ideal-timing oracle, t2approx), so D = 50 ms.
 // 1.5 times the 30 ms camera period, 45 ms, fired in nominal stock traffic
 // (recorded Orin runs: a 44.6 ms startup interval, 40.3 ms at most after it, 9 runs;
 // one lost camera sample 60.0 ms). ExactTime and the first-radar rule pair

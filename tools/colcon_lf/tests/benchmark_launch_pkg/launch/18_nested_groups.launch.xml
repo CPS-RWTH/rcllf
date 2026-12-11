@@ -1,0 +1,11 @@
+<!-- Test: Nested GroupAction with multiple namespace levels. -->
+<launch>
+  <group>
+    <push_ros_namespace namespace="level_1"/>
+    <node pkg="demo_nodes_cpp" exec="talker" name="l1_talker"/>
+    <group>
+      <push_ros_namespace namespace="level_2"/>
+      <node pkg="demo_nodes_cpp" exec="listener" name="l2_listener"/>
+    </group>
+  </group>
+</launch>

@@ -1,0 +1,193 @@
+{
+  "edges": [
+    {
+      "bounds": {
+        "burst": 3,
+        "carrier": 3,
+        "inputs": {
+          "L_ns": 200000000,
+          "T_ns": 100000000,
+          "W_ns": 201000000,
+          "d_ns": 1000000,
+          "k": 3,
+          "k_per_callback": {
+            "corr_publisher.on_tick": {
+              "k": 3,
+              "source": "declared"
+            }
+          },
+          "periods_ns": {
+            "corr_publisher.on_tick": [
+              200000000
+            ]
+          }
+        },
+        "max_lag_ns": 200000000,
+        "reader_depth": 8,
+        "retain": 7,
+        "timeout_ns": 100000000
+      },
+      "delay_ns": 1000000,
+      "id": 0,
+      "publisher": {
+        "callbacks": [
+          "on_tick"
+        ],
+        "key": "CorrPublisher",
+        "node": "corr_publisher",
+        "rids": [
+          0
+        ]
+      },
+      "status": "admitted",
+      "subscriber": {
+        "callback": "on_a",
+        "key": "CorrSubscriber",
+        "node": "corr_sub_1",
+        "rid": 1
+      },
+      "topic": "/corr/a"
+    },
+    {
+      "bounds": {
+        "burst": 3,
+        "carrier": 3,
+        "inputs": {
+          "L_ns": 200000000,
+          "T_ns": 100000000,
+          "W_ns": 201000000,
+          "d_ns": 1000000,
+          "k": 3,
+          "k_per_callback": {
+            "corr_publisher.on_tick": {
+              "k": 3,
+              "source": "declared"
+            }
+          },
+          "periods_ns": {
+            "corr_publisher.on_tick": [
+              200000000
+            ]
+          }
+        },
+        "max_lag_ns": 200000000,
+        "reader_depth": 8,
+        "retain": 7,
+        "timeout_ns": 100000000
+      },
+      "delay_ns": 1000000,
+      "id": 1,
+      "publisher": {
+        "callbacks": [
+          "on_tick"
+        ],
+        "key": "CorrPublisher",
+        "node": "corr_publisher",
+        "rids": [
+          0
+        ]
+      },
+      "status": "admitted",
+      "subscriber": {
+        "callback": "on_a",
+        "key": "CorrSubscriberA",
+        "node": "corr_sub_2",
+        "rid": 4
+      },
+      "topic": "/corr/a"
+    },
+    {
+      "bounds": {
+        "burst": 3,
+        "carrier": 3,
+        "inputs": {
+          "L_ns": 200000000,
+          "T_ns": 100000000,
+          "W_ns": 201000000,
+          "d_ns": 1000000,
+          "k": 3,
+          "k_per_callback": {
+            "corr_publisher.on_tick": {
+              "k": 3,
+              "source": "declared"
+            }
+          },
+          "periods_ns": {
+            "corr_publisher.on_tick": [
+              200000000
+            ]
+          }
+        },
+        "max_lag_ns": 200000000,
+        "reader_depth": 8,
+        "retain": 7,
+        "timeout_ns": 100000000
+      },
+      "delay_ns": 1000000,
+      "id": 2,
+      "publisher": {
+        "callbacks": [
+          "on_tick"
+        ],
+        "key": "CorrPublisher",
+        "node": "corr_publisher",
+        "rids": [
+          0
+        ]
+      },
+      "status": "admitted",
+      "subscriber": {
+        "callback": "on_b",
+        "key": "CorrSubscriber",
+        "node": "corr_sub_1",
+        "rid": 3
+      },
+      "topic": "/corr/b"
+    }
+  ],
+  "executables": [
+    "CorrBringup"
+  ],
+  "generated_source_hash": "d3cb35e129abde43190a130492b168fe695a54e270c4a8926b3acde69f533978",
+  "kind": "static",
+  "model_hash": "sha256:d2c4802ab4eb4ac68b360d49fa0028a45ec5eb242f7b1b755bf38da1b2ded3c6",
+  "provider_marker": "rcllf 2.13.7",
+  "rids": [
+    {
+      "callback": "on_tick",
+      "kind": "timer",
+      "node": "CorrPublisher",
+      "rid": 0,
+      "topic": ""
+    },
+    {
+      "callback": "on_a",
+      "kind": "sub",
+      "node": "CorrSubscriber",
+      "rid": 1,
+      "topic": "/corr/a"
+    },
+    {
+      "callback": "on_lost_probe",
+      "kind": "sub",
+      "node": "CorrSubscriber",
+      "rid": 2,
+      "topic": "/corr/lost_probe"
+    },
+    {
+      "callback": "on_b",
+      "kind": "sub",
+      "node": "CorrSubscriber",
+      "rid": 3,
+      "topic": "/corr/b"
+    },
+    {
+      "callback": "on_a",
+      "kind": "sub",
+      "node": "CorrSubscriberA",
+      "rid": 4,
+      "topic": "/corr/a"
+    }
+  ],
+  "schema": "rcllf.manifest/1"
+}

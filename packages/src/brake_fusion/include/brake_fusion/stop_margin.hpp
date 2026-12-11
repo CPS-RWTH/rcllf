@@ -56,7 +56,8 @@ namespace brake_fusion
 // X itself lives here, once: the controller parameter
 // stop_margin_m defaults to kStopMargin, a negative value selects that
 // default (what the launch files pass unless stop_margin_m:=... is given),
-// and k7_model.py derives its threshold from these constants.
+// and the threshold model of the evaluation derives its threshold from these
+// constants.
 // Owner decision 2026-11-03: X = 0.45 m is final, the travel at v0
 // during one 30 ms camera period (the recommendation of the stop-margin study, which compared
 // candidates by their residual margin in the recorded runs).
@@ -123,7 +124,6 @@ constexpr double kRangeOverRead = 0.324;
 //   d_b = 0:      16.5315 / 14.5 = 1.14010 s, rounded up 1.141 s (today's value)
 //   d_b = 25 ms:  (16.5315 + 0.375) / 14.5 = 1.16597 s, rounded up 1.166 s
 //   d_b = 100 ms: (16.5315 + 1.5) / 14.5 = 1.24355 s, rounded up 1.244 s
-// (test_retune.py test_ttc_full_with_the_actuation_delay pins these.)
 inline double full_stage_ttc(
   double stop_margin_m, double speed_under_read, double brake_delay_s = 0.0)
 {

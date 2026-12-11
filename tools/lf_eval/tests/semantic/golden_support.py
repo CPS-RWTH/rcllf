@@ -25,13 +25,9 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-import pytest
-
 from lf_eval.semantic.claims import status_text
 from lf_eval.semantic.reader import load_jsonl
 from lf_eval.semantic.reconcile import analyze
-
-from ..dev_only import golden_absent_reason
 
 GOLDEN = Path(__file__).parent / "golden"
 
@@ -39,8 +35,6 @@ GOLDEN = Path(__file__).parent / "golden"
 class Golden:
     def __init__(self, name: str):
         d = GOLDEN / name
-        if not (d / "semantic_events.jsonl").is_file():
-            pytest.skip(golden_absent_reason(d))
         self.events, self.stats = load_jsonl(d / "semantic_events.jsonl")
         self.run_manifest = json.loads((d / "trace_manifest.json").read_text())
         self.static = json.loads((d / "rcllf_trace_manifest.json").read_text())

@@ -1,0 +1,89 @@
+{
+  "babeltrace_version": "Babeltrace 2.0.5 \"Amqui\"",
+  "channels": {
+    "rcllf": {
+      "contexts": [
+        "vpid",
+        "vtid",
+        "procname"
+      ],
+      "discarded": 0,
+      "discarded_events": 0,
+      "enabled": true,
+      "loss_mode": "discard",
+      "lost_packets": 0,
+      "num_subbuf": "8",
+      "rules": [
+        {
+          "enabled": true,
+          "exclusions": [],
+          "filter": null,
+          "pattern": "rcllf:*",
+          "type": "tracepoint"
+        }
+      ],
+      "subbuf_size": "1048576"
+    },
+    "ros2": {
+      "contexts": [
+        "vpid",
+        "vtid",
+        "procname"
+      ],
+      "discarded": 0,
+      "discarded_events": 0,
+      "enabled": true,
+      "loss_mode": "discard",
+      "lost_packets": 0,
+      "num_subbuf": "8",
+      "rules": [
+        {
+          "enabled": true,
+          "exclusions": [],
+          "filter": null,
+          "pattern": "ros2:*",
+          "type": "tracepoint"
+        }
+      ],
+      "subbuf_size": "1048576"
+    }
+  },
+  "expected_producers": [
+    {
+      "executable": "Gg"
+    }
+  ],
+  "hosts": [
+    {
+      "boot_id": "85dca2f3-8291-467c-a168-2b0ac53ac630",
+      "clock_sync_end": {
+        "source": "unavailable"
+      },
+      "clock_sync_start": {
+        "source": "unavailable"
+      },
+      "host": "host"
+    }
+  ],
+  "kind": "run",
+  "lttng_version": "lttng (LTTng Trace Control) 2.13.11 - Nordicit\u00e9",
+  "processes": [
+    {
+      "returncode": 0,
+      "role": "launcher",
+      "signal": null,
+      "stopped_by_driver": true
+    },
+    {
+      "name": "Gg-1",
+      "pid": 289617,
+      "returncode": 0,
+      "role": "node_process",
+      "signal": null
+    }
+  ],
+  "provider_marker": "rcllf 2.13.7",
+  "resolved_model_hash": null,
+  "schema": "rcllf.manifest/1",
+  "static_manifest_hash": "e2b5ceb69097790c639c7945925ad5bd29b2f83bb65f112a460989cf10fbf9b3"
+}

@@ -1,0 +1,791 @@
+{
+  "claim_status": "supported",
+  "inputs": [
+    {
+      "path": "lf-analysis/fusion_example/bringup/system.json",
+      "role": "system_json",
+      "sha256": "080126ec857aae3f42ada0193acc26b8fc9c5be0549bb8c3cb3ecc7acd785e4b"
+    }
+  ],
+  "model_hash": "sha256:fbd549f38714f9eb9892957cce8dc3465d703018305c25ca02c368afd64bd9d6",
+  "mutation_channels": {
+    "direct_field_mutation": "not_detectable",
+    "environment": "not_detectable",
+    "launch_overrides": "resolved",
+    "ros_parameter_events": "observable_not_monitored"
+  },
+  "records": [
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "link:sensor_a_node->approx_fusion_node/fusion/a#after_delay",
+      "domain": "[0,inf)",
+      "evidence": "lf-generate --after-delay",
+      "property": "after_delay",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "dst": "approx_fusion_node",
+        "kind": "link",
+        "link": "topic",
+        "name": "/fusion/a",
+        "src": "sensor_a_node"
+      },
+      "unit": "ns",
+      "value": 1000000
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "link:sensor_a_node->exact_fusion_node/fusion/a#after_delay",
+      "domain": "[0,inf)",
+      "evidence": "lf-generate --after-delay",
+      "property": "after_delay",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "dst": "exact_fusion_node",
+        "kind": "link",
+        "link": "topic",
+        "name": "/fusion/a",
+        "src": "sensor_a_node"
+      },
+      "unit": "ns",
+      "value": 1000000
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "link:sensor_b_node->approx_fusion_node/fusion/b#after_delay",
+      "domain": "[0,inf)",
+      "evidence": "lf-generate --after-delay",
+      "property": "after_delay",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "dst": "approx_fusion_node",
+        "kind": "link",
+        "link": "topic",
+        "name": "/fusion/b",
+        "src": "sensor_b_node"
+      },
+      "unit": "ns",
+      "value": 1000000
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "link:sensor_b_node->exact_fusion_node/fusion/b#after_delay",
+      "domain": "[0,inf)",
+      "evidence": "lf-generate --after-delay",
+      "property": "after_delay",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "dst": "exact_fusion_node",
+        "kind": "link",
+        "link": "topic",
+        "name": "/fusion/b",
+        "src": "sensor_b_node"
+      },
+      "unit": "ns",
+      "value": 1000000
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:approx_fusion_node#fqn",
+      "evidence": "launch namespace + name (or ctor name)",
+      "property": "fqn",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "node",
+        "node": "approx_fusion_node"
+      },
+      "value": "approx_fusion_node"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:approx_fusion_node#mechanism.message_filters",
+      "evidence": "message_filters scan admitted every synchronizer (two-input ExactTime/ApproximateTime/BoundedNearestToAnchor)",
+      "property": "mechanism.message_filters",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "node",
+        "node": "approx_fusion_node"
+      },
+      "value": [
+        "ApproximateTime(10) sub_a_+sub_b_ -> sync_callback"
+      ]
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:approx_fusion_node#reaction_order",
+      "domain": "{subscriptions_first,timers_first}",
+      "evidence": "registry-default:reaction_order",
+      "property": "reaction_order",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "node",
+        "node": "approx_fusion_node"
+      },
+      "value": "timers_first"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:approx_fusion_node#sync.message_filters",
+      "evidence": "message_filters scan (policy, queue, inputs) and the link after-delay records",
+      "property": "sync.message_filters",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "node",
+        "node": "approx_fusion_node"
+      },
+      "value": {
+        "callback": "sync_callback",
+        "domain": "mf-sync/2",
+        "inputs": [
+          {
+            "delay_ns": 1000000,
+            "member": "sub_a_",
+            "topic": "/fusion/a"
+          },
+          {
+            "delay_ns": 1000000,
+            "member": "sub_b_",
+            "topic": "/fusion/b"
+          }
+        ],
+        "library_pins": {
+          "message_filters": "4.11.17",
+          "rclcpp": "28.1.22"
+        },
+        "member": "sync_",
+        "policy": "ApproximateTime",
+        "queue_size": 10
+      }
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:exact_fusion_node#fqn",
+      "evidence": "launch namespace + name (or ctor name)",
+      "property": "fqn",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "node",
+        "node": "exact_fusion_node"
+      },
+      "value": "exact_fusion_node"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:exact_fusion_node#mechanism.message_filters",
+      "evidence": "message_filters scan admitted every synchronizer (two-input ExactTime/ApproximateTime/BoundedNearestToAnchor)",
+      "property": "mechanism.message_filters",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "node",
+        "node": "exact_fusion_node"
+      },
+      "value": [
+        "ExactTime(10) sub_a_+sub_b_ -> sync_callback"
+      ]
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:exact_fusion_node#reaction_order",
+      "domain": "{subscriptions_first,timers_first}",
+      "evidence": "registry-default:reaction_order",
+      "property": "reaction_order",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "node",
+        "node": "exact_fusion_node"
+      },
+      "value": "timers_first"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:exact_fusion_node#sync.message_filters",
+      "evidence": "message_filters scan (policy, queue, inputs) and the link after-delay records",
+      "property": "sync.message_filters",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "node",
+        "node": "exact_fusion_node"
+      },
+      "value": {
+        "callback": "sync_callback",
+        "domain": "mf-sync/2",
+        "inputs": [
+          {
+            "delay_ns": 1000000,
+            "member": "sub_a_",
+            "topic": "/fusion/a"
+          },
+          {
+            "delay_ns": 1000000,
+            "member": "sub_b_",
+            "topic": "/fusion/b"
+          }
+        ],
+        "library_pins": {
+          "message_filters": "4.11.17",
+          "rclcpp": "28.1.22"
+        },
+        "member": "sync_",
+        "policy": "ExactTime",
+        "queue_size": 10
+      }
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:sensor_a_node#fqn",
+      "evidence": "launch namespace + name (or ctor name)",
+      "property": "fqn",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "node",
+        "node": "sensor_a_node"
+      },
+      "value": "sensor_a_node"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:sensor_a_node#reaction_order",
+      "domain": "{subscriptions_first,timers_first}",
+      "evidence": "registry-default:reaction_order",
+      "property": "reaction_order",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "node",
+        "node": "sensor_a_node"
+      },
+      "value": "timers_first"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:sensor_b_node#fqn",
+      "evidence": "launch namespace + name (or ctor name)",
+      "property": "fqn",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "node",
+        "node": "sensor_b_node"
+      },
+      "value": "sensor_b_node"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "node:sensor_b_node#reaction_order",
+      "domain": "{subscriptions_first,timers_first}",
+      "evidence": "registry-default:reaction_order",
+      "property": "reaction_order",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "node",
+        "node": "sensor_b_node"
+      },
+      "value": "timers_first"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "param:sensor_a_node/logical_stamp_origin_ns#value",
+      "evidence": "C++ declared default",
+      "property": "value",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "param",
+        "name": "logical_stamp_origin_ns",
+        "node": "sensor_a_node"
+      },
+      "value": -1
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "param:sensor_b_node/logical_stamp_origin_ns#value",
+      "evidence": "C++ declared default",
+      "property": "value",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "param",
+        "name": "logical_stamp_origin_ns",
+        "node": "sensor_b_node"
+      },
+      "value": -1
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:approx_fusion_node/fusion/approx_pairs#qos_depth",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_depth",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "approx_fusion_node",
+        "source": "fusion/approx_pairs"
+      },
+      "value": 10
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:approx_fusion_node/fusion/approx_pairs#qos_reliability",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_reliability",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "approx_fusion_node",
+        "source": "fusion/approx_pairs"
+      },
+      "value": "reliable"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:approx_fusion_node/fusion/approx_pairs#topic",
+      "evidence": "comm_analysis.topic_mapper.resolve_name",
+      "property": "topic",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "approx_fusion_node",
+        "source": "fusion/approx_pairs"
+      },
+      "value": "/fusion/approx_pairs"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:exact_fusion_node/fusion/exact_pairs#qos_depth",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_depth",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "exact_fusion_node",
+        "source": "fusion/exact_pairs"
+      },
+      "value": 10
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:exact_fusion_node/fusion/exact_pairs#qos_reliability",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_reliability",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "exact_fusion_node",
+        "source": "fusion/exact_pairs"
+      },
+      "value": "reliable"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:exact_fusion_node/fusion/exact_pairs#topic",
+      "evidence": "comm_analysis.topic_mapper.resolve_name",
+      "property": "topic",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "exact_fusion_node",
+        "source": "fusion/exact_pairs"
+      },
+      "value": "/fusion/exact_pairs"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:sensor_a_node/fusion/a#qos_depth",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_depth",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "sensor_a_node",
+        "source": "fusion/a"
+      },
+      "value": 10
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:sensor_a_node/fusion/a#qos_reliability",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_reliability",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "sensor_a_node",
+        "source": "fusion/a"
+      },
+      "value": "reliable"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:sensor_a_node/fusion/a#topic",
+      "evidence": "comm_analysis.topic_mapper.resolve_name",
+      "property": "topic",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "sensor_a_node",
+        "source": "fusion/a"
+      },
+      "value": "/fusion/a"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:sensor_b_node/fusion/b#qos_depth",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_depth",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "sensor_b_node",
+        "source": "fusion/b"
+      },
+      "value": 10
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:sensor_b_node/fusion/b#qos_reliability",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_reliability",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "sensor_b_node",
+        "source": "fusion/b"
+      },
+      "value": "reliable"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "pub:sensor_b_node/fusion/b#topic",
+      "evidence": "comm_analysis.topic_mapper.resolve_name",
+      "property": "topic",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "pub",
+        "node": "sensor_b_node",
+        "source": "fusion/b"
+      },
+      "value": "/fusion/b"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:approx_fusion_node/fusion/a#qos_depth",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_depth",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "approx_fusion_node",
+        "source": "fusion/a"
+      },
+      "value": 10
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:approx_fusion_node/fusion/a#qos_reliability",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_reliability",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "approx_fusion_node",
+        "source": "fusion/a"
+      },
+      "value": "reliable"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:approx_fusion_node/fusion/a#take_mode",
+      "evidence": "registry-default:take_mode",
+      "property": "take_mode",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "sub",
+        "node": "approx_fusion_node",
+        "topic": "fusion/a"
+      },
+      "value": "skip"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:approx_fusion_node/fusion/a#take_timeout_ms",
+      "evidence": "registry-default:take_timeout_ms",
+      "property": "take_timeout_ms",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "sub",
+        "node": "approx_fusion_node",
+        "topic": "fusion/a"
+      },
+      "value": 100
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:approx_fusion_node/fusion/a#topic",
+      "evidence": "comm_analysis.topic_mapper.resolve_name",
+      "property": "topic",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "approx_fusion_node",
+        "source": "fusion/a"
+      },
+      "value": "/fusion/a"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:approx_fusion_node/fusion/b#qos_depth",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_depth",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "approx_fusion_node",
+        "source": "fusion/b"
+      },
+      "value": 10
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:approx_fusion_node/fusion/b#qos_reliability",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_reliability",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "approx_fusion_node",
+        "source": "fusion/b"
+      },
+      "value": "reliable"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:approx_fusion_node/fusion/b#take_mode",
+      "evidence": "registry-default:take_mode",
+      "property": "take_mode",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "sub",
+        "node": "approx_fusion_node",
+        "topic": "fusion/b"
+      },
+      "value": "skip"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:approx_fusion_node/fusion/b#take_timeout_ms",
+      "evidence": "registry-default:take_timeout_ms",
+      "property": "take_timeout_ms",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "sub",
+        "node": "approx_fusion_node",
+        "topic": "fusion/b"
+      },
+      "value": 100
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:approx_fusion_node/fusion/b#topic",
+      "evidence": "comm_analysis.topic_mapper.resolve_name",
+      "property": "topic",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "approx_fusion_node",
+        "source": "fusion/b"
+      },
+      "value": "/fusion/b"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:exact_fusion_node/fusion/a#qos_depth",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_depth",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "exact_fusion_node",
+        "source": "fusion/a"
+      },
+      "value": 10
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:exact_fusion_node/fusion/a#qos_reliability",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_reliability",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "exact_fusion_node",
+        "source": "fusion/a"
+      },
+      "value": "reliable"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:exact_fusion_node/fusion/a#take_mode",
+      "evidence": "registry-default:take_mode",
+      "property": "take_mode",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "sub",
+        "node": "exact_fusion_node",
+        "topic": "fusion/a"
+      },
+      "value": "skip"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:exact_fusion_node/fusion/a#take_timeout_ms",
+      "evidence": "registry-default:take_timeout_ms",
+      "property": "take_timeout_ms",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "sub",
+        "node": "exact_fusion_node",
+        "topic": "fusion/a"
+      },
+      "value": 100
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:exact_fusion_node/fusion/a#topic",
+      "evidence": "comm_analysis.topic_mapper.resolve_name",
+      "property": "topic",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "exact_fusion_node",
+        "source": "fusion/a"
+      },
+      "value": "/fusion/a"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:exact_fusion_node/fusion/b#qos_depth",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_depth",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "exact_fusion_node",
+        "source": "fusion/b"
+      },
+      "value": 10
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:exact_fusion_node/fusion/b#qos_reliability",
+      "evidence": "node_analysis clang extraction",
+      "property": "qos_reliability",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "exact_fusion_node",
+        "source": "fusion/b"
+      },
+      "value": "reliable"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:exact_fusion_node/fusion/b#take_mode",
+      "evidence": "registry-default:take_mode",
+      "property": "take_mode",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "sub",
+        "node": "exact_fusion_node",
+        "topic": "fusion/b"
+      },
+      "value": "skip"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:exact_fusion_node/fusion/b#take_timeout_ms",
+      "evidence": "registry-default:take_timeout_ms",
+      "property": "take_timeout_ms",
+      "provenance": "explicitly_configured",
+      "subject": {
+        "kind": "sub",
+        "node": "exact_fusion_node",
+        "topic": "fusion/b"
+      },
+      "value": 100
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "sub:exact_fusion_node/fusion/b#topic",
+      "evidence": "comm_analysis.topic_mapper.resolve_name",
+      "property": "topic",
+      "provenance": "extracted",
+      "subject": {
+        "kind": "sub",
+        "node": "exact_fusion_node",
+        "source": "fusion/b"
+      },
+      "value": "/fusion/b"
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "timer:sensor_a_node/timer_callback#offset",
+      "domain": "[0,inf)",
+      "evidence": "offset_ms in system.json (rclcpp timers start at creation)",
+      "property": "offset",
+      "provenance": "extracted",
+      "subject": {
+        "callback": "timer_callback",
+        "kind": "timer",
+        "node": "sensor_a_node"
+      },
+      "unit": "ms",
+      "value": 30.0
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "timer:sensor_a_node/timer_callback#period",
+      "domain": "(0,inf)",
+      "evidence": "literal period_ms in system.json",
+      "property": "period",
+      "provenance": "extracted",
+      "subject": {
+        "callback": "timer_callback",
+        "kind": "timer",
+        "node": "sensor_a_node"
+      },
+      "unit": "ms",
+      "value": 30.0
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "timer:sensor_b_node/timer_callback#offset",
+      "domain": "[0,inf)",
+      "evidence": "offset_ms in system.json (rclcpp timers start at creation)",
+      "property": "offset",
+      "provenance": "extracted",
+      "subject": {
+        "callback": "timer_callback",
+        "kind": "timer",
+        "node": "sensor_b_node"
+      },
+      "unit": "ms",
+      "value": 50.0
+    },
+    {
+      "compatibility_mode": "preserved",
+      "contract_id": "timer:sensor_b_node/timer_callback#period",
+      "domain": "(0,inf)",
+      "evidence": "literal period_ms in system.json",
+      "property": "period",
+      "provenance": "extracted",
+      "subject": {
+        "callback": "timer_callback",
+        "kind": "timer",
+        "node": "sensor_b_node"
+      },
+      "unit": "ms",
+      "value": 50.0
+    }
+  ],
+  "schema": "rcllf.resolved_model",
+  "schema_version": 1,
+  "system": {
+    "name": "bringup",
+    "system_json_schema_version": 3
+  }
+}

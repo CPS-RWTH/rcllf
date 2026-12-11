@@ -1,0 +1,4 @@
+<!-- Included launch file: provides a single node for include chain tests. -->
+<launch>
+  <node pkg="demo_nodes_cpp" exec="listener" name="included_listener"/>
+</launch>

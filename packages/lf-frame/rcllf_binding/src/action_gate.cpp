@@ -34,6 +34,10 @@
 /// generated reaction(shutdown) runs it with an LF origin. rclcpp's own
 /// registrations stay with the context.
 ///
+/// rclcpp::shutdown() is wrapped as well. Called in a reaction while LF runs,
+/// it stops LF and leaves the context valid until the binding's own shutdown
+/// after the run, so the end-of-run COMPLETE counts still go out.
+///
 /// rclcpp_action::ClientBase's send_goal_request,
 /// send_result_request and send_cancel_request are wrapped too (virtual and
 /// exported, so the client vtables bind to the executable's definitions).
@@ -54,11 +58,13 @@
 #include <cstring>
 #include <functional>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include "rcl/client.h"
 #include "rclcpp/context.hpp"
 #include "rclcpp/contexts/default_context.hpp"
+#include "rclcpp/utilities.hpp"
 #include "rcllf_binding/action_gate_api.h"
 
 namespace
@@ -147,6 +153,23 @@ bool Context::remove_pre_shutdown_callback(const PreShutdownCallbackHandle & cal
     }
   }
   return next(this, callback_handle);
+}
+
+// User code in a reaction that shuts the default context down
+// stops LF, and the binding shuts the context down after the run
+// (rcllf_defer_reaction_shutdown). Every other call goes to rclcpp.
+bool shutdown(Context::SharedPtr context, const std::string & reason)
+{
+  using Fn = bool (*)(Context::SharedPtr, const std::string &);
+  static Fn next = next_symbol<Fn>(
+    "_ZN6rclcpp8shutdownESt10shared_ptrINS_7ContextEERKNSt7__cxx1112basic_stringIcSt11char_"
+    "traitsIcESaIcEEE");
+  if ((!context || context == contexts::get_global_default_context()) &&
+    rcllf_defer_reaction_shutdown() != 0)
+  {
+    return true;
+  }
+  return next(std::move(context), reason);
 }
 
 }  // namespace rclcpp
@@ -337,6 +360,8 @@ void * rcllf_action_gate_symbol(const char * name)
       reinterpret_cast<void *>(&rcllf_client_send_result_request)},
     {"rclcpp_action::ClientBase::send_cancel_request",
       reinterpret_cast<void *>(&rcllf_client_send_cancel_request)},
+    {"rclcpp::shutdown", reinterpret_cast<void *>(
+        static_cast<bool (*)(rclcpp::Context::SharedPtr, const std::string &)>(&rclcpp::shutdown))},
   };
   for (const auto & e : table) {
     if (std::strcmp(name, e.name) == 0) {

@@ -150,7 +150,6 @@ _NAMED_GROUP_FILES = {
 # they share the parse_node cache).
 _PER_TEST_FILES = frozenset({
     "test_main_only_out_of_line.py",
-    "test_nav2_wrapper_topic_clang.py",
     "test_publish_bounds_clang.py",
     "test_qos_hardening_clang.py",
     "test_tf2_stamp_ast.py",

@@ -544,12 +544,13 @@
   target_link_options(test_startup_bound PRIVATE -Wl,--allow-shlib-undefined -rdynamic)
   ament_target_dependencies(test_startup_bound rclcpp)
 
-  # test_signal_end_count — a SIGINT-ended federate still delivers its
-  # end-of-run COMPLETE count and ends without an abort
+  # test_signal_end_count — a federate ended by SIGINT or by rclcpp::shutdown()
+  # in a reaction still delivers its end-of-run COMPLETE count and ends
+  # without an abort
   # publication_gate.cpp: corr startup's gate self-check wants it, as in a
-  # generated executable.
+  # generated executable. action_gate.cpp: its rclcpp::shutdown() wrapper.
   ament_add_gtest(test_signal_end_count test/test_signal_end_count.cpp
-    src/publication_gate.cpp TIMEOUT 60)
+    src/publication_gate.cpp src/action_gate.cpp TIMEOUT 60)
   target_include_directories(test_signal_end_count PRIVATE
     include
     src/
@@ -559,3 +560,17 @@
   target_link_libraries(test_signal_end_count rcllf_binding ${CMAKE_DL_LIBS})
   target_link_options(test_signal_end_count PRIVATE -Wl,--allow-shlib-undefined -rdynamic)
   ament_target_dependencies(test_signal_end_count rclcpp rcl std_msgs rcllf_msgs)
+
+  # test_reaction_end_count — the same source, the rclcpp::shutdown() case
+  ament_add_gtest(test_reaction_end_count test/test_signal_end_count.cpp
+    src/publication_gate.cpp src/action_gate.cpp TIMEOUT 60)
+  target_include_directories(test_reaction_end_count PRIVATE
+    include
+    src/
+    ${REACTOR_C_DIR}/include
+    ${REACTOR_C_DIR}/include/core
+  )
+  target_link_libraries(test_reaction_end_count rcllf_binding ${CMAKE_DL_LIBS})
+  target_link_options(test_reaction_end_count PRIVATE -Wl,--allow-shlib-undefined -rdynamic)
+  ament_target_dependencies(test_reaction_end_count rclcpp rcl std_msgs rcllf_msgs)
+  target_compile_definitions(test_reaction_end_count PRIVATE RCLLF_END_COUNT_FROM_REACTION)

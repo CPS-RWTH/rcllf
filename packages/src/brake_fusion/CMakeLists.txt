@@ -37,7 +37,6 @@ set(DEPS
 # rcllf_plant adapter and Transactor.
 find_package(rcllf_plant REQUIRED)
 
-
 include_directories(include)
 
 # One component library per node, loaded by the component container and by

@@ -1,0 +1,6 @@
+<!-- Test: SetEnvironmentVariable action. -->
+<launch>
+  <set_env name="MY_ENV_VAR" value="hello"/>
+  <set_env name="ROS_LOG_DIR" value="/tmp/test_logs"/>
+  <node pkg="demo_nodes_cpp" exec="talker" name="env_talker"/>
+</launch>

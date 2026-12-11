@@ -1,0 +1,5 @@
+<!-- Test: Node with respawn configuration. -->
+<launch>
+  <node pkg="demo_nodes_cpp" exec="talker" name="respawn_talker"
+        respawn="true" respawn_delay="2.0" output="screen"/>
+</launch>

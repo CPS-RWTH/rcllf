@@ -1,0 +1,9 @@
+# Copyright 2026 rcllf Contributors
+# Licensed under the Apache License, Version 2.0
+
+/**:
+  ros__parameters:
+    rate: 10.0
+    topic_name: "/test/topic"
+    use_sim_time: false
+    threshold: 0.5

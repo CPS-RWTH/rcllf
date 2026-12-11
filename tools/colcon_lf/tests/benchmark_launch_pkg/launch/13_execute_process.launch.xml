@@ -1,0 +1,5 @@
+<!-- Test: ExecuteProcess for non-ROS processes. -->
+<launch>
+  <executable cmd="echo hello" name="echo_process" output="screen"/>
+  <node pkg="demo_nodes_cpp" exec="talker" name="process_talker"/>
+</launch>

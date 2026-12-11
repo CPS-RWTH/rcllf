@@ -162,21 +162,5 @@ for tool_toml in "$WORKSPACE"/tools/*/pyproject.toml; do
     install_tool "$tool_dir" "$tool_dir" "[test]"
 done
 
-# Development-only extras (absent from a release checkout, so these lines then
-# do nothing): the benchmark tool and in-repo package hooks
-# (packages/src/<pkg>/rcllf_hooks/pyproject.toml), which the benchmark tool
-# finds only through the installed rcllf.hooks entry point. Installed editable
-# like the tools above, and skipped when the distribution is already
-# installed; ENTRYPOINT_FORCE_PIP=1 reinstalls.
-for hooks_toml in "$WORKSPACE"/packages/src/*/rcllf_hooks/pyproject.toml; do
-    [ -f "$hooks_toml" ] || continue
-    hooks_dist=$(sed -n 's/^name *= *"\([^"]*\)".*/\1/p' "$hooks_toml" | head -n 1)
-    if [ -n "$hooks_dist" ] && [ "${ENTRYPOINT_FORCE_PIP:-0}" != "1" ] \
-        && pip show -q "$hooks_dist" >/dev/null 2>&1; then
-        continue
-    fi
-    echo "==> Installing ${hooks_dist:-$(dirname "$hooks_toml")}..."
-    pip install --break-system-packages --no-cache-dir --no-deps -e "$(dirname "$hooks_toml")"
-done
 
 exec "$@"

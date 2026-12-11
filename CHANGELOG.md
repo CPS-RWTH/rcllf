@@ -14,6 +14,48 @@ This file lists what each rcllf release contains. The format follows
 The image `ghcr.io/cps-rwth/rcllf:<version>-deps` is the tested environment of the tag
 `v<version>`. An entry names the versions the release was tested with.
 
+## [0.3.1] - 2026-12-11
+
+Patch release. `rclcpp::shutdown()` called in a callback stops a converted program at
+the logical time of that callback, and a federate that stops itself this way sends its
+end-of-run counts. Run `colcon lf` again after the update.
+
+Tested with ROS 2 Jazzy (apt snapshot 2026-10-05, `rclcpp` 28.1.22, Fast DDS 2.14.7),
+`lfc` 0.12.1 and reactor-c `2f63540d` with the six patches in
+`third_party/patches/reactor-c/`.
+
+### Added
+
+- `CLAUDE.md`: the repository rules for contributors and coding agents.
+- `scripts/local_ci.sh` runs the test jobs of `.github/workflows/ci.yml` on your machine,
+  one container per job. `CONTRIBUTING.md` has a section "Running CI locally".
+- Repeat-run checks of shipped features in `scripts/`: action cancel and an external
+  action server, `--after-delay` staleness, `bna_example`, the synchronizer output
+  against stock ROS 2, and federated start, stop, SIGINT and timeout. `scripts/README.md`
+  lists them.
+- `fixtures/correspondence_fixture` ships its stop-tag and legacy-edge launch files.
+
+### Changed
+
+- Tests that skipped for missing recorded data run on fixtures recorded from real runs
+  of `service_example`, `fusion_example` and `pubsub_example`, and on the semantic trace
+  goldens of `tools/lf_eval/tests/semantic/golden/`.
+
+### Fixed
+
+- `rclcpp::shutdown()` called in a callback of a converted program stops the program at
+  the logical time of that callback. No callback of that program runs after it. The ROS
+  context stays valid until the program has sent its end-of-run counts, so
+  `rclcpp::ok()` stays true until then. Before, the context shut down at once, so a
+  federate that stopped itself this way could not send its end-of-run counts, and the
+  federates that subscribe to it exited with code 3.
+
+### Removed
+
+- The `lf_eval` tests of the evaluation harness results (`test_results_eval.py`,
+  `test_results_report.py`) and the skip helpers `tests/dev_only.py` of `colcon_lf` and
+  `lf_eval`.
+
 ## [0.3.0] - 2026-12-10
 
 Minor release. Every name that started with `ros2_lf_` now starts with `rcllf_`, so

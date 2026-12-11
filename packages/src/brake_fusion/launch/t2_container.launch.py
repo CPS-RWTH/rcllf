@@ -13,19 +13,18 @@
 # limitations under the License.
 
 """
-T2 container: R2 with a radar tracker before the fusion.
+T2 container: the brake pipeline with a radar tracker before the fusion.
 
-r2_container.launch.py with one change: radar and radar2 still publish on
-/radar/range, the new radar_tracker uses every message of both radars and
-publishes /radar/track, and the fusion is a two-input message_filters
-synchronizer on /radar/track (its /radar/range input remapped) and
-/camera/range. `fusion` picks the policy: approximate (ApproximateFusionNode,
-the default) or exact (ExactFusionNode); t2_exact.launch.py and
-t2_approx.launch.py pin it, so `colcon lf-analyze` sees one system per policy.
-The two-host federation puts the tracker with the fusion and the controller
-on host_b, so /radar/range crosses the federate boundary as in
-r2_container.launch.py. stamp_mode defaults to `now` as in
-r2_container.launch.py (logical time in rcllf, system time in stock).
+All nodes in one container. radar and radar2 publish on /radar/range,
+radar_tracker uses every message of both radars and publishes /radar/track,
+and the fusion is a two-input message_filters synchronizer on /radar/track
+(its /radar/range input remapped) and /camera/range. `fusion` picks the
+policy: approximate (ApproximateFusionNode, the default) or exact
+(ExactFusionNode); t2_approx.launch.py pins it, so `colcon lf-analyze` sees
+one system per policy. The two-host federation puts the tracker with the
+fusion and the controller on host_b, so /radar/range crosses the federate
+boundary. stamp_mode defaults to `now` (logical time in rcllf, system time
+in stock).
 """
 
 from launch import LaunchDescription
@@ -54,15 +53,14 @@ ARGS = {
     # controller default kStopMargin of stop_margin.hpp, the one place X
     # lives; stop_margin_m:=0.6 overrides it (write a decimal point).
     'stop_margin_m': '-1.0',
-    # false: the full stage alone (t2_approx_fullonly, the worst case the
-    # threshold is derived for).
+    # false: the full stage alone (the worst case the threshold is derived
+    # for).
     'partial_stage': 'true',
     # Brake actuation delay d_b in ms: a brake command
     # stamped t acts in the first plant step strictly after t + d_b, and the
     # controller's full-stage
     # threshold uses L + d_b (stop_margin.hpp). One argument for both nodes,
-    # so they never disagree. 0 is today's behaviour; t2_approx_db25 and
-    # t2_approx_db100 pin the candidates.
+    # so they never disagree. 0 is today's behaviour.
     'brake_actuation_delay_ms': '0',
     # Simulated horizon in 1 ms plant steps: the
     # simulator logs its horizon event at this step. 20000 is the node's own

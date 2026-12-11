@@ -57,6 +57,12 @@ void rcllf_action_gate_take(int channel, const void * handle, int ret);
 void rcllf_service_gate_sent(const void * client, int64_t seq);
 /** Self-check: the gate's own address for each gated symbol, or NULL. */
 void * rcllf_action_gate_symbol(const char * name);
+/**
+ * rclcpp::shutdown() of the default context: 1 when the binding takes it over
+ * (called in a reaction while LF runs; the context shuts down after the run),
+ * 0 when rclcpp is to shut the context down now.
+ */
+int rcllf_defer_reaction_shutdown(void);
 
 #ifdef __cplusplus
 }

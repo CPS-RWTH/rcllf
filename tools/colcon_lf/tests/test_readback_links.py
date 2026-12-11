@@ -2,12 +2,13 @@
 # Licensed under the Apache License, Version 2.0
 """Link identities the generated program registers for the read-back.
 
-The read-back judges an after-delay per contract: the benchmark harness looks up each
+The read-back judges an after-delay per contract: a checker looks up each
 ``link:<src>-><dst>/<name>#after_delay`` record by ``(kind, src, dst, name)``
 among the carriers the program registers. These tests generate from the
-system.json files lf-generate wrote in the dev container (the benchmark harness's
-fixtures of the same runs) and check that every resolved-model link has a
-carrier under the same identity, and nothing else does.
+system.json files lf-generate wrote in the dev container for
+``service_example`` and ``fusion_example`` (``fixtures/readback_links/``, see its
+README) and check that every resolved-model link has a carrier under the same
+identity, and nothing else does.
 """
 
 from __future__ import annotations
@@ -17,21 +18,16 @@ from pathlib import Path
 
 import pytest
 
-from colcon_lf.generation.lf_emitter import emit_lf_system
 from colcon_lf.generation.lf_generator import generate_lf_system
-from colcon_lf.generation.lf_model import LFReactor, LFSystem
 from colcon_lf.generation.readback_links import class_rows, emit_cpp, link_rows, port_rows
 from colcon_lf.output.serializer import deserialize_system_graph
 
-from .dev_only import requires_lf_bench
-
-needs_lf_bench = requires_lf_bench("the read-back fixtures, tests/fixtures/readback3*")
-
-FIXTURES = (Path(__file__).resolve().parents[2] / "lf_bench" / "tests" / "fixtures"
-            / "readback362")
+FIXTURES = Path(__file__).parent / "fixtures" / "readback_links"
+CLIENT, SERVER = "/service_example/service_client", "/service_example/service_server"
+SERVICE = "/service_example/process_data"
 
 
-def _system(name: str, after_delay_ns: int | None = None) -> LFSystem:
+def _system(name: str, after_delay_ns: int | None = None):
     graph = deserialize_system_graph((FIXTURES / name / "system.json").read_text())
     return generate_lf_system(graph, after_delay_ns=after_delay_ns)
 
@@ -51,39 +47,53 @@ def _model_links(name: str) -> set[tuple]:
     return out
 
 
-@needs_lf_bench
-@pytest.mark.parametrize("name", ["aeb_mujoco", "service_example"])
+@pytest.mark.parametrize("name", ["service_example", "fusion_example"])
 def test_every_configured_link_has_one_carrier_under_its_identity(name):
     rows = link_rows(_system(name))
     keys = [(r["kind"], r["src"], r["dst"], r["name"]) for r in rows]
     assert sorted(keys) == sorted(_model_links(name))
 
 
-@needs_lf_bench
 def test_lf_carriers_name_the_destination_port():
-    rows = [r for r in link_rows(_system("aeb_mujoco")) if r["src"] == "aeb_sim"]
-    assert sorted((r["carrier"], r["src_instance"], r["dst_instance"], r["dst_port"])
+    """The service_client's request reaches the server's ``<service>_req`` port, the
+    response the client's ``<service>_resp`` port (service_example: namespace
+    ``service_example``, service ``process_data``)."""
+    rows = link_rows(_system("service_example"))
+    assert sorted((r["kind"], r["carrier"], r["src_instance"], r["dst_instance"], r["dst_port"])
                   for r in rows) == [
-        ("lf", "aeb_sim", "aeb_controller", "aeb_odom"),
-        ("lf", "aeb_sim", "aeb_controller", "aeb_range"),
+        ("service request", "lf", "service_example_service_client",
+         "service_example_service_server", "process_data_req"),
+        ("service response", "lf", "service_example_service_server",
+         "service_example_service_client", "process_data_resp"),
     ]
 
 
-@needs_lf_bench
+def test_admitted_topic_links_are_correspondence_carriers():
+    """fusion_example: sensor_a publishes fusion/a, sensor_b fusion/b, and both fusion
+    nodes subscribe to both, so four links, each an admitted edge."""
+    rows = link_rows(_system("fusion_example"))
+    assert sorted((r["src"], r["dst"], r["name"], r["carrier"]) for r in rows) == [
+        ("sensor_a_node", "approx_fusion_node", "/fusion/a", "corr"),
+        ("sensor_a_node", "exact_fusion_node", "/fusion/a", "corr"),
+        ("sensor_b_node", "approx_fusion_node", "/fusion/b", "corr"),
+        ("sensor_b_node", "exact_fusion_node", "/fusion/b", "corr"),
+    ]
+
+
 def test_ports_are_the_reaction_triggering_inputs():
-    ports = port_rows(_system("aeb_mujoco"))
-    assert ("AebControllerNode_DefaultGroup", "aeb_odom") in ports
-    assert ("AebControllerNode_DefaultGroup", "aeb_range") in ports
+    assert sorted(port_rows(_system("service_example"))) == [
+        ("ServiceClientNode_DefaultGroup", "process_data_resp"),
+        ("ServiceServerNode_DefaultGroup", "process_data_req"),
+    ]
 
 
-@needs_lf_bench
-@pytest.mark.parametrize("name", ["aeb_mujoco", "service_example"])
+@pytest.mark.parametrize("name", ["service_example", "fusion_example"])
 def test_declared_classes_are_what_the_running_program_had(name):
     """The per-class reaction counts the program declares equal the counts the
     binding's scan found in the real run (one instance per class there); lfc's
     own delay reactors are not declared. The program is generated with the
-    after-delay the recorded run had (aeb_mujoco: ``--after-delay "1 msec"``,
-    read from its admitted edge), since a d = 0 edge has one reaction fewer.
+    after-delay the recorded run had (``--after-delay "1 msec"``, read from its
+    admitted edges), since a d = 0 edge has one reaction fewer.
     """
     doc = json.loads((FIXTURES / name / "readback_valid.json").read_text())
     found = doc["lf_reaction_graph"]["classes"]
@@ -93,35 +103,28 @@ def test_declared_classes_are_what_the_running_program_had(name):
         (c, n, 1) for c, n in found.items() if not c.startswith("__lf_"))
 
 
-@needs_lf_bench
 def test_zero_delay_in_process_edge_has_no_separate_arrive_reaction():
-    """At d = 0 the admitted in-process /aeb/brake_cmd edge runs its
-    callback at the publication tag, so the arrive reaction is merged into the
-    drain and the simulator's group declares one reaction fewer than the 1 ms
-    recording."""
-    zero = dict((c, n) for c, n, _ in class_rows(_system("aeb_mujoco", 0)))
-    one_ms = dict((c, n) for c, n, _ in class_rows(_system("aeb_mujoco", 1_000_000)))
-    assert zero["_aebmujocosimnode_defaultgroup"] == one_ms["_aebmujocosimnode_defaultgroup"] - 1
-    assert {c: n for c, n in zero.items() if c != "_aebmujocosimnode_defaultgroup"} == {
-        c: n for c, n in one_ms.items() if c != "_aebmujocosimnode_defaultgroup"}
+    """At d = 0 an admitted in-process edge runs its callback at the publication
+    tag, so its arrive reaction is merged into the drain: each fusion node's group,
+    with two admitted input edges, declares two reactions fewer than at 1 ms, and
+    the sensors' groups, with none, declare the same."""
+    zero = dict((c, n) for c, n, _ in class_rows(_system("fusion_example", 0)))
+    one_ms = dict((c, n) for c, n, _ in class_rows(_system("fusion_example", 1_000_000)))
+    fused = {"_approxfusionnode_defaultgroup", "_exactfusionnode_defaultgroup"}
+    assert {c: one_ms[c] - zero[c] for c in fused} == {c: 2 for c in fused}
+    assert {c: n for c, n in zero.items() if c not in fused} == {
+        c: n for c, n in one_ms.items() if c not in fused}
 
 
-@needs_lf_bench
 def test_emitted_cpp_includes_schedule_before_class_headers():
     """The class header carries the preamble, whose wake thunks call lf_schedule."""
-    includes, body = emit_cpp(_system("aeb_mujoco"))
+    includes, body = emit_cpp(_system("service_example"))
     assert includes.index('#include "include/api/schedule.h"') < includes.index(
-        '#include "_aebcontrollernode_defaultgroup.h"')
-    assert ('  rcllf_binding::register_lf_port("_aebcontrollernode_defaultgroup", '
-            'offsetof(_aebcontrollernode_defaultgroup_self_t, _lf__aeb_odom), "aeb_odom");') in body
-    assert ('  rcllf_binding::register_lf_link({"topic", "aeb_sim", "aeb_controller", '
-            '"/aeb/odom", "lf", "aeb_sim", "aeb_controller", "aeb_odom", -1});') in body
-
-
-def test_reactor_class_named_like_lfc_generated_class_is_refused():
-    """The read-back recognises lfc's delay reactors by the class prefix
-    ``_lf`` (C name ``__lf_gendelay_<hash>``); no generated class may take it."""
-    system = LFSystem(name="X", reactors=[LFReactor(name="_lf_GenDelay_user")],
-                      main_instances=[])
-    with pytest.raises(ValueError, match="names starting with '_lf' are lfc's"):
-        emit_lf_system(system)
+        '#include "_serviceclientnode_defaultgroup.h"')
+    assert ('  rcllf_binding::register_lf_port("_serviceclientnode_defaultgroup", '
+            'offsetof(_serviceclientnode_defaultgroup_self_t, _lf__process_data_resp), '
+            '"process_data_resp");') in body
+    assert ('  rcllf_binding::register_lf_link({"service request", '
+            f'"{CLIENT}", "{SERVER}", "{SERVICE}", "lf", '
+            '"service_example_service_client", "service_example_service_server", '
+            '"process_data_req", -1});') in body

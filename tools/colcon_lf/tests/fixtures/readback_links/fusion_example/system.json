@@ -1,0 +1,1036 @@
+{
+  "name": "bringup",
+  "launch_graph": {
+    "root": {
+      "file_path": "/workspace/packages/src/fusion_example/launch/bringup.launch.py",
+      "package": "fusion_example",
+      "arguments": [],
+      "nodes": [],
+      "includes": [
+        {
+          "file_path": "/workspace/packages/src/fusion_example/launch/sensor_a_node.launch.py",
+          "package": "fusion_example",
+          "arguments": [],
+          "nodes": [
+            {
+              "package": "fusion_example",
+              "executable": "sensor_a_node",
+              "name": "sensor_a_node",
+              "namespace": null,
+              "parameters": {},
+              "parameter_files": [],
+              "parameter_sources": [],
+              "remappings": [],
+              "condition": null,
+              "condition_result": true,
+              "is_component": false,
+              "composable_container": null,
+              "environment": {},
+              "output": "screen",
+              "respawn": false,
+              "respawn_delay": null,
+              "arguments": [],
+              "use_intra_process_comms": null
+            }
+          ],
+          "includes": [],
+          "groups": [],
+          "errors": [],
+          "set_parameters": [],
+          "set_environment": [],
+          "set_configurations": [],
+          "execute_processes": []
+        },
+        {
+          "file_path": "/workspace/packages/src/fusion_example/launch/sensor_b_node.launch.py",
+          "package": "fusion_example",
+          "arguments": [],
+          "nodes": [
+            {
+              "package": "fusion_example",
+              "executable": "sensor_b_node",
+              "name": "sensor_b_node",
+              "namespace": null,
+              "parameters": {},
+              "parameter_files": [],
+              "parameter_sources": [],
+              "remappings": [],
+              "condition": null,
+              "condition_result": true,
+              "is_component": false,
+              "composable_container": null,
+              "environment": {},
+              "output": "screen",
+              "respawn": false,
+              "respawn_delay": null,
+              "arguments": [],
+              "use_intra_process_comms": null
+            }
+          ],
+          "includes": [],
+          "groups": [],
+          "errors": [],
+          "set_parameters": [],
+          "set_environment": [],
+          "set_configurations": [],
+          "execute_processes": []
+        },
+        {
+          "file_path": "/workspace/packages/src/fusion_example/launch/exact_fusion_node.launch.py",
+          "package": "fusion_example",
+          "arguments": [],
+          "nodes": [
+            {
+              "package": "fusion_example",
+              "executable": "exact_fusion_node",
+              "name": "exact_fusion_node",
+              "namespace": null,
+              "parameters": {},
+              "parameter_files": [],
+              "parameter_sources": [],
+              "remappings": [],
+              "condition": null,
+              "condition_result": true,
+              "is_component": false,
+              "composable_container": null,
+              "environment": {},
+              "output": "screen",
+              "respawn": false,
+              "respawn_delay": null,
+              "arguments": [],
+              "use_intra_process_comms": null
+            }
+          ],
+          "includes": [],
+          "groups": [],
+          "errors": [],
+          "set_parameters": [],
+          "set_environment": [],
+          "set_configurations": [],
+          "execute_processes": []
+        },
+        {
+          "file_path": "/workspace/packages/src/fusion_example/launch/approx_fusion_node.launch.py",
+          "package": "fusion_example",
+          "arguments": [],
+          "nodes": [
+            {
+              "package": "fusion_example",
+              "executable": "approx_fusion_node",
+              "name": "approx_fusion_node",
+              "namespace": null,
+              "parameters": {},
+              "parameter_files": [],
+              "parameter_sources": [],
+              "remappings": [],
+              "condition": null,
+              "condition_result": true,
+              "is_component": false,
+              "composable_container": null,
+              "environment": {},
+              "output": "screen",
+              "respawn": false,
+              "respawn_delay": null,
+              "arguments": [],
+              "use_intra_process_comms": null
+            }
+          ],
+          "includes": [],
+          "groups": [],
+          "errors": [],
+          "set_parameters": [],
+          "set_environment": [],
+          "set_configurations": [],
+          "execute_processes": []
+        }
+      ],
+      "groups": [],
+      "errors": [],
+      "set_parameters": [],
+      "set_environment": [],
+      "set_configurations": [],
+      "execute_processes": []
+    },
+    "all_nodes": [
+      {
+        "package": "fusion_example",
+        "executable": "sensor_a_node",
+        "name": "sensor_a_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "parameter_sources": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": true,
+        "is_component": false,
+        "composable_container": null,
+        "environment": {},
+        "output": "screen",
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": [],
+        "use_intra_process_comms": null
+      },
+      {
+        "package": "fusion_example",
+        "executable": "sensor_b_node",
+        "name": "sensor_b_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "parameter_sources": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": true,
+        "is_component": false,
+        "composable_container": null,
+        "environment": {},
+        "output": "screen",
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": [],
+        "use_intra_process_comms": null
+      },
+      {
+        "package": "fusion_example",
+        "executable": "exact_fusion_node",
+        "name": "exact_fusion_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "parameter_sources": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": true,
+        "is_component": false,
+        "composable_container": null,
+        "environment": {},
+        "output": "screen",
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": [],
+        "use_intra_process_comms": null
+      },
+      {
+        "package": "fusion_example",
+        "executable": "approx_fusion_node",
+        "name": "approx_fusion_node",
+        "namespace": null,
+        "parameters": {},
+        "parameter_files": [],
+        "parameter_sources": [],
+        "remappings": [],
+        "condition": null,
+        "condition_result": true,
+        "is_component": false,
+        "composable_container": null,
+        "environment": {},
+        "output": "screen",
+        "respawn": false,
+        "respawn_delay": null,
+        "arguments": [],
+        "use_intra_process_comms": null
+      }
+    ],
+    "context": {
+      "parameters": {},
+      "environment": {},
+      "launch_configurations": {}
+    }
+  },
+  "nodes": {
+    "sensor_a_node": {
+      "name": "sensor_a",
+      "class_name": "SensorANode",
+      "package": "fusion_example",
+      "source_file": "/workspace/packages/src/fusion_example/src/sensor_a_node.cpp",
+      "header_file": "/workspace/packages/src/fusion_example/include/fusion_example/sensor_a_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": false,
+      "qualified_name": "fusion_example::SensorANode",
+      "callbacks": [
+        {
+          "name": "timer_callback",
+          "parameters": [],
+          "publishers_used": [
+            "fusion/a"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "logical_stamp_origin_ns_"
+          ],
+          "variables_written": [
+            "seq_"
+          ],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {
+            "fusion/a": 1
+          },
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": [
+            "<used, not called, in <constructor>>"
+          ]
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [
+        {
+          "period_ms": 30.0,
+          "callback": "timer_callback",
+          "callback_group": "default_group",
+          "member_variable": "timer_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "offset_ms": 30.0,
+          "callback_expr": null
+        }
+      ],
+      "subscribers": [],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "fusion/a",
+          "message_type": "custom_interfaces::msg::SensorData",
+          "qos_depth": 10,
+          "member_variable": "publisher_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": "reliable",
+          "qos_durability": "volatile",
+          "qos_history": "keep_last",
+          "qos_deadline_ms": null,
+          "topic_dynamic": false,
+          "topic_param": null,
+          "serialized_publish": false,
+          "unconditional": true,
+          "published_in_constructor": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "logical_stamp_origin_ns",
+          "type": "int64_t",
+          "default_value": -1,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "publisher_",
+        "timer_",
+        "seq_",
+        "logical_stamp_origin_ns_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "unresolved_includes": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "detected_ros_sleep_calls": [],
+      "message_filters": null,
+      "tf2": null,
+      "unbound_timers": [],
+      "thread_action_senders": [],
+      "unbound_endpoints": [],
+      "template_base_endpoints": [],
+      "main_outside_callbacks": [],
+      "compile_variant_issues": [],
+      "base_classes_merged": [],
+      "compile_defines": []
+    },
+    "sensor_b_node": {
+      "name": "sensor_b",
+      "class_name": "SensorBNode",
+      "package": "fusion_example",
+      "source_file": "/workspace/packages/src/fusion_example/src/sensor_b_node.cpp",
+      "header_file": "/workspace/packages/src/fusion_example/include/fusion_example/sensor_b_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": false,
+      "qualified_name": "fusion_example::SensorBNode",
+      "callbacks": [
+        {
+          "name": "timer_callback",
+          "parameters": [],
+          "publishers_used": [
+            "fusion/b"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [
+            "logical_stamp_origin_ns_"
+          ],
+          "variables_written": [
+            "seq_"
+          ],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {
+            "fusion/b": 1
+          },
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": [
+            "<used, not called, in <constructor>>"
+          ]
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [
+        {
+          "period_ms": 50.0,
+          "callback": "timer_callback",
+          "callback_group": "default_group",
+          "member_variable": "timer_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "offset_ms": 50.0,
+          "callback_expr": null
+        }
+      ],
+      "subscribers": [],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "fusion/b",
+          "message_type": "custom_interfaces::msg::SensorData",
+          "qos_depth": 10,
+          "member_variable": "publisher_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": "reliable",
+          "qos_durability": "volatile",
+          "qos_history": "keep_last",
+          "qos_deadline_ms": null,
+          "topic_dynamic": false,
+          "topic_param": null,
+          "serialized_publish": false,
+          "unconditional": true,
+          "published_in_constructor": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [
+        {
+          "name": "logical_stamp_origin_ns",
+          "type": "int64_t",
+          "default_value": -1,
+          "description": null
+        }
+      ],
+      "member_variables": [
+        "publisher_",
+        "timer_",
+        "seq_",
+        "logical_stamp_origin_ns_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "unresolved_includes": [],
+      "detected_includes": [],
+      "detected_take_calls": [],
+      "detected_ros_sleep_calls": [],
+      "message_filters": null,
+      "tf2": null,
+      "unbound_timers": [],
+      "thread_action_senders": [],
+      "unbound_endpoints": [],
+      "template_base_endpoints": [],
+      "main_outside_callbacks": [],
+      "compile_variant_issues": [],
+      "base_classes_merged": [],
+      "compile_defines": []
+    },
+    "exact_fusion_node": {
+      "name": "exact_fusion",
+      "class_name": "ExactFusionNode",
+      "package": "fusion_example",
+      "source_file": "/workspace/packages/src/fusion_example/src/exact_fusion_node.cpp",
+      "header_file": "/workspace/packages/src/fusion_example/include/fusion_example/exact_fusion_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": false,
+      "qualified_name": "fusion_example::ExactFusionNode",
+      "callbacks": [
+        {
+          "name": "sync_callback",
+          "parameters": [
+            {
+              "name": "a",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            },
+            {
+              "name": "b",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            }
+          ],
+          "publishers_used": [
+            "fusion/exact_pairs"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {
+            "fusion/exact_pairs": 1
+          },
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": [
+            "<used, not called, in <constructor>>"
+          ]
+        },
+        {
+          "name": "sync_callback_via_sub_a",
+          "parameters": [
+            {
+              "name": "a",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            },
+            {
+              "name": "b",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            }
+          ],
+          "publishers_used": [
+            "fusion/exact_pairs"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {
+            "fusion/exact_pairs": 1
+          },
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": [
+            "<used, not called, in <constructor>>"
+          ]
+        },
+        {
+          "name": "sync_callback_via_sub_b",
+          "parameters": [
+            {
+              "name": "a",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            },
+            {
+              "name": "b",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            }
+          ],
+          "publishers_used": [
+            "fusion/exact_pairs"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {
+            "fusion/exact_pairs": 1
+          },
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": [
+            "<used, not called, in <constructor>>"
+          ]
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [],
+      "subscribers": [
+        {
+          "topic": "fusion/a",
+          "message_type": "custom_interfaces::msg::SensorData",
+          "callback": "sync_callback_via_sub_a",
+          "qos_depth": 10,
+          "callback_group": "default_group",
+          "member_variable": "sub_a_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": "reliable",
+          "qos_durability": "volatile",
+          "qos_history": "keep_last",
+          "qos_deadline_ms": null,
+          "topic_dynamic": false,
+          "topic_param": null,
+          "callback_expr": null,
+          "sync_callback": "sync_callback",
+          "tf2_listener": null
+        },
+        {
+          "topic": "fusion/b",
+          "message_type": "custom_interfaces::msg::SensorData",
+          "callback": "sync_callback_via_sub_b",
+          "qos_depth": 10,
+          "callback_group": "default_group",
+          "member_variable": "sub_b_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": "reliable",
+          "qos_durability": "volatile",
+          "qos_history": "keep_last",
+          "qos_deadline_ms": null,
+          "topic_dynamic": false,
+          "topic_param": null,
+          "callback_expr": null,
+          "sync_callback": "sync_callback",
+          "tf2_listener": null
+        }
+      ],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "fusion/exact_pairs",
+          "message_type": "custom_interfaces::msg::SensorData",
+          "qos_depth": 10,
+          "member_variable": "pairs_pub_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": "reliable",
+          "qos_durability": "volatile",
+          "qos_history": "keep_last",
+          "qos_deadline_ms": null,
+          "topic_dynamic": false,
+          "topic_param": null,
+          "serialized_publish": false,
+          "unconditional": true,
+          "published_in_constructor": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [],
+      "member_variables": [
+        "sub_a_",
+        "sub_b_",
+        "sync_",
+        "pairs_pub_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "unresolved_includes": [],
+      "detected_includes": [
+        "message_filters"
+      ],
+      "detected_take_calls": [],
+      "detected_ros_sleep_calls": [],
+      "message_filters": {
+        "synchronizers": [
+          {
+            "member_variable": "sync_",
+            "policy": "ExactTime",
+            "queue_size": 10,
+            "inputs": [
+              "sub_a_",
+              "sub_b_"
+            ],
+            "callback": "sync_callback",
+            "bna_params": null,
+            "queue_param": null
+          }
+        ],
+        "unsupported": []
+      },
+      "tf2": null,
+      "unbound_timers": [],
+      "thread_action_senders": [],
+      "unbound_endpoints": [],
+      "template_base_endpoints": [],
+      "main_outside_callbacks": [],
+      "compile_variant_issues": [],
+      "base_classes_merged": [],
+      "compile_defines": []
+    },
+    "approx_fusion_node": {
+      "name": "approx_fusion",
+      "class_name": "ApproxFusionNode",
+      "package": "fusion_example",
+      "source_file": "/workspace/packages/src/fusion_example/src/approx_fusion_node.cpp",
+      "header_file": "/workspace/packages/src/fusion_example/include/fusion_example/approx_fusion_node.hpp",
+      "base_class": "rclcpp::Node",
+      "is_component": false,
+      "qualified_name": "fusion_example::ApproxFusionNode",
+      "callbacks": [
+        {
+          "name": "sync_callback",
+          "parameters": [
+            {
+              "name": "a",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            },
+            {
+              "name": "b",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            }
+          ],
+          "publishers_used": [
+            "fusion/approx_pairs"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {
+            "fusion/approx_pairs": 1
+          },
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": [
+            "<used, not called, in <constructor>>"
+          ]
+        },
+        {
+          "name": "sync_callback_via_sub_a",
+          "parameters": [
+            {
+              "name": "a",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            },
+            {
+              "name": "b",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            }
+          ],
+          "publishers_used": [
+            "fusion/approx_pairs"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {
+            "fusion/approx_pairs": 1
+          },
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": [
+            "<used, not called, in <constructor>>"
+          ]
+        },
+        {
+          "name": "sync_callback_via_sub_b",
+          "parameters": [
+            {
+              "name": "a",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            },
+            {
+              "name": "b",
+              "type": "const std::shared_ptr<const custom_interfaces::msg::SensorData_<std::allocator<void>>> &"
+            }
+          ],
+          "publishers_used": [
+            "fusion/approx_pairs"
+          ],
+          "service_clients_used": [],
+          "action_clients_used": [],
+          "variables_read": [],
+          "variables_written": [],
+          "spawns_callbacks": [],
+          "feedback_published": [],
+          "result_published": [],
+          "publish_bounds": {
+            "fusion/approx_pairs": 1
+          },
+          "publish_unbounded": {},
+          "missing_handler_publishers": [],
+          "callers": [
+            "<used, not called, in <constructor>>"
+          ]
+        }
+      ],
+      "callback_groups": [
+        {
+          "name": "default_group",
+          "type": "MutuallyExclusive"
+        }
+      ],
+      "timers": [],
+      "subscribers": [
+        {
+          "topic": "fusion/a",
+          "message_type": "custom_interfaces::msg::SensorData",
+          "callback": "sync_callback_via_sub_a",
+          "qos_depth": 10,
+          "callback_group": "default_group",
+          "member_variable": "sub_a_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": "reliable",
+          "qos_durability": "volatile",
+          "qos_history": "keep_last",
+          "qos_deadline_ms": null,
+          "topic_dynamic": false,
+          "topic_param": null,
+          "callback_expr": null,
+          "sync_callback": "sync_callback",
+          "tf2_listener": null
+        },
+        {
+          "topic": "fusion/b",
+          "message_type": "custom_interfaces::msg::SensorData",
+          "callback": "sync_callback_via_sub_b",
+          "qos_depth": 10,
+          "callback_group": "default_group",
+          "member_variable": "sub_b_",
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": "reliable",
+          "qos_durability": "volatile",
+          "qos_history": "keep_last",
+          "qos_deadline_ms": null,
+          "topic_dynamic": false,
+          "topic_param": null,
+          "callback_expr": null,
+          "sync_callback": "sync_callback",
+          "tf2_listener": null
+        }
+      ],
+      "service_servers": [],
+      "action_servers": [],
+      "publishers": [
+        {
+          "topic": "fusion/approx_pairs",
+          "message_type": "custom_interfaces::msg::SensorData",
+          "qos_depth": 10,
+          "member_variable": "pairs_pub_",
+          "is_lifecycle": false,
+          "created_in": "constructor",
+          "destroyed_in": null,
+          "qos_reliability": "reliable",
+          "qos_durability": "volatile",
+          "qos_history": "keep_last",
+          "qos_deadline_ms": null,
+          "topic_dynamic": false,
+          "topic_param": null,
+          "serialized_publish": false,
+          "unconditional": true,
+          "published_in_constructor": false
+        }
+      ],
+      "service_clients": [],
+      "action_clients": [],
+      "parameters": [],
+      "member_variables": [
+        "sub_a_",
+        "sub_b_",
+        "sync_",
+        "pairs_pub_"
+      ],
+      "lifecycle_callbacks": [],
+      "lifecycle_hooks_not_chained": [],
+      "has_param_callback": false,
+      "param_callback": null,
+      "parse_warnings": [],
+      "unresolved_includes": [],
+      "detected_includes": [
+        "message_filters"
+      ],
+      "detected_take_calls": [],
+      "detected_ros_sleep_calls": [],
+      "message_filters": {
+        "synchronizers": [
+          {
+            "member_variable": "sync_",
+            "policy": "ApproximateTime",
+            "queue_size": 10,
+            "inputs": [
+              "sub_a_",
+              "sub_b_"
+            ],
+            "callback": "sync_callback",
+            "bna_params": null,
+            "queue_param": null
+          }
+        ],
+        "unsupported": []
+      },
+      "tf2": null,
+      "unbound_timers": [],
+      "thread_action_senders": [],
+      "unbound_endpoints": [],
+      "template_base_endpoints": [],
+      "main_outside_callbacks": [],
+      "compile_variant_issues": [],
+      "base_classes_merged": [],
+      "compile_defines": []
+    }
+  },
+  "communication": {
+    "topics": [
+      {
+        "topic": "/fusion/a",
+        "message_type": "custom_interfaces::msg::SensorData",
+        "publishers": [
+          "sensor_a_node"
+        ],
+        "subscribers": [
+          "exact_fusion_node",
+          "approx_fusion_node"
+        ],
+        "fields": [
+          {
+            "type": "std_msgs/Header",
+            "name": "header"
+          },
+          {
+            "type": "float64",
+            "name": "temperature"
+          },
+          {
+            "type": "float64",
+            "name": "humidity"
+          },
+          {
+            "type": "float64",
+            "name": "pressure"
+          }
+        ],
+        "after_delay_ns": null
+      },
+      {
+        "topic": "/fusion/approx_pairs",
+        "message_type": "custom_interfaces::msg::SensorData",
+        "publishers": [
+          "approx_fusion_node"
+        ],
+        "subscribers": [],
+        "fields": [
+          {
+            "type": "std_msgs/Header",
+            "name": "header"
+          },
+          {
+            "type": "float64",
+            "name": "temperature"
+          },
+          {
+            "type": "float64",
+            "name": "humidity"
+          },
+          {
+            "type": "float64",
+            "name": "pressure"
+          }
+        ],
+        "after_delay_ns": null
+      },
+      {
+        "topic": "/fusion/b",
+        "message_type": "custom_interfaces::msg::SensorData",
+        "publishers": [
+          "sensor_b_node"
+        ],
+        "subscribers": [
+          "exact_fusion_node",
+          "approx_fusion_node"
+        ],
+        "fields": [
+          {
+            "type": "std_msgs/Header",
+            "name": "header"
+          },
+          {
+            "type": "float64",
+            "name": "temperature"
+          },
+          {
+            "type": "float64",
+            "name": "humidity"
+          },
+          {
+            "type": "float64",
+            "name": "pressure"
+          }
+        ],
+        "after_delay_ns": null
+      },
+      {
+        "topic": "/fusion/exact_pairs",
+        "message_type": "custom_interfaces::msg::SensorData",
+        "publishers": [
+          "exact_fusion_node"
+        ],
+        "subscribers": [],
+        "fields": [
+          {
+            "type": "std_msgs/Header",
+            "name": "header"
+          },
+          {
+            "type": "float64",
+            "name": "temperature"
+          },
+          {
+            "type": "float64",
+            "name": "humidity"
+          },
+          {
+            "type": "float64",
+            "name": "pressure"
+          }
+        ],
+        "after_delay_ns": null
+      }
+    ],
+    "services": [],
+    "actions": [],
+    "endpoint_ids": "node_key"
+  },
+  "parameter_files": {},
+  "schema_version": 3,
+  "diagnostics": []
+}
