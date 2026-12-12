@@ -324,6 +324,17 @@ transition at run time takes effect by the rules in
 generated program. Unset, reactor-c picks the smaller of the host's core count and the
 breadth of the reaction graph. One worker runs every reaction of a tag in turn.
 
+Idle workers wait on a stack. When reactions of a tag become ready, the runtime wakes the
+workers that went idle last, one per ready reaction beyond the first. A program whose tags
+run few reactions at once therefore stays on few workers and few cores, whatever the
+worker count.
+
+Reactions that run at the same time still go to different workers and cores. On a host
+whose CPU frequency follows load (the `schedutil` governor, for example), each of those
+cores is busy only part of the time, runs at a lower clock, and the same callbacks take
+longer. If a program falls behind physical time with the default worker count and keeps
+up with a smaller one, set `workers` to the smaller count.
+
 ```yaml
 defaults:
   workers: 2

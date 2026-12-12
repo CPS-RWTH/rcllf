@@ -17,8 +17,8 @@ reactor-c (the Lingua Franca C runtime)
             2f63540d46a8e43dfa02e348f05e035bbbb1392f)
   License:  BSD-2-Clause
   Upstream: https://github.com/lf-lang/reactor-c
-  Notes:    The submodule is unmodified. third_party/patches/reactor-c/ holds six
-            patches (0001, 0002, 0005, 0007, 0009, 0010) that rcllf applies to a
+  Notes:    The submodule is unmodified. third_party/patches/reactor-c/ holds seven
+            patches (0001, 0002, 0005, 0007, 0009, 0010, 0011) that rcllf applies to a
             copy of it at build time
             (third_party/patches/apply_reactor_c_patches.sh) and to the runtime copy
             inside the lfc bundle (third_party/patches/patch_lfc_runtime.py). The

@@ -57,6 +57,13 @@ struct TransactorShared;
 //   the Transactor refuses every later step and reset with that status: a
 //   reset does not repair a failed plant.
 //
+// Inline mode (Transactor(backend, Transactor::kInline)) drops
+// the plant thread and the timeout: the caller's thread makes every backend
+// call, so a step costs no thread handoff (two futex wakes and waits per
+// step). Every other rule above holds; a backend that never returns blocks
+// the caller instead of producing TIMEOUT, and step_timeout() is 0. The
+// RCLLF_PLANT_FAULT hang fault is refused in this mode.
+//
 // Fault injection (acceptance A4) is compiled only into the test library
 // rcllf_plant_fault: RCLLF_PLANT_FAULT=hang:<step> blocks the plant thread
 // forever at the dispatch of that step, delay:<step>:<ms> sleeps <ms> there
@@ -67,13 +74,18 @@ struct TransactorShared;
 class Transactor
 {
 public:
+  struct InlineTag {};
+  static constexpr InlineTag kInline{};
+
   Transactor(std::unique_ptr<PlantAdapter> backend, std::chrono::milliseconds step_timeout);
+  Transactor(std::unique_ptr<PlantAdapter> backend, InlineTag);
   ~Transactor();
   Transactor(const Transactor &) = delete;
   Transactor & operator=(const Transactor &) = delete;
 
   const Descriptor & descriptor() const {return descriptor_;}
   std::chrono::milliseconds step_timeout() const {return step_timeout_;}
+  bool is_inline() const {return inline_;}
 
   // Starts episode request.episode (previous + 1). Throws
   // std::invalid_argument for an unseeded request, a wrong episode, a step_ns
@@ -92,7 +104,11 @@ public:
   const char * fault_spec() const;
 
 private:
-  // Runs one job on the plant thread; false on timeout, with the time it
+  enum class Mode {kPlantThread, kInline};
+  Transactor(
+    std::unique_ptr<PlantAdapter> backend, Mode mode, std::chrono::milliseconds step_timeout);
+
+  // Runs one job on the plant thread (inline: on this one); false on timeout, with the time it
   // waited in timeout_wait_ns_ (the TIMEOUT record's wall_ns).
   bool dispatch(int kind);
   CompletionRecord refuse(const StepRequest & request, Status status, const std::string & why);
@@ -101,6 +117,7 @@ private:
   std::thread thread_;
   Descriptor descriptor_;
   std::chrono::milliseconds step_timeout_;
+  bool inline_{false};
   std::atomic<bool> busy_{false};
   bool timed_out_{false};
   int64_t timeout_wait_ns_{0};

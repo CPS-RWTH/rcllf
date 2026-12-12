@@ -39,7 +39,7 @@ Each line starts with `gs`, a sequence number, and `wall_ns`, the wall-clock tim
 the line:
 
 ```json
-{"gs":0,"wall_ns":1795772496242489322,"ev":"plant","plant":"mujoco","mujoco_version":"3.14.0","timestep":0.001,"episode":1,"seed":0,"plant_step_timeout_ms":1000,"fault":"","state_hash":"886aa3b9613e7d2b","status":"OK"}
+{"gs":0,"wall_ns":1795772496242489322,"ev":"plant","plant":"mujoco","mujoco_version":"3.14.0","timestep":0.001,"episode":1,"seed":0,"plant_step_timeout_ms":1000,"plant_inline":false,"plant_step_log":true,"fault":"","state_hash":"886aa3b9613e7d2b","status":"OK"}
 {"gs":2,"wall_ns":1795772496248048455,"ev":"plant_step","step":1,"state_hash":"d8e3366ae9f05787","output_hash":"d8e3366ae9f05787","backend_steps":1,"clock_drift_ns":0,"plant_wall_ns":69049}
 ```
 
@@ -53,6 +53,8 @@ The simulator takes these parameters:
 | `plant` / `$BF_PLANT` | `mujoco` | Only `mujoco` is accepted. Any other value stops the node at start. |
 | `plant_step_timeout_ms` | `1000` | The step timeout. A step that takes longer ends the run. |
 | `plant_seed` | `0` | The episode seed, logged in the `plant` line. |
+| `plant_inline` / `$BF_PLANT_INLINE` | `false` (`0`) | `true` (`1`) runs each step on the simulator's own thread: no plant thread and no step timeout, so a stuck step blocks the node instead of ending the run. It saves the thread handoff of every step; the published states are the same. |
+| `plant_step_log` / `$BF_PLANT_STEP_LOG` | `true` (`1`) | `false` (`0`) drops the `plant_step` line. |
 
 ## Write a node that drives a plant
 

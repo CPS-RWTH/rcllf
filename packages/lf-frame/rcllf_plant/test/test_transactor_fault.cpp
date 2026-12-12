@@ -23,6 +23,8 @@
 #include <chrono>
 #include <cstdlib>
 #include <memory>
+#include <stdexcept>
+#include <string>
 #include <thread>
 #include <utility>
 
@@ -106,6 +108,39 @@ TEST(TransactorFault, ALateStepEndsThePlantThread) {
   }
   EXPECT_TRUE(g_backend_destroyed) <<
     "the plant thread outlived its Transactor 3 s after the delayed step finished";
+}
+
+// An inline Transactor has no timeout, so the hang fault (a
+// step that never returns) is refused at construction; a delay runs the step
+// late on the caller's thread and completes.
+TEST(TransactorFault, InlineRefusesTheHangFault)
+{
+  ASSERT_EQ(setenv("RCLLF_PLANT_FAULT", "hang:3", 1), 0);
+  try {
+    Transactor t(std::make_unique<MujocoBackend>(8.0, kStepNs), Transactor::kInline);
+    ADD_FAILURE() << "an inline Transactor accepted the hang fault";
+  } catch (const std::invalid_argument & e) {
+    EXPECT_NE(std::string(e.what()).find("needs the plant thread"), std::string::npos) << e.what();
+  }
+  unsetenv("RCLLF_PLANT_FAULT");
+}
+
+TEST(TransactorFault, InlineDelayCompletesLate)
+{
+  ASSERT_EQ(setenv("RCLLF_PLANT_FAULT", "delay:3:50", 1), 0);
+  Transactor t(std::make_unique<MujocoBackend>(8.0, kStepNs), Transactor::kInline);
+  unsetenv("RCLLF_PLANT_FAULT");
+  ResetRequest reset;
+  reset.episode = 1;
+  reset.seed = 0;
+  reset.step_ns = kStepNs;
+  reset.initial_state = {0.0, 15.0};
+  ASSERT_EQ(t.reset(reset).status, Status::OK);
+  ASSERT_EQ(t.step(request(1)).done.status, Status::OK);
+  ASSERT_EQ(t.step(request(2)).done.status, Status::OK);
+  const StepResult r = t.step(request(3));
+  EXPECT_EQ(r.done.status, Status::OK) << r.done.detail;
+  EXPECT_GE(r.done.wall_ns, 50'000'000) << "the delay did not run inside the step";
 }
 
 TEST(TransactorFault, MalformedSpecIsRefused)

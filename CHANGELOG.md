@@ -14,6 +14,38 @@ This file lists what each rcllf release contains. The format follows
 The image `ghcr.io/cps-rwth/rcllf:<version>-deps` is the tested environment of the tag
 `v<version>`. An entry names the versions the release was tested with.
 
+## [0.3.2] - 2026-12-12
+
+Patch release. reactor-c wakes the workers that went idle last, so with the default
+worker count a program no longer spreads the reactions of a tag over all cores. The
+`brake_fusion` simulator has two opt-in switches for a lower processor cost. The
+container image changes: pull `0.3.2-deps` or run `docker compose build dev`, then run
+`colcon lf` again.
+
+Tested with ROS 2 Jazzy (apt snapshot 2026-10-05, `rclcpp` 28.1.22, Fast DDS 2.14.7),
+`lfc` 0.12.1 and reactor-c `2f63540d` with the seven patches in
+`third_party/patches/reactor-c/`.
+
+### Added
+
+- `rcllf_plant`: an inline Transactor, `Transactor(backend, Transactor::kInline)`, runs
+  the backend on the caller's thread, with no plant thread and no step timeout. The
+  `brake_fusion` simulator takes it with `plant_inline` (or `BF_PLANT_INLINE=1`), and
+  `plant_step_log` (or `BF_PLANT_STEP_LOG=0`) turns off its per-step `plant_step` line.
+  Both are off by default; with both on, the simulator publishes the same states at a
+  lower processor cost.
+
+### Fixed
+
+- With the default worker count, 24 on a 24-core host, the Autoware reference system fell
+  behind physical time and its smoke test failed with `worker_lag_exceeded` in 8 of 16
+  runs. reactor-c woke any idle worker for the next reactions, so the reactions of a tag
+  ran on all 24 cores, each core stayed at a low clock and the callbacks took 37% more
+  CPU time. The new reactor-c patch `0011-scheduler_NP-wake-most-recently-idle-worker`
+  wakes the workers that went idle last, and a worker that goes idle while a woken
+  worker has not started yet runs in its place. 6 of 7 runs passed with it, against 1
+  of 7 without it. Run `colcon lf` again after the update.
+
 ## [0.3.1] - 2026-12-11
 
 Patch release. `rclcpp::shutdown()` called in a callback stops a converted program at

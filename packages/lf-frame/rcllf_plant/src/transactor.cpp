@@ -124,6 +124,38 @@ struct TransactorShared
 
 namespace
 {
+// One job's backend calls, on whichever thread runs them (the plant thread,
+// or the caller's in inline mode). Fills the four completion fields.
+void run_job(
+  TransactorShared & s, int job, StepResult & result, Probe & probe, int64_t & wall_ns,
+  std::exception_ptr & error)
+{
+  try {
+    const int64_t t0 = steady_ns();
+    if (job == kStep) {
+      // A4: the one dispatch point every backend's step passes through.
+      const Fault & f = s.fault;
+      if ((f.kind == Fault::kHang || f.kind == Fault::kDelay) &&
+        s.step_request.step_id == f.step)
+      {
+        if (f.kind == Fault::kHang) {
+          for (;; ) {
+            std::this_thread::sleep_for(std::chrono::hours(1));
+          }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(f.delay_ms));
+      }
+      result = s.backend->step(s.step_request);
+    } else if (job == kReset) {
+      s.backend->reset(s.reset_request);
+    }
+    probe = s.backend->probe();
+    wall_ns = steady_ns() - t0;
+  } catch (...) {
+    error = std::current_exception();
+  }
+}
+
 void plant_thread(std::shared_ptr<TransactorShared> s)
 {
   std::unique_lock<std::mutex> lock(s->mutex);
@@ -139,30 +171,7 @@ void plant_thread(std::shared_ptr<TransactorShared> s)
     Probe probe;
     std::exception_ptr error;
     int64_t wall_ns = 0;
-    try {
-      const int64_t t0 = steady_ns();
-      if (job == kStep) {
-        // A4: the one dispatch point every backend's step passes through.
-        const Fault & f = s->fault;
-        if ((f.kind == Fault::kHang || f.kind == Fault::kDelay) &&
-          s->step_request.step_id == f.step)
-        {
-          if (f.kind == Fault::kHang) {
-            for (;; ) {
-              std::this_thread::sleep_for(std::chrono::hours(1));
-            }
-          }
-          std::this_thread::sleep_for(std::chrono::milliseconds(f.delay_ms));
-        }
-        result = s->backend->step(s->step_request);
-      } else if (job == kReset) {
-        s->backend->reset(s->reset_request);
-      }
-      probe = s->backend->probe();
-      wall_ns = steady_ns() - t0;
-    } catch (...) {
-      error = std::current_exception();
-    }
+    run_job(*s, job, result, probe, wall_ns, error);
     lock.lock();
     s->result = std::move(result);
     s->probe = probe;
@@ -211,15 +220,32 @@ std::string error_text(const std::exception_ptr & error)
 
 Transactor::Transactor(
   std::unique_ptr<PlantAdapter> backend, std::chrono::milliseconds step_timeout)
-: shared_(std::make_shared<TransactorShared>()), step_timeout_(step_timeout)
+: Transactor(std::move(backend), Mode::kPlantThread, step_timeout)
+{
+}
+
+Transactor::Transactor(std::unique_ptr<PlantAdapter> backend, InlineTag)
+: Transactor(std::move(backend), Mode::kInline, std::chrono::milliseconds(0))
+{
+}
+
+Transactor::Transactor(
+  std::unique_ptr<PlantAdapter> backend, Mode mode, std::chrono::milliseconds step_timeout)
+: shared_(std::make_shared<TransactorShared>()), step_timeout_(step_timeout),
+  inline_(mode == Mode::kInline)
 {
   if (!backend) {
     throw std::invalid_argument("Transactor needs a backend");
   }
-  if (step_timeout.count() <= 0) {
+  if (!inline_ && step_timeout.count() <= 0) {
     throw std::invalid_argument("plant step timeout must be > 0 ms");
   }
   shared_->fault = parse_fault();
+  if (inline_ && shared_->fault.kind == Fault::kHang) {
+    throw std::invalid_argument(
+            "RCLLF_PLANT_FAULT=hang needs the plant thread: an inline Transactor has no "
+            "step timeout and would block its caller forever");
+  }
   // Construction is single-threaded: the plant thread does not exist yet.
   descriptor_ = backend->describe();
   if (descriptor_.step_ns <= 0) {
@@ -229,11 +255,16 @@ Transactor::Transactor(
     throw std::invalid_argument("backend state_min must be empty or one value per state entry");
   }
   shared_->backend = std::move(backend);
-  thread_ = std::thread(plant_thread, shared_);
+  if (!inline_) {
+    thread_ = std::thread(plant_thread, shared_);
+  }
 }
 
 Transactor::~Transactor()
 {
+  if (inline_) {
+    return;
+  }
   {
     std::lock_guard<std::mutex> lock(shared_->mutex);
     shared_->stop = true;
@@ -256,6 +287,19 @@ const char * Transactor::fault_spec() const
 
 bool Transactor::dispatch(int kind)
 {
+  if (inline_) {
+    // The caller's thread runs the backend: no handoff, no timeout.
+    StepResult result;
+    Probe probe;
+    std::exception_ptr error;
+    int64_t wall_ns = 0;
+    run_job(*shared_, kind, result, probe, wall_ns, error);
+    shared_->result = std::move(result);
+    shared_->probe = probe;
+    shared_->wall_ns = wall_ns;
+    shared_->error = error;
+    return true;
+  }
   std::unique_lock<std::mutex> lock(shared_->mutex);
   shared_->job = kind;
   shared_->done = false;

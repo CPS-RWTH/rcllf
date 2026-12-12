@@ -35,7 +35,7 @@ the `dev` service on x86_64 Linux. arm64 boards build the image themselves.
 ## Clone and start the container { #clone-and-first-start }
 
 ```bash
-git clone --branch v0.3.1 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.3.2 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev

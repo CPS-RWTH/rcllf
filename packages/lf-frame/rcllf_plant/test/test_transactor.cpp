@@ -14,7 +14,8 @@
 
 // Transactor rules: A2 no advancement without
 // a request, A3 stale and duplicate requests, MISMATCH by counter and by
-// clock, BACKEND_FAULT, and the supervised timeout in process.
+// clock, BACKEND_FAULT, and the supervised timeout in process; the inline
+// mode against the plant thread, step for step.
 
 #include <gtest/gtest.h>
 
@@ -26,6 +27,7 @@
 #include <cstdio>
 #include <condition_variable>
 #include <cstdlib>
+#include <filesystem>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -85,6 +87,7 @@ struct Fake : PlantAdapter
   // Published (release) before a blocked step waits: the request it was given.
   std::atomic<const StepRequest *> * seen{nullptr};
   uint64_t steps{0};
+  std::thread::id step_thread;
 
   Descriptor describe() const override
   {
@@ -100,6 +103,7 @@ struct Fake : PlantAdapter
   void reset(const ResetRequest &) override {steps = 0;}
   StepResult step(const StepRequest & request) override
   {
+    step_thread = std::this_thread::get_id();
     if (throw_on_step) {
       throw std::runtime_error("engine exploded");
     }
@@ -421,6 +425,98 @@ TEST(TransactorDeathTest, ASecondConcurrentTransactionAborts)
         t->step(request(1, 0.75));
         first.join();
   }, "a second plant transaction while one is outstanding\n(.|\n)*in-flight step request intact");
+}
+
+// Threads of this process, from /proc/self/task.
+size_t thread_count()
+{
+  size_t n = 0;
+  for (const auto & entry : std::filesystem::directory_iterator("/proc/self/task")) {
+    static_cast<void>(entry);
+    ++n;
+  }
+  return n;
+}
+
+// The inline mode gives the plant thread's results, bit for bit,
+// for every step of a braking run (the brake changes every 100 steps).
+TEST(TransactorInline, MatchesThePlantThreadStepForStep)
+{
+  auto threaded = mujoco();
+  const size_t before = thread_count();
+  Transactor inline_t(std::make_unique<MujocoBackend>(8.0, kStepNs), Transactor::kInline);
+  // At most: a timed-out step thread of an earlier test may exit meanwhile.
+  EXPECT_LE(thread_count(), before) << "the inline Transactor started a thread";
+  EXPECT_TRUE(inline_t.is_inline());
+  EXPECT_FALSE(threaded->is_inline());
+  EXPECT_EQ(inline_t.step_timeout().count(), 0);
+  const CompletionRecord a0 = threaded->reset(reset_request());
+  const CompletionRecord b0 = inline_t.reset(reset_request());
+  ASSERT_EQ(a0.status, Status::OK);
+  ASSERT_EQ(b0.status, Status::OK);
+  EXPECT_EQ(a0.state_hash, b0.state_hash);
+  for (uint64_t k = 1; k <= 3000; ++k) {
+    const double brake = static_cast<double>((k / 100) % 5) / 4.0;
+    const StepResult a = threaded->step(request(k, brake));
+    const StepResult b = inline_t.step(request(k, brake));
+    ASSERT_EQ(a.done.status, Status::OK) << a.done.detail;
+    ASSERT_EQ(b.done.status, Status::OK) << b.done.detail;
+    ASSERT_EQ(a.done.state_hash, b.done.state_hash) << "step " << k;
+    ASSERT_EQ(a.done.output_hash, b.done.output_hash) << "step " << k;
+    ASSERT_EQ(a.done.backend_steps, b.done.backend_steps) << "step " << k;
+    ASSERT_EQ(a.done.clock_drift_ns, b.done.clock_drift_ns) << "step " << k;
+    ASSERT_EQ(a.state.values, b.state.values) << "step " << k;
+  }
+  const CompletionRecord pa = threaded->probe();
+  const CompletionRecord pb = inline_t.probe();
+  EXPECT_EQ(pb.status, Status::OK) << pb.detail;
+  EXPECT_EQ(pa.state_hash, pb.state_hash);
+  EXPECT_EQ(pb.backend_steps, 3000u);
+}
+
+TEST(TransactorInline, RunsTheBackendOnTheCallersThread)
+{
+  auto fake = std::make_unique<Fake>();
+  Fake * raw = fake.get();
+  Transactor t(std::move(fake), Transactor::kInline);
+  ASSERT_EQ(t.reset(reset_request()).status, Status::OK);
+  ASSERT_EQ(t.step(request(1)).done.status, Status::OK);
+  EXPECT_EQ(raw->step_thread, std::this_thread::get_id());
+  auto fake2 = std::make_unique<Fake>();
+  Fake * raw2 = fake2.get();
+  Transactor t2(std::move(fake2), milliseconds(1000));
+  ASSERT_EQ(t2.reset(reset_request()).status, Status::OK);
+  ASSERT_EQ(t2.step(request(1)).done.status, Status::OK);
+  EXPECT_NE(raw2->step_thread, std::this_thread::get_id()) << "the plant thread mode ran inline";
+}
+
+// The rules hold inline: STALE, MISMATCH by counter, BACKEND_FAULT, and a
+// failed plant stays failed.
+TEST(TransactorInline, KeepsTheTransactionRules)
+{
+  Transactor stale(std::make_unique<MujocoBackend>(8.0, kStepNs), Transactor::kInline);
+  EXPECT_EQ(stale.step(request(1)).done.status, Status::STALE);
+  ASSERT_EQ(stale.reset(reset_request()).status, Status::OK);
+  EXPECT_EQ(stale.step(request(2)).done.status, Status::STALE);
+  EXPECT_EQ(stale.probe().backend_steps, 0u) << "a stale request moved the plant";
+  ASSERT_EQ(stale.step(request(1)).done.status, Status::OK);
+
+  auto two = std::make_unique<Fake>();
+  two->steps_per_call = 2;
+  Transactor mismatch(std::move(two), Transactor::kInline);
+  ASSERT_EQ(mismatch.reset(reset_request()).status, Status::OK);
+  EXPECT_EQ(mismatch.step(request(1)).done.status, Status::MISMATCH);
+  EXPECT_EQ(mismatch.step(request(2)).done.status, Status::MISMATCH);
+  EXPECT_EQ(mismatch.reset(reset_request(2)).status, Status::MISMATCH);
+
+  auto bad = std::make_unique<Fake>();
+  bad->throw_on_step = true;
+  Transactor fault(std::move(bad), Transactor::kInline);
+  ASSERT_EQ(fault.reset(reset_request()).status, Status::OK);
+  const StepResult r = fault.step(request(1));
+  EXPECT_EQ(r.done.status, Status::BACKEND_FAULT);
+  EXPECT_NE(r.done.detail.find("engine exploded"), std::string::npos) << r.done.detail;
+  EXPECT_EQ(fault.step(request(2)).done.status, Status::BACKEND_FAULT);
 }
 
 TEST(Transactor, ProductionLibraryRefusesTheFaultVariable)

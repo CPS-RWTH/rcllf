@@ -512,7 +512,7 @@ def _emit_lfc_package(
         '    schematypens="http://www.w3.org/2001/XMLSchema"?>\n'
         f'<package format="3">\n'
         f'  <name>{pkg_name}</name>\n'
-        f'  <version>0.3.1</version>\n'
+        f'  <version>0.3.2</version>\n'
         f'  <description>Generated lfc package for {stem}</description>\n'
         f'  <maintainer email="harun.teper@cps.rwth-aachen.de">colcon-lf</maintainer>\n'
         f'  <license>Apache-2.0</license>\n'

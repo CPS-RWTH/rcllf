@@ -22,6 +22,10 @@ step k within plant_step_timeout_ms plus the margin below, publish no
 /sim/state for step k or later, and exit with code 3, and the test ends in
 bounded wall time whatever the node does.
 
+The opt-in switches ($BF_PLANT_INLINE, $BF_PLANT_STEP_LOG) run
+the same harness without a fault: the inline plant without the plant_step line
+publishes the same states as the default.
+
 Margin: 1000 ms on top of the timeout, for the DDS delivery of the last state
 to this process and the exit itself; the 200 ms timeout plus the margin is
 still far below the 20 s bound that a hung node would run into.
@@ -52,6 +56,7 @@ class Watcher(Node):
     def __init__(self):
         super().__init__('plant_timeout_watcher')
         self.received = []
+        self.states = []
         # The start gate waits for a /brake_cmd publisher; it sends nothing.
         # The simulator requests the controller's offered deadline
         # (loss_events.hpp kBrakeDeadline, 37.5 ms), so the publisher offers it.
@@ -65,15 +70,19 @@ class Watcher(Node):
             QoSProfile(depth=10000, reliability=ReliabilityPolicy.RELIABLE,
                        history=HistoryPolicy.KEEP_LAST))
 
-    def on_state(self, _msg):
+    def on_state(self, msg):
         self.received.append(time.monotonic())
+        self.states.append((msg.pose.pose.position.x, msg.twist.twist.linear.x))
 
 
-def run_fault(fault, tmp_path, until_states=None):
+def run_fault(fault, tmp_path, until_states=None, extra_env=None, states=None):
     node_bin = os.environ.get('SIM_FAULT_NODE')
     if not node_bin:
         pytest.skip('SIM_FAULT_NODE not set (registered by CMake under BUILD_TESTING)')
     env = dict(os.environ, RCLLF_PLANT_FAULT=fault)
+    for name in ('BF_PLANT_INLINE', 'BF_PLANT_STEP_LOG'):
+        env.pop(name, None)
+    env.update(extra_env or {})
     args = [node_bin, '--ros-args',
             '-p', 'expected_state_subscribers:=1',
             '-p', 'max_steps:=1000',
@@ -104,6 +113,8 @@ def run_fault(fault, tmp_path, until_states=None):
             # Its own process group only (start_new_session), by its pid.
             os.killpg(child.pid, signal.SIGKILL)
             child.wait()
+        if states is not None:
+            states.extend(watcher.states)
         watcher.destroy_node()
         rclpy.shutdown()
     assert watcher.received, f'{fault}: no /sim/state received, the simulator never started'
@@ -143,6 +154,34 @@ def test_without_fault_the_simulator_reaches_the_horizon(tmp_path):
     assert [r for r in log if r['ev'] == 'horizon'], 'no horizon reached'
     assert len(received) >= 1000
     assert [r['step'] for r in log if r['ev'] == 'plant_step'] == list(range(1, 1001))
+
+
+def test_inline_plant_without_step_log_publishes_the_same_states(tmp_path):
+    """BF_PLANT_INLINE=1 and BF_PLANT_STEP_LOG=0 change the cost, not the states."""
+    node_bin = os.environ.get('SIM_FAULT_NODE')
+    if not node_bin:
+        pytest.skip('SIM_FAULT_NODE not set')
+    (tmp_path / 'default').mkdir()
+    (tmp_path / 'inline').mkdir()
+    base_states, fast_states = [], []
+    _, base_log, _, _ = run_fault('', tmp_path / 'default', until_states=1000,
+                                  states=base_states)
+    _, fast_log, _, _ = run_fault('', tmp_path / 'inline', until_states=1000,
+                                  extra_env={'BF_PLANT_INLINE': '1', 'BF_PLANT_STEP_LOG': '0'},
+                                  states=fast_states)
+    base_plant = [r for r in base_log if r['ev'] == 'plant'][0]
+    fast_plant = [r for r in fast_log if r['ev'] == 'plant'][0]
+    assert (base_plant['plant_inline'], base_plant['plant_step_log']) == (False, True), base_plant
+    assert base_plant['plant_step_timeout_ms'] == TIMEOUT_MS, base_plant
+    assert (fast_plant['plant_inline'], fast_plant['plant_step_log']) == (True, False), fast_plant
+    assert fast_plant['plant_step_timeout_ms'] == 0, fast_plant
+    assert fast_plant['state_hash'] == base_plant['state_hash']
+    assert len([r for r in base_log if r['ev'] == 'plant_step']) == 1000
+    assert not [r for r in fast_log if r['ev'] == 'plant_step'], \
+        'plant_step logged with the log off'
+    assert [r for r in fast_log if r['ev'] == 'horizon'], 'inline: no horizon reached'
+    assert len(base_states) >= 1000 and len(fast_states) >= 1000
+    assert fast_states[:1000] == base_states[:1000], 'the inline plant published other states'
 
 
 if __name__ == '__main__':

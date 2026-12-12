@@ -6,7 +6,7 @@
 -->
 <package format="3">
   <name>actuation_late_example</name>
-  <version>0.3.1</version>
+  <version>0.3.2</version>
   <description>A 10 Hz actuator command with a per-publisher output deadline: a publish later than output_deadline_ns after its tag is logged and traced as actuation_late and published anyway.</description>
   <maintainer email="harun.teper@cps.rwth-aachen.de">Harun Teper</maintainer>
   <license>Apache-2.0</license>

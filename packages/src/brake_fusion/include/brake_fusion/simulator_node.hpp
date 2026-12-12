@@ -51,7 +51,11 @@ namespace brake_fusion
 // backend: one mj_step per request, a plant_step log
 // line with the state and output hashes, and a plant that times out or
 // mismatches ends the process with exit code 3 (plant_timeout / plant_fault).
-// `plant_step_timeout_ms` (1000) and `plant_seed` (0) are logged. `plant` (default:
+// `plant_step_timeout_ms` (1000) and `plant_seed` (0) are logged.
+// Opt-in, both logged in the `plant` line: `plant_inline` (default
+// $BF_PLANT_INLINE, else false) runs each step on the timer's thread, with no
+// plant thread and no step timeout; `plant_step_log` (default
+// $BF_PLANT_STEP_LOG, else true) false drops the plant_step line. `plant` (default:
 // $BF_PLANT, else "mujoco") accepts only "mujoco": the kinematic update was
 // deleted and any other value throws at startup.
 //
@@ -97,6 +101,8 @@ private:
   int64_t start_at_ns_{0};
   int64_t max_steps_;
   std::string plant_;
+  bool plant_inline_{false};
+  bool plant_step_log_{true};
 
   double position_{0.0};
   double velocity_;

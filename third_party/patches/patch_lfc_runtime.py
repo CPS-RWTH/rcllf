@@ -56,6 +56,7 @@ REQUIRED_PATCHES = (
     "0007-federate-dnet-handler-env-mutex",
     "0009-rti-federate-upstream-failed-notice",
     "0010-federate-reconnect-after-failed-rti-attempt",
+    "0011-scheduler_NP-wake-most-recently-idle-worker",
 )
 
 

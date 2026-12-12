@@ -1,0 +1,225 @@
+From: rcllf local patch
+Subject: [PATCH] scheduler_NP: wake the most recently idle worker first
+
+The NP scheduler (the default of the threaded C runtime) put every idle
+worker to sleep on one counting semaphore, and a release woke all of them
+with a broadcast: whichever worker took the count first ran the next
+reactions, usually not the one that ran the previous level. With one worker
+per core, the reactions of a tag were spread over every core of the host.
+Each core then computed a few percent of the time, a utilization-driven
+frequency governor (schedutil) kept it at a low clock, and the same user
+callbacks took longer. The Autoware reference system under lfc, 24 workers on
+a 24-core host (schedutil, acpi-cpufreq): user callbacks took 37% more CPU
+time than with 2 workers (25.1 s against 18.3 s of samples in a 30 s run, the
+same 19.5 thousand publications), the program fell behind physical time by
+up to 2.2 s, and its smoke test failed in 8 of 16 runs. Pinned to 2 CPUs,
+the same 24 workers kept up.
+
+The fix keeps a stack of idle workers, each waiting on its own condition
+variable. A release of k wakes the k workers on top, the ones that went idle
+last, and records them as woken but not yet running. A worker that goes idle
+while such a wake is outstanding takes it over and goes on at once, as it
+took the semaphore's count before; the woken worker goes back on top of the
+stack and waits again. A release that finds fewer workers on the stack keeps
+the rest as tokens for workers that have counted themselves idle but not yet
+reached the wait. A release signals the woken workers after it unlocks, so
+they do not block on the mutex the releasing worker still holds.
+
+Measured on that host against reactor-c without this patch, run in
+alternation. A fast-mode program (16 sources, 16 middle reactors and a sink,
+200 thousand tags), median wall time: 0.53 s against 0.51 s with 2 workers
+and 2.28 s against 2.32 s with 8 (25 runs each), 4.77 s against 6.45 s with
+24 and 4.62 s against 9.81 s with 64 (7 runs each). Two real-time chains of
+12 reactions on a 1 ms timer, median of the mean lag of the last reaction
+behind its tag: 60 us against 60 us with 2 workers, 59 us against 66 us with
+8 and 62 us against 151 us with 24. The reference-system smoke with 24
+workers passed 6 of 7 runs, against 1 of 7 without the patch.
+
+Upstream reactor-c main still wakes through lf_semaphore (checked 2026-12-11).
+
+The patch also puts the string
+"rcllf-reactor-c-patch:0011-scheduler_NP-wake-most-recently-idle-worker"
+into section rcllf_reactor_c_patches of every program that compiles the file:
+every threaded program with the NP scheduler, the default and the only
+scheduler rcllf generates for. Hence the marker scope np-scheduler.
+
+Rcllf-Marker-For: 0011-scheduler_NP-wake-most-recently-idle-worker
+Rcllf-Marker-Scope: np-scheduler
+---
+--- a/core/threaded/scheduler_NP.c
++++ b/core/threaded/scheduler_NP.c
+@@ -21,7 +21,6 @@
+ #include "scheduler_instance.h"
+ #include "scheduler_sync_tag_advance.h"
+ #include "scheduler.h"
+-#include "lf_semaphore.h"
+ #include "tracepoint.h"
+ #include "util.h"
+ #include "reactor_threaded.h"
+@@ -36,12 +35,85 @@
+   lf_mutex_t* array_of_mutexes;
+   reaction_t*** triggered_reactions;
+   volatile size_t next_reaction_level;
+-  lf_semaphore_t* semaphore; // Signal the maximum number of worker threads that should
+-                             // be executing work at the same time.  Initially 0.
+-                             // For example, if the scheduler releases the semaphore with a count of 4,
+-                             // no more than 4 worker threads should wake up to process reactions.
++  // Idle workers, most recently idle on top. A release of k wakes the k
++  // workers on top of the stack, so work stays on the workers (and cores)
++  // that ran last. The counting semaphore this replaces woke every waiting
++  // worker with a broadcast. A worker that arrives while a woken worker has
++  // not run yet takes over that wake, so it never sleeps to hand work to a
++  // sleeper.
++  // Initially empty with no tokens. For example, if the scheduler releases
++  // 4, no more than 4 worker threads wake up to process reactions.
++  lf_mutex_t idle_mutex;
++  lf_cond_t* idle_conds;  // one per worker, each bound to idle_mutex
++  bool* idle_woken;       // set by a release, read by the woken worker
++  size_t* idle_stack;     // waiting worker numbers, top at idle_top - 1
++  size_t idle_top;
++  size_t* idle_pending;   // woken workers that have not run yet, latest on top
++  size_t idle_pending_top;
++  size_t idle_tokens;     // releases that found no idle worker on the stack
++  size_t* idle_signal;    // workers a release signals after it unlocks
+ } custom_scheduler_data_t;
+ 
++static const char rcllf_marker_0011[] __attribute__((section("rcllf_reactor_c_patches"), used, unused)) =
++    "rcllf-reactor-c-patch:0011-scheduler_NP-wake-most-recently-idle-worker";
++
++/**
++ * @brief Take a release that found no worker waiting, or take over the wake
++ * of a worker that has not run yet, or wait until a release wakes this worker.
++ */
++static void _lf_sched_idle_acquire(custom_scheduler_data_t* data, size_t worker_number) {
++  LF_MUTEX_LOCK(&data->idle_mutex);
++  if (data->idle_tokens > 0) {
++    data->idle_tokens--;
++  } else if (data->idle_pending_top > 0) {
++    // The woken worker goes back on top of the stack and waits again.
++    size_t w = data->idle_pending[--data->idle_pending_top];
++    data->idle_woken[w] = false;
++    data->idle_stack[data->idle_top++] = w;
++  } else {
++    data->idle_woken[worker_number] = false;
++    data->idle_stack[data->idle_top++] = worker_number;
++    while (!data->idle_woken[worker_number]) {
++      lf_cond_wait(&data->idle_conds[worker_number]);
++    }
++    // This worker has run: it is no longer a wake to take over.
++    for (size_t i = data->idle_pending_top; i-- > 0;) {
++      if (data->idle_pending[i] == worker_number) {
++        for (size_t j = i + 1; j < data->idle_pending_top; j++) {
++          data->idle_pending[j - 1] = data->idle_pending[j];
++        }
++        data->idle_pending_top--;
++        break;
++      }
++    }
++  }
++  LF_MUTEX_UNLOCK(&data->idle_mutex);
++}
++
++/**
++ * @brief Wake up to `count` workers, most recently idle first; the rest of
++ * `count` is kept for workers that have not reached the wait yet.
++ */
++static void _lf_sched_idle_release(custom_scheduler_data_t* data, size_t count) {
++  // Only the last worker to go idle releases, so releases never overlap and
++  // one idle_signal list suffices.
++  size_t n = 0;
++  LF_MUTEX_LOCK(&data->idle_mutex);
++  while (count > 0 && data->idle_top > 0) {
++    size_t w = data->idle_stack[--data->idle_top];
++    data->idle_woken[w] = true;
++    data->idle_pending[data->idle_pending_top++] = w;
++    data->idle_signal[n++] = w;
++    count--;
++  }
++  data->idle_tokens += count;
++  LF_MUTEX_UNLOCK(&data->idle_mutex);
++  // Signal after unlocking, so a woken worker does not block on idle_mutex.
++  for (size_t i = 0; i < n; i++) {
++    lf_cond_signal(&data->idle_conds[data->idle_signal[i]]);
++  }
++}
++
+ /////////////////// Scheduler Private API /////////////////////////
+ 
+ /**
+@@ -139,7 +211,7 @@
+   if (workers_to_awaken > 1) {
+     // Notify all the workers except the worker thread that has called this
+     // function.
+-    lf_semaphore_release(scheduler->custom_data->semaphore, (workers_to_awaken - 1));
++    _lf_sched_idle_release(scheduler->custom_data, (workers_to_awaken - 1));
+   }
+ }
+ 
+@@ -149,7 +221,7 @@
+  */
+ static void _lf_sched_signal_stop(lf_scheduler_t* scheduler) {
+   scheduler->should_stop = true;
+-  lf_semaphore_release(scheduler->custom_data->semaphore, (scheduler->number_of_workers - 1));
++  _lf_sched_idle_release(scheduler->custom_data, (scheduler->number_of_workers - 1));
+ }
+ 
+ /**
+@@ -193,8 +265,8 @@
+  * @brief Wait until the scheduler assigns work.
+  *
+  * If the calling worker thread is the last to become idle, it will call on the
+- * scheduler to distribute work. Otherwise, it will wait on
+- * 'scheduler->custom_data->semaphore'.
++ * scheduler to distribute work. Otherwise, it will wait for a release
++ * (_lf_sched_idle_acquire).
+  *
+  * @param worker_number The worker number of the worker thread asking for work
+  * to be assigned to it.
+@@ -209,9 +281,9 @@
+     _lf_scheduler_try_advance_tag_and_distribute(scheduler);
+   } else {
+     // Not the last thread to become idle. Wait for work to be released.
+-    LF_PRINT_DEBUG("Scheduler: Worker %zu is trying to acquire the scheduling semaphore.", worker_number);
+-    lf_semaphore_acquire(scheduler->custom_data->semaphore);
+-    LF_PRINT_DEBUG("Scheduler: Worker %zu acquired the scheduling semaphore.", worker_number);
++    LF_PRINT_DEBUG("Scheduler: Worker %zu is waiting for a release.", worker_number);
++    _lf_sched_idle_acquire(scheduler->custom_data, worker_number);
++    LF_PRINT_DEBUG("Scheduler: Worker %zu got a release.", worker_number);
+   }
+ }
+ 
+@@ -257,7 +329,20 @@
+   env->scheduler->custom_data->array_of_mutexes =
+       (lf_mutex_t*)calloc((env->scheduler->max_reaction_level + 1), sizeof(lf_mutex_t));
+ 
+-  env->scheduler->custom_data->semaphore = lf_semaphore_new(0);
++  custom_scheduler_data_t* data = env->scheduler->custom_data;
++  LF_MUTEX_INIT(&data->idle_mutex);
++  data->idle_conds = (lf_cond_t*)calloc(number_of_workers, sizeof(lf_cond_t));
++  data->idle_woken = (bool*)calloc(number_of_workers, sizeof(bool));
++  data->idle_stack = (size_t*)calloc(number_of_workers, sizeof(size_t));
++  data->idle_pending = (size_t*)calloc(number_of_workers, sizeof(size_t));
++  data->idle_signal = (size_t*)calloc(number_of_workers, sizeof(size_t));
++  if (data->idle_conds == NULL || data->idle_woken == NULL || data->idle_stack == NULL ||
++      data->idle_pending == NULL || data->idle_signal == NULL) {
++    lf_print_error_and_exit("Scheduler: out of memory for %zu idle workers.", number_of_workers);
++  }
++  for (size_t w = 0; w < number_of_workers; w++) {
++    LF_COND_INIT(&data->idle_conds[w], &data->idle_mutex);
++  }
+ 
+   env->scheduler->custom_data->next_reaction_level = 1;
+ 
+@@ -295,7 +380,11 @@
+       free(scheduler->custom_data->triggered_reactions);
+     }
+     free(scheduler->custom_data->array_of_mutexes);
+-    lf_semaphore_destroy(scheduler->custom_data->semaphore);
++    free(scheduler->custom_data->idle_conds);
++    free(scheduler->custom_data->idle_woken);
++    free(scheduler->custom_data->idle_stack);
++    free(scheduler->custom_data->idle_pending);
++    free(scheduler->custom_data->idle_signal);
+     free(scheduler->custom_data);
+   }
+ }

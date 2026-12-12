@@ -44,6 +44,24 @@ constexpr int64_t kStepNs = 1'000'000;
 // One episode per process: the simulator never resets after construction.
 constexpr uint64_t kEpisode = 1;
 
+// A boolean parameter's default from the environment: unset or empty gives
+// `fallback`, "1" true, "0" false; anything else is refused at startup.
+bool env_flag(const char * name, bool fallback)
+{
+  const char * v = std::getenv(name);
+  if (v == nullptr || v[0] == '\0') {
+    return fallback;
+  }
+  const std::string value(v);
+  if (value == "1") {
+    return true;
+  }
+  if (value == "0") {
+    return false;
+  }
+  throw std::invalid_argument(std::string(name) + " must be 1 or 0, got '" + value + "'");
+}
+
 // System-time period of one timer tick at `real_time_factor`: 1 ms / factor,
 // and 0 (a timer that is always ready) for factor 0.
 int64_t tick_period_ns(double real_time_factor)
@@ -137,12 +155,24 @@ SimulatorNode::SimulatorNode(const rclcpp::NodeOptions & options)
   if (timeout_ms <= 0) {
     throw std::invalid_argument("plant_step_timeout_ms must be > 0");
   }
+  // Opt-in, for cost-sensitive runs on small boards: plant_inline
+  // runs each step on this thread (no plant thread, no timeout, so
+  // plant_step_timeout_ms is not used), plant_step_log false drops the
+  // per-step plant_step line. Defaults: $BF_PLANT_INLINE, $BF_PLANT_STEP_LOG
+  // ("1" or "0"), else off and on.
+  plant_inline_ = this->declare_parameter<bool>(
+    "plant_inline", env_flag("BF_PLANT_INLINE", false));
+  plant_step_log_ = this->declare_parameter<bool>(
+    "plant_step_log", env_flag("BF_PLANT_STEP_LOG", true));
   // MuJoCo draws no random numbers in this model; the seed is required by
   // the Transactor and logged, nothing reads it.
   const int64_t seed = this->declare_parameter<int64_t>("plant_seed", 0);
-  transactor_ = std::make_unique<rcllf_plant::Transactor>(
-    std::make_unique<rcllf_plant::MujocoBackend>(max_decel_, kStepNs),
-    std::chrono::milliseconds(timeout_ms));
+  auto backend = std::make_unique<rcllf_plant::MujocoBackend>(max_decel_, kStepNs);
+  transactor_ = plant_inline_ ?
+    std::make_unique<rcllf_plant::Transactor>(std::move(backend),
+      rcllf_plant::Transactor::kInline) :
+    std::make_unique<rcllf_plant::Transactor>(
+    std::move(backend), std::chrono::milliseconds(timeout_ms));
   rcllf_plant::ResetRequest reset;
   reset.episode = kEpisode;
   reset.seed = static_cast<uint64_t>(seed);
@@ -153,8 +183,11 @@ SimulatorNode::SimulatorNode(const rclcpp::NodeOptions & options)
   log_.line(
     "\"ev\":\"plant\",\"plant\":\"%s\",\"mujoco_version\":\"%s\",\"timestep\":%.17g,"
     "\"episode\":%" PRIu64 ",\"seed\":%" PRId64 ",\"plant_step_timeout_ms\":%" PRId64
+    ",\"plant_inline\":%s,\"plant_step_log\":%s"
     ",\"fault\":\"%s\",\"state_hash\":\"%016" PRIx64 "\",\"status\":\"%s\"",
-    plant.backend.c_str(), plant.version.c_str(), kStepSeconds, kEpisode, seed, timeout_ms,
+    plant.backend.c_str(), plant.version.c_str(), kStepSeconds, kEpisode, seed,
+    static_cast<int64_t>(transactor_->step_timeout().count()),
+    plant_inline_ ? "true" : "false", plant_step_log_ ? "true" : "false",
     transactor_->fault_spec(), r0.state_hash, rcllf_plant::to_string(r0.status));
   if (r0.status != rcllf_plant::Status::OK) {
     plant_failed(r0, 0);
@@ -390,12 +423,14 @@ void SimulatorNode::integrate_step()
   if (done.status != rcllf_plant::Status::OK) {
     plant_failed(done, step_ + 1);
   }
-  log_.line(
-    "\"ev\":\"plant_step\",\"step\":%" PRId64 ",\"state_hash\":\"%016" PRIx64
-    "\",\"output_hash\":\"%016" PRIx64 "\",\"backend_steps\":%" PRIu64
-    ",\"clock_drift_ns\":%" PRId64 ",\"plant_wall_ns\":%" PRId64,
-    step_ + 1, done.state_hash, done.output_hash, done.backend_steps, done.clock_drift_ns,
-    done.wall_ns);
+  if (plant_step_log_) {
+    log_.line(
+      "\"ev\":\"plant_step\",\"step\":%" PRId64 ",\"state_hash\":\"%016" PRIx64
+      "\",\"output_hash\":\"%016" PRIx64 "\",\"backend_steps\":%" PRIu64
+      ",\"clock_drift_ns\":%" PRId64 ",\"plant_wall_ns\":%" PRId64,
+      step_ + 1, done.state_hash, done.output_hash, done.backend_steps, done.clock_drift_ns,
+      done.wall_ns);
+  }
   const double prev_position = position_;
   position_ = result.state.values.at(0);
   velocity_ = result.state.values.at(1);

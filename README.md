@@ -7,7 +7,7 @@ generates a Lingua Franca (LF) program that calls your existing callbacks in a f
 repeatable order. Your node code stays unchanged, and ROS 2 still carries the messages
 over DDS.
 
-This is a prototype release (v0.3.1).
+This is a prototype release (v0.3.2).
 
 ## What rcllf makes repeatable
 
@@ -63,7 +63,7 @@ You need Git, [Docker](https://docs.docker.com/get-docker/) 20.10+ and
 [Docker Compose](https://docs.docker.com/compose/install/) v2 or later.
 
 ```bash
-git clone --branch v0.3.1 https://github.com/CPS-RWTH/rcllf.git
+git clone --branch v0.3.2 https://github.com/CPS-RWTH/rcllf.git
 cd rcllf
 git submodule update --init third_party/reactor-c
 docker compose build dev
